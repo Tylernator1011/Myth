@@ -12,6 +12,13 @@ const ENEMY_MAKERS = {
   gozu: (x, y) => new Gozu(x, y, false), mezu: (x, y) => new Gozu(x, y, true),
 };
 const OPPOSITE = { L: 'R', R: 'L', U: 'D', D: 'U' };
+// Siegel-Schlüssel vor Himmel und Unterwelt
+const KEYS = {
+  laterne: { name: 'Totenlaterne', sub: 'DAS SIEGEL NACH YOMI KANN GEBROCHEN WERDEN', col: '#7af0ff' },
+  feder: { name: 'Himmelsfeder', sub: 'DAS WOLKENSIEGEL ÜBER DEM GIPFEL ÖFFNET SICH', col: '#ffd36b' },
+};
+// Wiederkehr besiegter Gegner in Spielzeit-Frames (60 = 1 s). Läuft weiter, egal wie oft man den Raum wechselt.
+const RESPAWN = { kill: 60 * 60 * 5, wander: 60 * 45 };
 const VILLAGE_LOOK_ELDER = { skin: '#d9a477', hair: '#e8e0d0', outfit: '#3a2f4f', accent: '#c9a24a' };
 
 const Explore = {
@@ -20,7 +27,11 @@ const Explore = {
   world() {
     const S = Save.data;
     if (!S.world) S.world = { room: START_ROOM, shrine: START_ROOM, seen: [START_ROOM], chests: [], realms: ['mensch'] };
-    return S.world;
+    const W = S.world;
+    if (!W.keys) W.keys = [];
+    if (!W.dead) W.dead = {};
+    if (!W.time) W.time = 0;
+    return W;
   },
 
   // Nach dem Tutorial (Abschnitt 10): Welt öffnen. fresh = direkt geladen (Weiterspielen)
@@ -35,13 +46,16 @@ const Explore = {
     this.entry = { x: G.player.x, y: G.player.y }; this.lastSafe = null;
     if (!W.introDone) {
       W.introDone = true; Save.write();
-      Story.talk([ELDER, 'Die Welt steht dir offen. Im Westen liegt der Bambushain. Man sagt, tief darunter beginnt Yomi, das Reich der Toten.'],
-        [ELDER, 'Im Osten führt der Bergpfad zum Gipfel. Dort oben, heißt es, öffnet sich ein Tor zum Himmel.'],
+      Story.talk([ELDER, 'Die Welt steht dir offen. Im Westen liegt der Bambushain. Tief darunter beginnt Yomi, das Reich der Toten, doch der Weg ist versiegelt.'],
+        [ELDER, 'Im Osten führt der Bergpfad zum Gipfel. Darüber liegt der Himmel, hinter einem Wolkensiegel. Sprich mit mir, wenn du nicht weiterweißt.'],
         [ELDER, 'Ruh dich an Schreinen aus. Dort heilst du dich, und dort wachst du wieder auf, wenn du fällst.']);
       Story.setHint('{map}: Karte. Geh nach links oder rechts aus dem Dorf hinaus!', 600);
     }
   },
   stop() { this.active = false; this.roomId = null; },
+  hasKey(k) { return !!Save.data && !!Save.data.world && (Save.data.world.keys || []).includes(k); },
+  // Gegner besiegt oder durch einen Durchgang verschwunden: kommt erst nach Ablauf der Zeit wieder
+  gone(e, t) { if (!this.active || !e.spawnKey) return; const W = this.world(); W.dead[e.spawnKey] = W.time + t; },
 
   populateKirihara() {
     const S = Story;
@@ -52,12 +66,16 @@ const Explore = {
   },
   spawnEnemies() {
     const R = ROOMS[this.roomId];
+    const W = this.world();
     G.enemies = [];
-    for (const [kind, c, r] of R.ene || []) {
+    (R.ene || []).forEach(([kind, c, r], i) => {
+      const key = this.roomId + ':' + i;
+      if (W.dead[key] > W.time) return;          // noch nicht wieder da
+      delete W.dead[key];
       const e = ENEMY_MAKERS[kind](c * TILE + 8, r * TILE);
-      e.facing = -1;
+      e.facing = -1; e.spawnKey = key;
       G.enemies.push(e);
-    }
+    });
   },
 
   // ---------- Raumwechsel ----------
@@ -135,6 +153,8 @@ const Explore = {
     const P = G.player, L = LEVEL, W = this.world();
     if (this.fade > 0) this.fade = Math.max(0, this.fade - 0.07);
     if (this.restT > 0) this.restT--;
+    if (this.sealT > 0) this.sealT--;
+    W.time++;
     if (Input.take('map')) { G.mode = 'map'; return; }
     if (P.state === 'dead') return;
     // Ausgänge
@@ -160,7 +180,19 @@ const Explore = {
         }
       } else if (P.onGround && P.state === 'move' && P.x > 20 && P.x < L.w - 20) this.lastSafe = { x: P.x, y: P.y };
       for (const e of G.enemies) {
-        if (!e.dead && !e.dying && !e.fly && touchesHazard(e)) { e.hp = 0; e.dying = true; e.hitstun = 1; }
+        if (e.dead) continue;
+        if (!e.dying && !e.fly && touchesHazard(e)) { e.hp = 0; e.dying = true; e.hitstun = 1; }
+        // durch einen Durchgang hinausgelaufen: weg, kommt später wieder
+        if (!e.held && (e.x < -6 || e.x > L.w + 6 || e.y - e.h > L.h + 2 || e.y < -2)) { e.dead = true; this.gone(e, RESPAWN.wander); }
+      }
+      // Versiegelte Durchgänge melden sich
+      for (const ex of L.room.exits) {
+        if (!ex.need || this.hasKey(ex.need) || this.sealT > 0) continue;
+        const r = this.exitRect(ex);
+        if (P.x > r.x - 14 && P.x < r.x + r.w + 14 && P.y > r.y - 6 && P.y - P.h < r.y + r.h + 6) {
+          this.sealT = 300;
+          G.msg = { text: 'VERSIEGELT', sub: 'DU BRAUCHST: ' + KEYS[ex.need].name.toUpperCase(), t: 150 };
+        }
       }
     }
     // Schrein und Truhen
@@ -175,7 +207,9 @@ const Explore = {
     (R.chests || []).forEach((ch, i) => {
       const key = this.roomId + ':' + i;
       if (W.chests.includes(key)) return;
-      if (near(ch[0] * TILE + 8, ch[1] * TILE) && press()) this.openChest(ch[2], key, ch[0] * TILE + 8, ch[1] * TILE);
+      if (!(near(ch[0] * TILE + 8, ch[1] * TILE) && press())) return;
+      if (ch[2].guard && G.enemies.some(e => !e.dead && !e.dummy)) { G.msg = { text: 'BEWACHT', sub: 'BESIEGE ZUERST ALLE GEGNER HIER', t: 120 }; return; }
+      this.openChest(ch[2], key, ch[0] * TILE + 8, ch[1] * TILE);
     });
     // Ältester gibt Rat
     if (R.legacy) {
@@ -183,12 +217,17 @@ const Explore = {
       if (el && Math.abs(P.x - el.x) < 30 && press()) this.elderTalk();
     }
   },
+  exitRect(ex) {
+    const L = LEVEL, a = ex.a * TILE, b = (ex.b + 1) * TILE;
+    if (ex.s === 'D') return { x: a, y: L.h - 8, w: b - a, h: 8 };
+    if (ex.s === 'U') return { x: a, y: 0, w: b - a, h: 8 };
+    if (ex.s === 'L') return { x: 0, y: a, w: 8, h: b - a };
+    return { x: L.w - 8, y: a, w: 8, h: b - a };
+  },
   rest() {
     const P = G.player, W = this.world();
     P.hp = P.maxHp; P.ki = KI_MAX;
     W.shrine = this.roomId; W.room = this.roomId; Save.write();
-    this.spawnEnemies();
-    if (ROOMS[this.roomId].legacy) this.populateKirihara();
     this.restT = 90;
     G.msg = { text: 'GERASTET', sub: 'LEBEN UND KI VOLL · SPIEL GESPEICHERT', t: 120 };
     FX.burst(P.x, P.y - 20, ['#ffd36b', '#ffffff', '#8ff3ff'], 26, 2.2, 2, 34, -0.02);
@@ -197,7 +236,10 @@ const Explore = {
     const W = this.world(), P = G.player;
     W.chests.push(key);
     let text = '', sub = 'IM PAUSENMENÜ AUSRÜSTEN';
-    if (item.w) {
+    if (item.key) {
+      if (!W.keys.includes(item.key)) W.keys.push(item.key);
+      text = KEYS[item.key].name; sub = KEYS[item.key].sub;
+    } else if (item.w) {
       const list = Array.isArray(item.w) ? item.w : [item.w];
       const id = list.find(w => !Save.has('weapons', w));
       if (id) { Save.unlock('weapons', id); text = byId(WEAPONS, id).name; }
@@ -219,8 +261,12 @@ const Explore = {
   },
   elderTalk() {
     const W = this.world(), lines = [];
-    if (!W.realms.includes('unterwelt')) lines.push([ELDER, 'Im Bambushain klafft ein Loch im Boden. Wer hinabsteigt, findet das Tor nach Yomi.']);
-    if (!W.realms.includes('himmel')) lines.push([ELDER, 'Über dem Gipfel des Kunlun schweben Wolken wie Stufen. Spring hinauf, dann siehst du das Himmelstor.']);
+    if (!W.realms.includes('unterwelt')) lines.push(this.hasKey('laterne')
+      ? [ELDER, 'Die Totenlaterne! Tief in der Höhle unter dem Bambushain liegt das Siegel nach Yomi. Jetzt kannst du hindurch.']
+      : [ELDER, 'Der Weg nach Yomi ist versiegelt. Nur wer die Totenlaterne trägt, kommt hindurch. Die Füchse im Fuchswald, weit im Westen, sollen sie hüten.']);
+    if (!W.realms.includes('himmel')) lines.push(this.hasKey('feder')
+      ? [ELDER, 'Mit der Himmelsfeder öffnet sich das Wolkensiegel über dem Gipfel des Kunlun.']
+      : [ELDER, 'Über dem Gipfel liegt ein Wolkensiegel. Die Himmelsfeder soll an der Küste von Ise liegen, weit im Osten hinter den Reisterrassen.']);
     if (!lines.length) lines.push([ELDER, 'Du warst im Himmel und in der Unterwelt? Dann bist du weiter gereist als jeder vor dir.']);
     const left = Object.keys(ROOMS).reduce((n, id) => n + (ROOMS[id].chests || []).filter((c, i) => !W.chests.includes(id + ':' + i)).length, 0);
     if (left) lines.push([ELDER, `Es heißt, noch ${left} Schätze liegen verborgen in den drei Reichen.`]);
@@ -243,13 +289,14 @@ const Explore = {
     }
     (R.chests || []).forEach((ch, i) => {
       const x = ch[0] * TILE + 8, y = ch[1] * TILE, open = W.chests.includes(this.roomId + ':' + i);
-      drawChest(ctx, x, y, open, t);
+      drawChest(ctx, x, y, open, t, ch[2].key ? KEYS[ch[2].key].col : null);
       if (!open && Math.abs(P.x - x) < 22 && Math.abs(P.y - y) < 26) pixelText(ctx, Story.fmt('{interact} ÖFFNEN'), x, y - 30 - ((t >> 4) % 2), '#ffd36b', 'center');
     });
     if (R.legacy) {
       const el = Story.npcs.find(v => v.name === ELDER);
       if (el && Math.abs(P.x - el.x) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} REDEN'), el.x, el.y - 56, '#f3e9dc', 'center');
     }
+    for (const ex of R.exits || []) if (ex.need && !this.hasKey(ex.need) && ex.a !== undefined) drawSeal(ctx, this.exitRect(ex), KEYS[ex.need].col, t);
     drawHazardsLive(ctx);
   },
   drawHUD(ctx) {
@@ -325,18 +372,37 @@ function drawHokora(ctx, x, gy, t, active) {
   ctx.globalCompositeOperation = 'source-over';
   if (active && t % 24 === 0) FX.burst(x + (Math.random() - 0.5) * 16, gy - 30, ['#ffd36b'], 1, 0.4, 1, 40, -0.02);
 }
-function drawChest(ctx, x, gy, open, t) {
+// Siegel-Barriere über einem versperrten Durchgang
+function drawSeal(ctx, r, col, t) {
+  const a = 0.35 + Math.sin(t * 0.08) * 0.15, horiz = r.w > r.h;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = col; ctx.globalAlpha = a;
+  ctx.fillRect(r.x, r.y, r.w, r.h);
+  ctx.globalAlpha = a * 0.5;
+  if (horiz) ctx.fillRect(r.x, r.y - 6, r.w, r.h + 12); else ctx.fillRect(r.x - 6, r.y, r.w + 12, r.h);
+  ctx.globalAlpha = 1;
+  const n = Math.floor((horiz ? r.w : r.h) / 10);
+  for (let k = 0; k < n; k++) {                         // Schriftzeichen des Siegels
+    const px = horiz ? r.x + 4 + k * 10 : r.x + 1, py = horiz ? r.y + 1 : r.y + 4 + k * 10;
+    ctx.fillStyle = (k + (t >> 4)) % 3 ? '#ffffff' : col;
+    ctx.fillRect(px, py, 5, 1); ctx.fillRect(px + 2, py, 1, 5); ctx.fillRect(px, py + 3, 5, 1);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+function drawChest(ctx, x, gy, open, t, special) {
   if (open) {
     vbox(ctx, x - 9, gy - 10, 18, 10, '#5a3a24', 2);
     vbox(ctx, x - 9, gy - 16, 18, 4, '#6b4a2e', 1);
     return;
   }
-  const bob = 0;
-  vbox(ctx, x - 9, gy - 11 + bob, 18, 11, '#8a5a34', 2);
-  vbox(ctx, x - 10, gy - 15 + bob, 20, 5, '#a06a3a', 2);
-  ctx.fillStyle = '#e8b43a'; ctx.fillRect(x - 10, gy - 11, 20, 1); ctx.fillRect(x - 1, gy - 12, 3, 4);
+  // Siegel-Truhe: dunkel, leuchtet in der Farbe des Schlüssels
+  vbox(ctx, x - 9, gy - 11, 18, 11, special ? '#2a1a3a' : '#8a5a34', 2);
+  vbox(ctx, x - 10, gy - 15, 20, 5, special ? '#3a2a4a' : '#a06a3a', 2);
+  ctx.fillStyle = special || '#e8b43a'; ctx.fillRect(x - 10, gy - 11, 20, 1); ctx.fillRect(x - 1, gy - 12, 3, 4);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = `rgba(255,210,120,${0.12 + Math.sin(t * 0.08) * 0.06})`;
+  if (special) { ctx.globalAlpha = 0.18 + Math.sin(t * 0.08) * 0.08; ctx.fillStyle = special; }
+  else ctx.fillStyle = `rgba(255,210,120,${0.12 + Math.sin(t * 0.08) * 0.06})`;
   ctx.fillRect(x - 14, gy - 24, 28, 24);
+  ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 }

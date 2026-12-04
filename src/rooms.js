@@ -59,7 +59,7 @@ const ROOMS = {
     ene: [['raiju', 40, 3]],
     shrine: [20, 12],
     chests: [[45, 7, { a: 'lamellen' }]],
-    exits: [{ s: 'D', a: 30, b: 33, to: 'bergpfad' }, { s: 'U', a: 12, b: 15, to: 'wolkentor' }],
+    exits: [{ s: 'D', a: 30, b: 33, to: 'bergpfad' }, { s: 'U', a: 12, b: 15, to: 'wolkentor', need: 'feder' }],
     deco: [['torii', 15, 4, 46, '#e8b43a']] },
 
   // ================= HIMMEL =================
@@ -104,7 +104,7 @@ const ROOMS = {
     haz: [[2, 25, 4, 1]],
     ene: [['onibi', 10, 8], ['onibi', 34, 15], ['gaki', 10, 26], ['gaki', 30, 26]],
     chests: [[44, 26, { w: ['tanto', 'bo', 'kanabo'] }]],
-    exits: [{ s: 'U', a: 20, b: 23, to: 'bambus' }, { s: 'D', a: 36, b: 39, to: 'yomitor' }] },
+    exits: [{ s: 'U', a: 20, b: 23, to: 'bambus' }, { s: 'D', a: 36, b: 39, to: 'yomitor', need: 'laterne' }] },
 
   yomitor: { name: 'Yomi-Tor', realm: 'unterwelt', theme: 'hell', cols: 48, rows: 14, map: [-2, 3, 2, 1],
     solid: [[0, 12, 48, 2]],
@@ -142,9 +142,9 @@ const ROOMS = {
   fuchswald: { name: 'Fuchswald von Inari', realm: 'mensch', theme: 'forest', cols: 48, rows: 28, map: [-7, -1, 2, 2],
     solid: [[0, 26, 48, 2], [0, 0, 4, 26], [4, 12, 14, 1]],
     plat: [[36, 22, 6], [30, 22, 4], [28, 19, 6], [20, 16, 6], [26, 13, 4], [32, 10, 6]],
-    ene: [['gaki', 30, 26], ['kappa', 14, 26], ['gaki', 22, 16], ['oni', 40, 26], ['raiju', 34, 6]],
+    ene: [['gaki', 30, 26], ['kappa', 14, 26], ['gaki', 22, 16], ['oni', 38, 26], ['oni', 24, 26], ['gozu', 44, 26], ['raiju', 34, 6], ['onibi', 12, 18]],
     shrine: [8, 12],
-    chests: [[34, 10, { hp: 15, n: 'Fuchsperle' }]],
+    chests: [[34, 10, { hp: 15, n: 'Fuchsperle' }], [45, 26, { key: 'laterne', guard: true }]],
     exits: [{ s: 'R', a: 23, b: 25, to: 'kappateich' }],
     deco: [['torii', 10, 26, 50, '#d8402a'], ['torii', 18, 26, 50, '#d8402a'], ['torii', 26, 26, 50, '#d8402a'], ['fox', 14, 12], ['fox', 4, 12], ['lantern', 34, 26]] },
 
@@ -161,9 +161,9 @@ const ROOMS = {
     solid: [[0, 12, 30, 2], [40, 12, 14, 2], [62, 8, 4, 6], [68, 9, 4, 5]],
     plat: [[33, 9, 4], [55, 10, 5]],
     haz: [[30, 13, 10, 1], [54, 13, 8, 1], [66, 13, 2, 1]],
-    ene: [['kappa', 20, 12], ['kappa', 44, 12], ['kappa', 50, 12], ['raiju', 58, 4]],
+    ene: [['kappa', 20, 12], ['oni', 26, 12], ['kappa', 44, 12], ['gozu', 48, 12], ['tianbing', 52, 12], ['raiju', 58, 4], ['raiju', 66, 3]],
     shrine: [8, 12],
-    chests: [[63, 8, { hp: 15, n: 'Meeresperle' }]],
+    chests: [[63, 8, { hp: 15, n: 'Meeresperle' }], [69, 9, { key: 'feder', guard: true }]],
     exits: [{ s: 'L', a: 9, b: 11, to: 'reisfelder' }],
     deco: [['torii', 66, 9, 40, '#d8402a'], ['rope', 64, 8], ['lantern', 14, 12]] },
 
@@ -243,11 +243,12 @@ function loadRoom(id) {
 }
 
 // Kachel an Spalte/Zeile. Außerhalb des Raums: fest, außer in einem Durchgang (nur für den Spieler)
-function tileAt(c, r, player) {
+function tileAt(c, r, mover) {
   const L = LEVEL;
   if (c >= 0 && r >= 0 && c < L.cols && r < L.rows) return L.grid[r * L.cols + c];
-  if (!player) return 1;
+  if (!mover) return 1;
   for (const e of L.room.exits) {
+    if (e.need && !(typeof Explore !== 'undefined' && Explore.hasKey(e.need))) continue;   // versiegelt
     if (e.s === 'L' && c < 0 && r >= e.a && r <= e.b) return 0;
     if (e.s === 'R' && c >= L.cols && r >= e.a && r <= e.b) return 0;
     if (e.s === 'U' && r < 0 && c >= e.a && c <= e.b) return 0;
@@ -261,7 +262,7 @@ function solidAt(x, y) { return !!LEVEL.grid && tileAtPx(x, y, false) === 1; }
 
 // Bewegung mit Kachel-Kollision (für Spieler und Gegner)
 function moveGrid(e) {
-  const half = e.w / 2, pl = !!e.isPlayer;
+  const half = e.w / 2, pl = true;          // Spieler und Gegner können durch Durchgänge laufen
   e.wall = 0;
   // waagerecht
   e.x += e.vx;

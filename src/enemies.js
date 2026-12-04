@@ -73,6 +73,7 @@ class Enemy {
   }
   die() {
     this.dead = true; G.kills++;
+    if (this.spawnKey && typeof Explore !== 'undefined') Explore.gone(this, RESPAWN.kill);   // bleibt eine Weile tot
     if (!this.dummy) { Skills.track('kills'); if (this.kind) Skills.track(this.kind); }
     G.shake = Math.max(G.shake, 6);
     FX.burst(this.x, this.y - this.h / 2, this.colors, 30, 3, 2, 40);

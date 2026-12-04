@@ -21,7 +21,10 @@ besiegst Monster und Bosse, nimmst Jobs an und baust deinen eigenen Charakter mi
 Stirbt man im Tutorial, geht es am Anfang des letzten Kampfabschnitts weiter.
 
 ## Offene Welt: drei Reiche
-Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusammen, aber ohne Sperren: alles ist von Anfang an erreichbar.
+Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusammen. Die Menschenwelt ist frei, **Himmel und Unterwelt sind versiegelt**:
+- **Unterwelt:** Das Siegel tief in der Höhle unter dem Bambushain öffnet nur die **Totenlaterne**. Sie liegt im Fuchswald (ganz im Westen).
+- **Himmel:** Das Wolkensiegel über dem Gipfel des Kunlun öffnet nur die **Himmelsfeder**. Sie liegt an der Küste von Ise (ganz im Osten).
+- Beide Schlüssel-Truhen sind **bewacht**: Sie gehen erst auf, wenn alle Gegner im Raum besiegt sind. Der Älteste verrät, wo man suchen muss.
 
 | Reich | Räume | Gegner |
 |---|---|---|
@@ -29,7 +32,8 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 | **Himmel** (über dem Gipfel) | Wolkentor, Wolkenmeer, Jadepalast, Donnergipfel, Pfirsichgarten, Sternenbrücke | Himmelssoldaten (Tianbing), Raijū |
 | **Unterwelt / Yomi** (unter dem Bambushain) | Yomi-Tor, Sanzu-Fluss, Knochenfeld, Halle des Enma, Blutteich, Nadelberg | Onibi (Irrlichter), Gaki, Gozu und Mezu |
 
-- **Schreine:** rasten (Benutzen-Taste) heilt Leben und Ki, speichert und belebt die Gegner im Raum neu. Stirbt man, wacht man am letzten Schrein auf.
+- **Schreine:** rasten (Benutzen-Taste) heilt Leben und Ki und speichert. Stirbt man, wacht man am letzten Schrein auf.
+- **Gegner kehren erst nach 5 Minuten Spielzeit zurück**, egal wie oft man den Raum verlässt und wieder betritt. Gegner können auch durch Durchgänge laufen (sie tauchen nach 45 Sekunden wieder auf).
 - **Truhen:** Waffen (Jian, Guandao, fehlende Startwaffen), Rüstungen (Lamellen, Ō-Yoroi), alle vier Traits und Lebens-Upgrades (z. B. Pfirsich der Unsterblichkeit) sind in der Welt versteckt.
 - **Rundwege:** Himmel und Unterwelt haben Schleifen (Wolkentor → Pfirsichgarten → Sternenbrücke → Jadepalast → Wolkenmeer).
 - **Gefahren:** Dornen, Lava, Blitze und der Sturz durch die Wolken kosten Leben und setzen dich auf sicheren Boden zurück. Gegner, die man hineinwirft, sterben.
