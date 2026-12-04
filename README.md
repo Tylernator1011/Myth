@@ -1,0 +1,71 @@
+# Mythenriss
+
+Ein 2D-Action-Platformer im Pixel-Voxel-Stil. Du reist durch Welten und Zeiten voller asiatischer Mythologien,
+besiegst Monster und Bosse, nimmst Jobs an und baust deinen eigenen Charakter mit Ausrüstung, Traits und Skill-Trees.
+
+**Stand: Tutorial im brennenden Dorf Kirihara, danach frei im Dorf.**
+
+## Ablauf
+1. **Charakter erstellen:** Volk (leicht / mittel / schwer), Name und Farben. Alles andere schaltet man im Spiel frei.
+2. **Aufwachen** im Dorf Kirihara, das gerade von Oni überfallen wird: Häuser brennen, Dorfbewohner fliehen.
+3. **Der Älteste** erklärt die Lage. Laufen, Springen und Doppelsprung lernt man an Karren und Kisten.
+4. **Das Fass:** drei Startwaffen (Tantō leicht, Bō-Stab mittel, Kanabō schwer). Man nimmt eine mit.
+   Ist sie schwerer als das eigene Volk, wird angezeigt, wie viel langsamer man damit ist.
+5. **Kämpfe mit Hinweisen:** Schlagkette und schwerer Schlag, Uppercut und Luftkombo, Dash durch eine Feuerwand,
+   Packen, Werfen und Downslam gegen einen großen Oni.
+6. **Boss: Kommandant Gōzan.** Unaufhaltsam, bis seine Haltung bricht. Keulenschwung, Bodenschlag mit Wellen
+   (drüberspringen), Sturmangriff (ausweichen; rennt er gegen die Wand, ist er betäubt), ruft ab halber Kraft Verstärkung.
+7. **Sieg:** Das Feuer erlischt, die Dorfbewohner jubeln, man erhält den ersten Skill-Tree (Sonnenrad).
+   Danach bleibt man einfach im Dorf, mit einer Strohpuppe zum Üben. Im Titelmenü ist zusätzlich die Trainingsarena offen.
+
+Stirbt man, geht es am Anfang des letzten Kampfabschnitts weiter.
+
+## Pause-Menü (Esc)
+- **Ausrüstung:** freigeschaltete Waffen, Rüstungen, Traits und Skill-Trees wechseln
+- **Steuerung:** zwei Plätze pro Aktion, belegbar mit Tasten, Maustasten (links, rechts, Mitte, Seitentasten) oder dem Mausrad.
+  Wird gespeichert, Standard-Belegung wiederherstellbar. Standard: Linksklick = Schlag, Rechtsklick = schwerer Schlag.
+- **Einstellungen:** Tutorial-Hinweise, Bildschirmwackeln, Schadenszahlen, Vollbild
+- Zum letzten Checkpoint, Hauptmenü
+
+## Kampfsystem
+- Laufen, Doppelsprung, Dash (kurz unverwundbar), durch Plattformen fallen
+- Kombo-System mit Schlagketten, schweren Schlägen, Uppercut, Luftkombos, Downslam, Packen + Werfen in 4 Richtungen,
+  Cancels, Hitstop, Jonglieren, Kombo-Zähler mit Stil-Note (D bis S)
+- 6 Völker, 6 Waffen mit eigenem Moveset, 3 Rüstungen, jeweils leicht / mittel / schwer
+- Skill-Trees: 8 von geplanten 50, je 3 Stufen (Technik, Passiv, Meisterform), 3 gleichzeitig lernbar, Techniken kosten Ki
+- Traits (verändern Kombos), werden später im Spiel freigeschaltet
+- Tastatur und Controller
+
+## Starten
+`index.html` per Doppelklick im Browser öffnen, fertig. Oder über GitHub Pages spielen (siehe unten).
+
+## Auf GitHub (Repository „Myth“)
+- Gespielt wird über GitHub Pages: `https://DEIN-NAME.github.io/Myth/`
+  (Repository → **Settings → Pages → Deploy from a branch → main / (root)**).
+- Updates: neue Dateien pushen. In `index.html` hängt an jeder Datei `?v=N`; bei jedem Update N erhöhen,
+  dann lädt der Browser sofort die neue Version statt einer alten aus dem Zwischenspeicher.
+- Der Spielstand liegt im Browser (localStorage) und bleibt bei Updates erhalten.
+
+## Projektaufbau
+| Datei | Inhalt |
+|---|---|
+| `src/engine.js` | Eingabe (frei belegbar), Voxel-Zeichnen, Partikel |
+| `src/world.js` | Level (Dorf, Arena), Hintergründe, Feuer, Physik |
+| `src/gear.js` | Völker, Waffen, Rüstungen, Gewichts-Regeln |
+| `src/rig.js` | Skelett-Animation und Zeichnen aller Figuren |
+| `src/moves.js` | Movesets aller Waffen |
+| `src/player.js` | Spieler, Angriffe, Techniken |
+| `src/enemies.js` | Gegner (Kappa, Oni, Oni-Plünderer, Kommandant Gōzan), Dorfbewohner |
+| `src/combat.js` | Treffer, Kombo-Zähler, Traits, Arena-Wellen |
+| `src/skills.js` | Skill-Trees |
+| `src/save.js` | Spielstand und Einstellungen |
+| `src/story.js` | Tutorial: Ablauf, Hinweise, Dialoge, Checkpoints; danach freies Dorf |
+| `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
+| `src/main.js` | Spielschleife, HUD |
+
+## Nächste Schritte
+1. Reise in neue Welten (China, Indien, Korea …), Jobs/Quests
+2. Ausrüstung und Upgrades zum Finden und Verbessern, Traits als Belohnungen
+3. Mehr Skill-Trees (Ziel 50) und mehr Stufen
+4. Musik und Soundeffekte
+5. Desktop-Version (z. B. mit Electron) für Steam

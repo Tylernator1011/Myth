@@ -1,0 +1,89 @@
+/*
+VOICE: Arcade-Abend am Schrein, verspielt aber klar
+IDEA: ein Spielautomat mit lackiertem Holzrahmen; Menüs liegen wie Schriftrollen-Tafeln über dem Bild
+PICTURE: das Spiel selbst, so groß wie möglich
+COLOUR and TYPE: Pflaume-Nacht, Zinnober, Gold · Pixelify Sans + M PLUS Rounded 1c
+*/
+:root{color-scheme:dark;--bg:#1b1027;--ink:#f3e9dc;--muted:#c7b6c9;--red:#e0503a;--gold:#f2c14e;--panel:#26173a;--edge:#3b2452}
+*{box-sizing:border-box;min-width:0}
+/* Das Spiel füllt immer das ganze Fenster (16:9, schwarze Ränder wo nötig) */
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#000;color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif}
+main{position:fixed;inset:0}
+.stage{position:absolute;inset:0;display:grid;place-items:center;background:#000}
+#game{display:block;width:min(100vw,177.78vh);height:min(100vh,56.25vw);image-rendering:pixelated;image-rendering:crisp-edges;outline:none;background:#000}
+kbd{display:inline-block;font:11px "Press Start 2P",monospace;background:#3b2452;border:1px solid #5a3a78;border-bottom-width:3px;padding:3px 5px;color:var(--gold)}
+
+/* ---------- Menüs über dem Spielfeld ---------- */
+.ui{position:absolute;inset:0;overflow:auto;padding:clamp(16px,4vw,56px) max(4vw,16px);background:rgba(16,8,26,.86);display:flex;flex-direction:column;gap:12px}
+.ui>*{width:100%;max-width:1200px;margin-left:auto;margin-right:auto}
+.ui.title>*{width:auto}
+.ui[hidden]{display:none}
+.ui.title{background:linear-gradient(rgba(16,8,26,.35),rgba(16,8,26,.8));align-items:center;justify-content:center;text-align:center}
+.ui h2{font:700 clamp(24px,3.4vw,36px)/1.1 "Pixelify Sans",sans-serif;margin:0;color:var(--ink)}
+.ui h2.logo{font-size:clamp(36px,7vw,72px);color:var(--gold);text-shadow:4px 4px 0 #8a2a1e}
+.ui h3{font:700 17px/1.2 "Pixelify Sans",sans-serif;margin:0 0 8px;color:var(--muted)}
+.ui .sub{margin:0;color:var(--muted)}
+.ui .foot{margin:auto 0 0;color:#8a7a9a;font-size:13px}
+.ui .note{color:var(--muted);font-size:14px;margin:8px 0 0}
+.stack{display:grid;gap:10px;width:min(100%,380px);margin-top:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.btn,.tab,.keybtn{font:700 16px "M PLUS Rounded 1c",sans-serif;color:var(--ink);background:#2c1a40;border:2px solid var(--edge);padding:10px 16px;min-height:44px;cursor:pointer;box-shadow:3px 3px 0 #120a1c}
+.btn:hover,.keybtn:hover{border-color:var(--gold)}
+.btn.big{background:#c8372d;border-color:#ff7a59;box-shadow:3px 3px 0 #6e1d17}
+.btn.ghost{background:transparent;box-shadow:none}
+.btn:focus-visible,.tab:focus-visible,.keybtn:focus-visible,.card:focus-visible,.sw:focus-visible,.ui input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Charakter-Erstellung */
+.cgrid{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:24px;align-items:start}
+.cleft{display:grid;gap:12px;justify-items:start}
+.pv{image-rendering:pixelated;background:#1d112c;border:2px solid var(--edge)}
+.namel{display:flex;gap:10px;align-items:center}
+.ui input{font:16px "M PLUS Rounded 1c",sans-serif;background:#1d112c;color:var(--ink);border:2px solid var(--edge);padding:8px 10px;width:160px;min-height:44px}
+.lrow{display:flex;align-items:center;gap:10px;margin:4px 0}
+.lrow>span{width:64px;font-size:14px;color:var(--muted)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.sw{width:30px;height:30px;border:2px solid #120a1c;cursor:pointer;padding:0;box-shadow:2px 2px 0 #120a1c}
+.sw[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:1px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.card{position:relative;display:grid;gap:2px;text-align:left;font:inherit;color:var(--ink);background:#1d112c;border:2px solid var(--edge);border-top:3px solid var(--tc,var(--edge));padding:8px 10px;cursor:pointer;min-height:44px}
+.card .cn{font:700 15px "Pixelify Sans",sans-serif;padding-right:56px}
+.card .cm{font-size:12px;color:var(--muted)}
+.card .cd{font-size:12.5px;line-height:1.35}
+.card .badge,.whead .badge{font-size:11px;font-weight:700;padding:1px 5px;border:1px solid currentColor}
+.card .badge{position:absolute;top:7px;right:8px}
+.card[aria-pressed=true]{border-color:var(--gold);box-shadow:3px 3px 0 var(--gold);background:#2c1a40}
+.card:disabled{opacity:.45;cursor:default}
+.w0{color:#7fd1ff}.w1{color:#f2c14e}.w2{color:#ff7a59}
+
+/* Fass: Waffenwahl */
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.wcard{display:grid;gap:6px;align-content:start;justify-items:start;background:#1d112c;border:2px solid var(--edge);padding:12px}
+.whead{display:flex;gap:8px;align-items:center}
+.whead b{font:700 20px "Pixelify Sans",sans-serif}
+.wcard p{margin:0}
+.wcard .cm{font-size:13px;color:var(--muted)}
+.wcard .cd{font-size:14px;line-height:1.4}
+.warnline,.okline{font-size:13.5px;padding:4px 8px;border-left:3px solid #ff5a5a;background:#2a1424;margin:6px 0 0}
+.okline{border-color:#6fcf7a;background:#16241c}
+.wcard .btn{margin-top:auto;justify-self:stretch}
+
+/* Pause */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--edge);padding-bottom:8px}
+.tab{background:transparent;box-shadow:none;min-height:40px;padding:6px 14px}
+.tab[aria-selected=true]{background:#3b2452;border-color:var(--gold);color:var(--gold)}
+.tbody{display:grid;gap:14px}
+.gsec{display:grid;gap:4px}
+.keys{border-collapse:collapse;width:100%;max-width:720px;font-size:15px}
+.keys th{text-align:left;font-size:13px;font-weight:700;color:var(--muted);padding:0 8px 6px 0}
+.keys td{padding:4px 8px 4px 0;border-bottom:1px solid var(--edge)}
+.keybtn{width:100%;min-width:140px;min-height:38px;padding:4px 10px;font:11px "Press Start 2P",monospace;color:var(--gold);box-shadow:none}
+.keybtn.empty{color:#6a5a7a}
+.keybtn.wait{border-color:var(--gold);color:#fff;background:#4a2a5a}
+.opt{display:flex;gap:12px;align-items:flex-start;cursor:pointer;max-width:560px}
+.opt input{width:22px;height:22px;min-height:0;margin-top:3px;accent-color:#c8372d}
+.opt span{display:grid}
+.opt small{color:var(--muted);font-size:13.5px}
+.sum{list-style:none;padding:0;margin:6px 0;display:grid;gap:4px;color:var(--ink)}
+
+@media(max-width:820px){.cgrid{grid-template-columns:minmax(0,1fr)}.wgrid{grid-template-columns:minmax(0,1fr)}}

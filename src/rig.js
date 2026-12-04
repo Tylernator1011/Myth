@@ -1,0 +1,399 @@
+'use strict';
+// ============================================================
+//  Skelett-Rig: schlanke Figuren mit Gelenken, weiche Posen-Übergänge
+//
+//  Winkel in Grad: 0 = gerade nach unten, positiv = nach vorne (Blickrichtung),
+//  90 = waagerecht nach vorne, 180 = gerade nach oben, -90 = nach hinten.
+//  Torso: 0 = aufrecht, positiv = nach vorne gelehnt.
+//  Eine Pose: { t: Torso, h: Kopf, aB/aF: hinterer/vorderer Arm [Oberarm, Unterarm],
+//               lB/lF: hinteres/vorderes Bein [Oberschenkel, Schienbein] }
+// ============================================================
+
+const DEG = Math.PI / 180;
+
+function mixHex(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = n >> 16, g = n >> 8 & 255, b = n & 255;
+  if (f > 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; }
+  else { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
+  return '#' + ((1 << 24) | ((r | 0) << 16) | ((g | 0) << 8) | (b | 0)).toString(16).slice(1);
+}
+
+function pose(t, aB, aF, lB, lF, h = 0) { return { t, h, aB, aF, lB, lF }; }
+function clonePose(p) { return { t: p.t, h: p.h, aB: p.aB.slice(), aF: p.aF.slice(), lB: p.lB.slice(), lF: p.lF.slice() }; }
+function lerpPose(cur, tgt, k) {
+  cur.t += (tgt.t - cur.t) * k; cur.h += (tgt.h - cur.h) * k;
+  for (const key of ['aB', 'aF', 'lB', 'lF']) for (let i = 0; i < 2; i++) cur[key][i] += (tgt[key][i] - cur[key][i]) * k;
+}
+// Lauf-/Gehzyklus: Beine schwingen gegengleich, Knie beugen sich beim Vorschwingen
+function cyclePose(t, speed, amp, lean, h = 0) {
+  const p = t * speed;
+  const leg = q => { const th = amp * Math.sin(q); return [th, th - (10 + 60 * Math.max(0, Math.cos(q)))]; };
+  const arm = q => { const u = -amp * 0.8 * Math.sin(q); return [u, u + 75]; };
+  return { t: lean, h, lF: leg(p), lB: leg(p + Math.PI), aF: arm(p), aB: arm(p + Math.PI) };
+}
+
+// Gelenkpositionen aus einer Pose berechnen (Füße bei 0,0, Blick nach rechts)
+function solveRig(R, B, grounded) {
+  const dir = a => [Math.sin(a * DEG), Math.cos(a * DEG)];
+  const add = (p, d, l) => [p[0] + d[0] * l, p[1] + d[1] * l];
+  const lFt = dir(R.lF[0]), lFs = dir(R.lF[1]), lBt = dir(R.lB[0]), lBs = dir(R.lB[1]);
+  const ext = Math.max(B.th * lFt[1] + B.sh * lFs[1], B.th * lBt[1] + B.sh * lBs[1], 3);
+  const hip = [0, grounded ? -ext - 1 : -(B.th + B.sh) * 0.94 - 1];
+  const td = [Math.sin(R.t * DEG), -Math.cos(R.t * DEG)];
+  const hd = [Math.sin((R.t + R.h) * DEG), -Math.cos((R.t + R.h) * DEG)];
+  const neck = add(hip, td, B.torso), sh = add(hip, td, B.torso - B.shDrop);
+  const eF = add(sh, dir(R.aF[0]), B.ua), eB = add(sh, dir(R.aB[0]), B.ua);
+  const kF = add(hip, lFt, B.th), kB = add(hip, lBt, B.th);
+  return {
+    hip, td, hd, neck, sh, add,
+    head: add(neck, hd, B.neck + B.headH / 2),
+    kF, fF: add(kF, lFs, B.sh), kB, fB: add(kB, lBs, B.sh),
+    eF, hF: add(eF, dir(R.aF[1]), B.fa), eB, hB: add(eB, dir(R.aB[1]), B.fa),
+  };
+}
+
+// Sammelt Pixel-Blöcke einer Ebene und zeichnet sie mit Voxel-Tiefe
+class Stamps {
+  constructor() { this.list = []; }
+  seg(a, b, w0, w1, col) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
+    for (let i = 0; i <= n; i++) {
+      const k = i / n, w = Math.max(1, Math.round(w0 + (w1 - w0) * k));
+      this.list.push([Math.round(a[0] + dx * k - w / 2), Math.round(a[1] + dy * k - w / 2), w, w, col]);
+    }
+  }
+  // Kette (Haare, Stoff), die mit einem Winkel nach hinten weht
+  chain(a, ang, len, w0, w1, col, wave = 0) {
+    const half = len / 2;
+    const d1 = [Math.sin(ang * DEG), Math.cos(ang * DEG)];
+    const m = [a[0] + d1[0] * half, a[1] + d1[1] * half];
+    const a2 = (ang - 12 - wave) * DEG;
+    const e = [m[0] + Math.sin(a2) * half, m[1] + Math.cos(a2) * half];
+    this.seg(a, m, w0, (w0 + w1) / 2, col);
+    this.seg(m, e, (w0 + w1) / 2, w1, col);
+    return e;
+  }
+  rect(x, y, w, h, col) { this.list.push([Math.round(x), Math.round(y), w, h, col]); }
+  draw(ctx, ox, oy, f, tint) {
+    ox = Math.round(ox); oy = Math.round(oy);
+    const L = this.list;
+    for (const s of L) {
+      ctx.fillStyle = shade(tint || s[4], -0.45);
+      ctx.fillRect((f > 0 ? ox + s[0] : ox - s[0] - s[2]) + 1, oy + s[1] - 1, s[2], s[3]);
+    }
+    for (const s of L) {
+      ctx.fillStyle = tint || s[4];
+      ctx.fillRect(f > 0 ? ox + s[0] : ox - s[0] - s[2], oy + s[1], s[2], s[3]);
+    }
+    L.length = 0;
+  }
+}
+const _S = new Stamps();
+const px = (ctx, ox, oy, f, x, y, w, h, col) => {
+  ctx.fillStyle = col;
+  ctx.fillRect(Math.round(f > 0 ? ox + x : ox - x - w), Math.round(oy + y), w, h);
+};
+// Wehender Stoff: je schneller/fallender, desto mehr nach hinten/oben
+function flowAngle(o, f, base, k) {
+  const vxf = (o.vx || 0) * f, vy = o.vy || 0;
+  return -clamp(base + Math.max(0, vxf) * k + vy * 12, 0, 165) + Math.sin((o.t || 0) * 0.2) * 5;
+}
+
+// Alte Block-Zeichnung (nur noch für die Trainingspuppe)
+function rigBox(ctx, ox, oy, f, px_, py, w, h, col, d) {
+  vbox(ctx, f > 0 ? ox + px_ : ox - px_ - w, oy + py, w, h, col, d === undefined ? 2 : d);
+}
+
+// ============================================================
+//  HELD: Körperbau je nach Volk (leicht / mittel / schwer)
+// ============================================================
+const BUILDS = {
+  light:  { th: 10, sh: 9, torso: 12, shDrop: 2, neck: 1, headH: 6, headW: 5, ua: 7, fa: 7, thighW: 3, shinW: 2, waist: 3, chest: 5, arm: 2, h: 39 },
+  medium: { th: 9, sh: 9, torso: 13, shDrop: 2, neck: 1, headH: 6, headW: 5, ua: 7, fa: 7, thighW: 3, shinW: 2, waist: 4, chest: 6, arm: 2, h: 40 },
+  heavy:  { th: 10, sh: 10, torso: 15, shDrop: 3, neck: 1, headH: 7, headW: 6, ua: 8, fa: 8, thighW: 4, shinW: 3, waist: 6, chest: 9, arm: 3, h: 46 },
+};
+const HERO_POSES = {
+  idle:     pose(4, [15, 110], [28, 125], [-14, -6], [16, 6]),
+  jump:     pose(6, [-30, 30], [40, 110], [10, -45], [55, -5]),
+  fall:     pose(2, [-60, -30], [70, 95], [-10, -25], [20, 5]),
+  windup:   pose(-8, [30, 120], [-25, 70], [-20, -10], [22, 8]),
+  jab:      pose(10, [15, 120], [86, 90], [-24, -10], [26, 10]),
+  cross:    pose(18, [84, 90], [35, 135], [-30, -14], [24, 8]),
+  kick:     pose(-20, [-45, -10], [45, 140], [-6, -3], [92, 92]),
+  palm:     pose(22, [-60, -25], [80, 84], [-36, -26], [32, 16]),
+  upper:    pose(-8, [-30, 15], [172, 178], [0, -6], [45, -20]),
+  airkick:  pose(-10, [-60, -20], [60, 130], [10, -60], [90, 86]),
+  airkick2: pose(-24, [-80, -40], [40, 125], [0, -50], [125, 122]),
+  dive:     pose(20, [-100, -60], [100, 120], [-10, -90], [45, 40]),
+  slamUp:   pose(-5, [168, 178], [175, 182], [50, -30], [60, -20]),
+  slam:     pose(14, [20, 0], [30, 10], [40, -50], [50, -40]),
+  grab:     pose(15, [75, 80], [82, 86], [-26, -10], [26, 10]),
+  hold:     pose(-6, [110, 130], [120, 140], [-20, -10], [20, 10]),
+  throw:    pose(26, [-60, -90], [100, 108], [-40, -26], [36, 16]),
+  dash:     pose(38, [-65, -45], [-40, -20], [-62, -80], [40, 0]),
+  hurt:     pose(-20, [-60, -30], [-30, 10], [-10, -5], [16, 22]),
+  land:     pose(22, [10, 90], [30, 100], [30, -60], [60, -30]),
+  lie:      pose(-88, [-85, -95], [-80, -100], [86, 90], [88, 92]),        // liegt am Boden (Aufwachen)
+  cower:    pose(32, [70, 150], [80, 160], [40, -80], [70, -50]),          // duckt sich, Arme über dem Kopf
+  cheer:    pose(-2, [150, 170], [160, 178], [-10, -5], [10, 5]),
+  wave:     pose(2, [15, 110], [150, 200], [-12, -6], [14, 6]),
+
+  // Waffen-Posen: die Waffe zeigt immer in Richtung des vorderen Unterarms
+  wpBack:       pose(-10, [40, 100], [-40, -90], [-20, -10], [22, 8]),      // Waffe nach hinten (Ausholen)
+  wpFwd:        pose(16, [-40, -20], [85, 90], [-36, -24], [34, 14]),       // Waffe waagerecht nach vorn
+  wpUp:         pose(-10, [150, 175], [160, 200], [-20, -10], [22, 8]),     // über dem Kopf
+  wpDownFwd:    pose(26, [60, 40], [70, 45], [-40, -28], [38, 16]),         // Hieb nach unten beendet
+  wpLow:        pose(12, [-20, -30], [-15, -40], [30, -60], [60, -30]),     // tief hinten, geduckt
+  wpRise:       pose(-12, [150, 170], [150, 175], [0, -6], [45, -20]),      // Aufwärtsschwung beendet
+  wpThrustWind: pose(-6, [10, 80], [-30, 80], [-20, -10], [22, 8]),
+  wpThrust:     pose(20, [80, 88], [86, 90], [-38, -26], [36, 16]),
+  wpCrossBack:  pose(10, [30, 120], [60, 170], [-20, -10], [22, 8]),
+  wpSweep:      pose(30, [55, 60], [55, 65], [30, -60], [60, -30]),         // tiefer Feger
+  wpAirBack:    pose(-8, [40, 100], [-40, -90], [10, -50], [50, -10]),
+  wpAirFwd:     pose(10, [-40, -20], [85, 95], [10, -50], [50, -10]),
+  wpAirUp:      pose(-10, [150, 175], [160, 200], [10, -50], [50, -10]),
+  wpAirDown:    pose(15, [20, 10], [25, 5], [10, -60], [40, -40]),
+  wpAirDownFwd: pose(25, [60, 40], [60, 40], [10, -50], [50, -10]),
+};
+function heroPose(name, t) {
+  if (name === 'run') return cyclePose(t, 0.3, 38, 12);
+  if (name === 'spin') return (t >> 2) & 1 ? HERO_POSES.wpFwd : HERO_POSES.wpBack;
+  if (name === 'idle') { const p = clonePose(HERO_POSES.idle); p.t += Math.sin(t * 0.06) * 2; p.aF[1] += Math.sin(t * 0.06) * 4; return p; }
+  return HERO_POSES[name] || HERO_POSES.idle;
+}
+
+// Waffe in der vorderen Hand, ausgerichtet am Unterarm
+function weaponStamps(S, e, h, id, tint) {
+  const dx = h[0] - e[0], dy = h[1] - e[1], l = Math.hypot(dx, dy) || 1, d = [dx / l, dy / l];
+  const at = k => [h[0] + d[0] * k, h[1] + d[1] * k], c = col => tint || col;
+  switch (id) {
+    case 'tanto':
+      S.seg(at(-2), at(1), 2, 2, c('#3a2418')); S.seg(at(1.5), at(2), 3, 3, c('#c9a24a'));
+      S.seg(at(2.5), at(8), 2, 1, c('#dfe6ee')); break;
+    case 'bo':
+      S.seg(at(-12), at(20), 2, 2, c('#8a5a34'));
+      S.seg(at(19), at(21), 2, 2, c('#c9a24a')); S.seg(at(-13), at(-11), 2, 2, c('#c9a24a')); break;
+    case 'jian':
+      S.seg(at(-3), at(1), 2, 2, c('#3a2418')); S.seg(at(1.5), at(2), 4, 4, c('#c9a24a'));
+      S.seg(at(3), at(18), 2, 1, c('#dfe6ee')); break;
+    case 'kanabo':
+      S.seg(at(-3), at(21), 2, 5, c('#46404f')); break;
+    case 'guandao':
+      S.seg(at(-14), at(19), 2, 2, c('#6b3a22')); S.seg(at(18), at(19), 3, 3, c('#c8372d'));
+      S.seg(at(19), at(29), 4, 2, c('#dfe6ee')); break;
+  }
+  return at({ tanto: 8, bo: 20, jian: 18, kanabo: 21, guandao: 29 }[id] || 1);
+}
+
+// Schwungspur: Linie durch die letzten Positionen der Waffenspitze, hinten blasser
+function drawSlash(ctx, pts, col) {
+  const n = pts.length;
+  for (let i = 0; i < n - 1; i++) {
+    const a = pts[i], b = pts[i + 1], k = (i + 1) / n;
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    const w = k > 0.6 ? 2 : 1;
+    for (let s = 0; s <= steps; s++) {
+      const x = Math.round(a[0] + (b[0] - a[0]) * s / steps), y = Math.round(a[1] + (b[1] - a[1]) * s / steps);
+      ctx.globalAlpha = k * 0.55; ctx.fillStyle = col; ctx.fillRect(x - 1, y - 1, w + 2, w + 2);
+      ctx.globalAlpha = k * 0.9; ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, w);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawHero(ctx, x, y, f, R, L, o = {}) {
+  const race = byId(RACES, L.race), B = BUILDS[race.build];
+  const armor = byId(ARMORS, L.armor).id, weapon = byId(WEAPONS, L.weapon).id;
+  const K = solveRig(R, B, o.grounded !== false), S = _S, tint = o.tint, add = K.add;
+  const pants = '#2b2533', wrap = '#d6ccb4', boot = '#1e1a22', ivory = '#efe3c4';
+  const iron = '#3d4250', gold = '#c9a24a', leather = '#7a5236', leather2 = '#a27a4a';
+  const dk = c => tint || mixHex(c, -0.3);
+  const T = o.t || 0, hx = K.head[0], hy = K.head[1], hw = B.headW;
+  const back = [-Math.cos(R.t * DEG), -Math.sin(R.t * DEG)];     // Richtung Rücken
+  const helmet = armor === 'panzer';
+
+  // 1) Volks-Merkmale hinter dem Körper: Flügel, Fuchsschweif, Affenschwanz
+  if (race.feat === 'wings') {
+    const flap = o.grounded === false ? Math.sin(T * 0.4) * 25 : Math.sin(T * 0.05) * 4;
+    const base = add(K.sh, back, 1);
+    S.chain(base, -(115 + flap), 14, 3, 1, dk('#2b2238'), 10);
+    S.chain([base[0], base[1] + 2], -(140 + flap), 11, 3, 1, dk('#4a3a60'), 8);
+  } else if (race.feat === 'fox') {
+    const b = add(K.hip, K.td, 1.5);
+    const e = S.chain([b[0] + back[0] * 2, b[1] + back[1] * 2], flowAngle(o, f, 55, 10) - 10, 13, 4, 3, dk(L.hair), Math.sin(T * 0.15) * 16);
+    S.rect(e[0] - 1, e[1] - 1, 3, 3, tint || '#f3ede0');
+  } else if (race.feat === 'monkey') {
+    const b = add(K.hip, K.td, 1);
+    S.chain([b[0] + back[0] * 2, b[1]], -(100 + Math.sin(T * 0.1) * 12), 16, 2, 1, dk(L.hair), 60);
+  }
+  S.draw(ctx, x, y, f, tint);
+
+  // 2) hinterer Arm
+  S.seg(K.sh, K.eB, B.arm, B.arm, dk(L.skin)); S.seg(K.eB, K.hB, B.arm, B.arm, dk(wrap));
+  S.rect(K.hB[0] - 1, K.hB[1] - 1, B.arm, B.arm, dk(L.skin));
+  S.draw(ctx, x, y, f, tint);
+  // 3) hinteres Bein
+  S.seg(K.hip, K.kB, B.thighW, B.thighW, dk(pants)); S.seg(K.kB, K.fB, B.thighW, B.shinW, dk(pants));
+  S.rect(K.fB[0] - 1, K.fB[1] - 1, B.shinW + 2, 2, dk(boot));
+  S.draw(ctx, x, y, f, tint);
+  // 4) wehender Stoff: Zopf, Stirnband-Enden, Gürtelbänder
+  S.chain([hx - 2, hy - 3], flowAngle(o, f, 20, 14), 9, 2, 1, L.hair, Math.sin(T * 0.25) * 10);
+  if (!helmet) S.chain([hx - 2, hy - 2], flowAngle(o, f, 45, 14) + 8, 7, 1, 1, L.accent, Math.sin(T * 0.3) * 14);
+  const belt = add(K.hip, K.td, 1.5);
+  S.chain([belt[0] - B.waist / 2, belt[1]], flowAngle(o, f, 8, 12), 10, 2, 1, L.accent, Math.sin(T * 0.2) * 8);
+  S.draw(ctx, x, y, f, tint);
+
+  // 5) vorderes Bein, Torso, Rüstung, Kopf
+  S.seg(K.hip, K.kF, B.thighW, B.thighW, pants); S.seg(K.kF, K.fF, B.thighW, B.shinW, pants);
+  S.seg([K.kF[0] + (K.fF[0] - K.kF[0]) * 0.55, K.kF[1] + (K.fF[1] - K.kF[1]) * 0.55], K.fF, B.shinW, B.shinW, wrap);
+  S.rect(K.fF[0] - 1, K.fF[1] - 1, B.shinW + 2, 2, boot);
+  S.seg(K.hip, K.neck, B.waist, B.chest, L.outfit);
+  for (const d of [1, 2]) { const p = add(K.hip, K.td, d); S.rect(p[0] - (B.waist + 1) / 2, p[1] - 0.5, B.waist + 1, 1, L.accent); }
+  if (armor === 'lamellen') {
+    for (let d = 4; d < B.torso - 1; d += 2) { const p = add(K.hip, K.td, d); S.rect(p[0] - B.chest / 2, p[1], B.chest, 1, d % 4 ? leather : leather2); }
+    S.rect(K.hip[0] - B.waist / 2 - 1, K.hip[1] - 1, B.waist + 2, 4, leather);
+  } else if (armor === 'panzer') {
+    for (let d = 3; d < B.torso; d += 2) { const p = add(K.hip, K.td, d); S.rect(p[0] - B.chest / 2 - 0.5, p[1] - 1, B.chest + 1, 2, d % 4 === 1 ? mixHex(iron, 0.15) : iron); }
+    const tp = add(K.hip, K.td, B.torso - 2); S.rect(tp[0] - B.chest / 2, tp[1], B.chest, 1, gold);
+    S.rect(K.hip[0] - B.waist / 2 - 2, K.hip[1] - 1, B.waist + 4, 6, iron);
+    S.rect(K.hip[0] - B.waist / 2 - 2, K.hip[1] + 4, B.waist + 4, 1, gold);
+  }
+  S.seg(K.neck, add(K.neck, K.hd, 1.5), B.arm, B.arm, L.skin);
+  S.rect(hx - 2, hy - 3, hw, B.headH, L.skin);
+  if (helmet) {
+    S.rect(hx - 3, hy - 5, hw + 2, 3, iron); S.rect(hx - 4, hy - 3, 2, 4, iron);
+    S.rect(hx, hy - 8, 1, 3, gold); S.rect(hx + 2, hy - 7, 1, 2, gold);
+  } else {
+    S.rect(hx - 3, hy - 4, hw + 1, 2, L.hair); S.rect(hx - 3, hy - 3, 2, 4, L.hair);
+    S.rect(hx - 2, hy - 6, 3, 2, L.hair);
+    S.rect(hx - 2, hy - 2, hw, 1, L.accent);
+  }
+  if (race.feat === 'fox') { S.rect(hx - 2, hy - 8, 2, 3, L.hair); S.rect(hx + 1, hy - 7, 2, 2, mixHex(L.hair, 0.15)); }
+  if (race.feat === 'horns') { S.rect(hx + 1, hy - 8, 2, 3, ivory); S.rect(hx - 2, hy - 7, 1, 2, mixHex(ivory, -0.2)); }
+  if (race.feat === 'wings' && !helmet) S.rect(hx - 4, hy - 6, 2, 3, '#2b2238');
+  S.draw(ctx, x, y, f, tint);
+  if (!tint) {
+    px(ctx, x, y, f, hx + hw - 4, hy - 1, 1, 1, '#140c18');
+    if (!armor || armor === 'gewand') px(ctx, x, y, f, K.neck[0] - 1, K.neck[1] + 1, 2, 2, L.skin);
+    if (race.feat === 'tusks') px(ctx, x, y, f, hx + hw - 3, hy + 2, 1, 2, ivory);
+    if (race.feat === 'monkey') px(ctx, x, y, f, hx + 1, hy + 1, hw - 2, 2, mixHex(L.skin, 0.25));
+    if (race.feat === 'tusks' && armor !== 'panzer') {
+      for (const d of [5, 8, 11]) { const p = add(K.hip, K.td, d); px(ctx, x, y, f, p[0] - 1, p[1], 3, 1, '#2a1a1a'); }
+    }
+  }
+
+  // 6) vorderer Arm mit Waffe und Schulterstück
+  S.seg(K.sh, K.eF, B.arm, B.arm, L.skin); S.seg(K.eF, K.hF, B.arm, B.arm, wrap);
+  const tip = weaponStamps(S, K.eF, K.hF, weapon, tint);
+  o.tip = [f > 0 ? x + tip[0] : x - tip[0], y + tip[1]];
+  S.rect(K.hF[0] - 1, K.hF[1] - 1, B.arm + 1, B.arm + 1, L.skin);
+  if (armor === 'lamellen') S.rect(K.sh[0] - 2, K.sh[1] - 1, 4, 3, leather);
+  else if (armor === 'panzer') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 5, iron); S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 1, gold); }
+  S.draw(ctx, x, y, f, tint);
+}
+
+// ============================================================
+//  ONI: großer, muskulöser Dämon mit Kanabō (~54 px)
+// ============================================================
+const ONI_B = { th: 12, sh: 12, torso: 18, shDrop: 3, neck: 1, headH: 9, ua: 10, fa: 10 };
+const ONI_POSES = {
+  idle:  pose(6, [10, 30], [25, 60], [-12, -4], [12, 4]),
+  wind:  pose(-12, [-30, 10], [165, 205], [-22, -12], [22, 8], -5),
+  swing: pose(22, [-40, -15], [95, 100], [-30, -20], [30, 10], 5),
+  rec:   pose(28, [-30, -10], [50, 30], [-28, -22], [32, 12], 10),
+  hurt:  pose(-18, [-50, -20], [-20, 20], [-10, -5], [15, 15], -10),
+  charge: pose(45, [-70, -40], [60, 80], [-50, -40], [40, -10], 10),
+  roar:  pose(-22, [-120, -150], [130, 160], [-24, -10], [24, 10], -15),
+  kneel: pose(30, [-10, 20], [10, 40], [40, -80], [70, -40], 10),
+};
+// Oni-Varianten: k = Dicke-Faktor, B = Körpermaße, Farben, Keulenlänge
+const ONI_V = {
+  oni:   { B: ONI_B, k: 1, skin: '#b8352a', cloth: '#d99a2b', mane: '#2a1a2a', horn: '#efe3c4', iron: '#46404f', club: 24 },
+  gaki:  { B: { th: 7, sh: 7, torso: 11, shDrop: 2, neck: 1, headH: 6, ua: 6, fa: 6 }, k: 0.62,
+           skin: '#4f6fa8', cloth: '#6b4a2e', mane: '#1a1420', horn: '#efe3c4', iron: '#5a4a3a', club: 13 },
+  boss:  { B: { th: 15, sh: 15, torso: 23, shDrop: 4, neck: 1, headH: 11, ua: 13, fa: 13 }, k: 1.3,
+           skin: '#3a3f6e', cloth: '#a3282b', mane: '#e8e0d0', horn: '#ffd36b', iron: '#2a2630', club: 34, armor: '#c9a24a', spikes: true },
+};
+function drawOni(ctx, x, y, f, R, o = {}, V = ONI_V.oni) {
+  const K = solveRig(R, V.B, o.grounded !== false), S = _S, tint = o.tint;
+  const { skin, cloth, mane, horn, iron } = V, k = V.k, n = v => Math.max(1, Math.round(v * k));
+  const dk = c => tint || mixHex(c, -0.3);
+  S.seg(K.sh, K.eB, n(4), n(4), dk(skin)); S.seg(K.eB, K.hB, n(4), n(3), dk(skin));
+  S.draw(ctx, x, y, f, tint);
+  S.seg(K.hip, K.kB, n(5), n(5), dk(skin)); S.seg(K.kB, K.fB, n(5), n(4), dk(skin));
+  S.rect(K.fB[0] - 2, K.fB[1] - 1, n(6), 2, dk('#3a2420'));
+  S.draw(ctx, x, y, f, tint);
+  const hx = K.head[0], hy = K.head[1];
+  S.chain([hx - 3, hy - 3], flowAngle(o, f, 30, 10), n(12), n(5), 2, mane, Math.sin((o.t || 0) * 0.15) * 8);
+  if (V.armor) S.chain([K.neck[0] - 2, K.neck[1] + 2], flowAngle(o, f, 10, 8), 18, 4, 2, cloth, Math.sin((o.t || 0) * 0.1) * 6);  // Umhang
+  S.draw(ctx, x, y, f, tint);
+  S.seg(K.hip, K.kF, n(5), n(5), skin); S.seg(K.kF, K.fF, n(5), n(4), skin);
+  S.rect(K.fF[0] - 2, K.fF[1] - 1, n(6), 2, '#3a2420');
+  S.seg(K.hip, K.neck, n(9), n(13), skin);
+  S.rect(K.hip[0] - n(6), K.hip[1] - n(3), n(12), n(7), cloth);
+  if (V.armor) {    // goldene Brustplatte und Schulterschutz
+    for (let d = 4; d < V.B.torso - 2; d += 3) { const p = K.add(K.hip, K.td, d); S.rect(p[0] - n(6), p[1], n(12), 2, d % 2 ? V.armor : mixHex(V.armor, -0.25)); }
+    S.rect(K.sh[0] - 4, K.sh[1] - 3, 9, 6, V.armor);
+  }
+  const hw = n(8), hh = n(9);
+  S.rect(hx - hw / 2, hy - 4, hw, hh, skin);
+  S.rect(hx - 3, hy + hh - 6, hw - 1, 2, skin);
+  S.rect(hx - hw / 2 - 1, hy - 6, hw + 1, 3, mane);
+  S.rect(hx - hw / 2 - 1, hy - 4, 2, n(6), mane);
+  S.rect(hx - 3, hy - 6 - n(3), 2, n(3), horn); S.rect(hx + 2, hy - 6 - n(3), 2, n(3), horn);
+  if (V.armor) { S.rect(hx - 1, hy - 6 - n(5), 2, n(5), horn); }
+  S.draw(ctx, x, y, f, tint);
+  if (!tint) {
+    for (let i = -n(5); i <= n(4); i += 3) px(ctx, x, y, f, K.hip[0] + i, K.hip[1] - 2, 1, n(6), '#2a1a1a');
+    px(ctx, x, y, f, hx + 1, hy - 2, 2, 1, V.armor ? '#ff4a3a' : '#ffe27a');
+    px(ctx, x, y, f, hx + hw / 2 - 1, hy + hh - 6, 1, 2, horn);
+    if (!V.armor) px(ctx, x, y, f, K.neck[0] - 3, K.neck[1] + 4, n(6), 1, mixHex(skin, -0.25));   // Brustlinie
+  }
+  // vorderer Arm + Keule
+  S.seg(K.sh, K.eF, n(4), n(4), skin); S.seg(K.eF, K.hF, n(4), n(4), skin);
+  const dx = K.hF[0] - K.eF[0], dy = K.hF[1] - K.eF[1], l = Math.hypot(dx, dy) || 1;
+  const cd = [dx / l, dy / l];
+  S.seg([K.hF[0] - cd[0] * 3, K.hF[1] - cd[1] * 3], [K.hF[0] + cd[0] * V.club, K.hF[1] + cd[1] * V.club], n(3), n(6), tint || iron);
+  S.rect(K.hF[0] - 2, K.hF[1] - 2, n(4), n(4), skin);
+  S.draw(ctx, x, y, f, tint);
+  if (!tint) for (let i = 10; i <= V.club - 2; i += 6) px(ctx, x, y, f, K.hF[0] + cd[0] * i, K.hF[1] + cd[1] * i, V.spikes ? 2 : 1, V.spikes ? 2 : 1, V.spikes ? '#c9a24a' : '#9a94a8');
+}
+
+// ============================================================
+//  KAPPA: gebückter Flussgeist mit Panzer und Wasserschale (~26 px)
+// ============================================================
+const KAPPA_B = { th: 6, sh: 7, torso: 10, shDrop: 2, neck: 1, headH: 6, ua: 5, fa: 6 };
+const KAPPA_POSES = {
+  idle:   pose(30, [20, 60], [35, 70], [-5, -35], [25, -15], -25),
+  hop:    pose(35, [-60, -20], [-40, -10], [10, -40], [40, 0], -25),
+  crouch: pose(55, [10, 30], [20, 40], [55, -70], [70, -50], -45),
+  lunge:  pose(80, [85, 95], [95, 100], [-60, -70], [-40, -50], -70),
+  hurt:   pose(-10, [-80, -40], [-50, -20], [-10, -20], [20, 10], 10),
+};
+function drawKappa(ctx, x, y, f, R, o = {}) {
+  const K = solveRig(R, KAPPA_B, o.grounded !== false), S = _S, tint = o.tint, add = K.add;
+  const g = '#4d9a4a', shell = '#6b6a34', belly = '#c9c77a', plate = '#d4ece4', beak = '#e1b448';
+  const dk = c => tint || mixHex(c, -0.3);
+  S.seg(K.sh, K.eB, 2, 2, dk(g)); S.seg(K.eB, K.hB, 2, 2, dk(g));
+  S.draw(ctx, x, y, f, tint);
+  S.seg(K.hip, K.kB, 2, 2, dk(g)); S.seg(K.kB, K.fB, 2, 2, dk(g));
+  S.rect(K.fB[0] - 1, K.fB[1] - 1, 4, 1, dk(g));
+  const nb = [-Math.cos(R.t * DEG), -Math.sin(R.t * DEG)];   // Richtung "Rücken"
+  S.seg([K.hip[0] + nb[0] * 3 + K.td[0], K.hip[1] + nb[1] * 3 + K.td[1]], add([K.hip[0] + nb[0] * 3, K.hip[1] + nb[1] * 3], K.td, 9), 6, 7, dk(shell));
+  S.draw(ctx, x, y, f, tint);
+  S.seg(K.hip, K.kF, 2, 2, g); S.seg(K.kF, K.fF, 2, 2, g);
+  S.rect(K.fF[0] - 1, K.fF[1] - 1, 4, 1, g);
+  S.seg(K.hip, K.neck, 5, 6, g);
+  S.seg([K.hip[0] - nb[0] * 2, K.hip[1] - nb[1] * 2], add([K.hip[0] - nb[0] * 2, K.hip[1] - nb[1] * 2], K.td, 8), 2, 2, belly);
+  const hx = K.head[0], hy = K.head[1];
+  S.rect(hx - 3, hy - 3, 6, 5, g);
+  S.rect(hx - 3, hy - 5, 6, 2, plate);
+  S.rect(hx - 4, hy - 3, 1, 4, '#2f5d3a');
+  S.rect(hx + 3, hy, 3, 2, beak);
+  S.draw(ctx, x, y, f, tint);
+  if (!tint) px(ctx, x, y, f, hx + 1, hy - 2, 1, 1, '#140c18');
+  S.seg(K.sh, K.eF, 2, 2, g); S.seg(K.eF, K.hF, 2, 2, g);
+  S.rect(K.hF[0] - 1, K.hF[1] - 1, 2, 2, g);
+  S.draw(ctx, x, y, f, tint);
+}

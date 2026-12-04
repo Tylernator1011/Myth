@@ -1,0 +1,390 @@
+'use strict';
+// ============================================================
+//  Spieler: Bewegung, Angriffe, Kombo-Cancels, Würfe, Aussehen
+// ============================================================
+
+const PHYS = { grav: 0.3, maxFall: 6.5, run: 2.1, jump: -5.8, airJump: -5.2 };
+
+// Angriffe stehen in moves.js (ein Moveset pro Waffe)
+
+const LOOK_OPTIONS = {
+  skin: ['#f2c9a0', '#d9a477', '#a86f48', '#6e4630'],
+  hair: ['#1d1a2b', '#8a3b2b', '#e8e0d0', '#3d6fb5', '#c94a7a'],
+  outfit: ['#e9e4d6', '#2f3a6b', '#a3282b', '#2f6b4a', '#3a2f4f'],
+  accent: ['#d9473b', '#f2c14e', '#4aa3df', '#9b59d0'],
+};
+const DEFAULT_LOOK = { name: 'Held', skin: '#f2c9a0', hair: '#1d1a2b', outfit: '#e9e4d6', accent: '#d9473b', race: 'mensch', weapon: 'faust', armor: 'gewand' };
+
+class Player {
+  constructor(look) { this.look = look; this.reset(); }
+  // Werte aus Volk + Waffe + Rüstung neu berechnen
+  refreshStats() {
+    this.stats = computeStats(this.look);
+    this.h = BUILDS[this.stats.race.build].h;
+    this.maxHp = this.stats.maxHp; this.hp = this.maxHp;
+    this.moves = MOVESETS[this.stats.weapon.id] || MOVESETS.faust;
+  }
+  mv(id) { return this.moves[id] || SHARED_MOVES[id] || MOVESETS.faust[id]; }
+  dmg(v) {
+    const rage = Skills.has('asura', 2) && Combo.count >= 10 ? 1.15 : 1;   // Passiv Kampfrausch
+    return Math.max(1, Math.round(v * this.stats.dmg * rage));
+  }
+  gainKi(n) { this.ki = Math.min(KI_MAX, this.ki + n * (Skills.has('sonne', 2) ? 1.4 : 1)); }
+  reset() {
+    Object.assign(this, {
+      x: G.spawnX || 80, y: LEVEL.ground, vx: 0, vy: 0, w: 10, h: 40, facing: 1, forcePose: null,
+      rig: clonePose(HERO_POSES.idle),
+      onGround: true, plat: null, drop: 0,
+      hp: 100, maxHp: 100, state: 'move', st: 0, t: 0,
+      atk: null, hitSet: new Set(), hitLanded: false,
+      inv: 60, airJumps: 1, airDash: 1, airUpper: true, dashCd: 0,
+      trail: [], held: null, landT: 0, landCancel: false,
+      ki: 50, tech: null, techLabel: 0,
+    });
+    this.refreshStats();
+  }
+  dirX() { return (Input.held('right') ? 1 : 0) - (Input.held('left') ? 1 : 0); }
+  setState(s) { this.state = s; this.st = 0; }
+  gravity(mul = 1) { this.vy = Math.min(this.vy + PHYS.grav * 1.2 * mul, PHYS.maxFall + 1); }   // Spieler fällt etwas schneller: knackigere Sprünge
+
+  update() {
+    this.t++; this.st++;
+    if (this.inv > 0) this.inv--;
+    if (this.dashCd > 0) this.dashCd--;
+    const dir = this.dirX();
+    switch (this.state) {
+      case 'move': this.updMove(dir); break;
+      case 'attack': this.updAttack(); break;
+      case 'dash': this.updDash(); break;
+      case 'slam': this.updSlam(); break;
+      case 'hold': this.updHold(dir); break;
+      case 'tech': this.updTech(); break;
+      case 'land':
+        this.vx *= 0.6; this.gravity();
+        if (this.landCancel && this.st >= 4 && this.tryCancel(true)) break;
+        if (this.st >= this.landT) this.setState('move');
+        break;
+      case 'hurt': this.vx *= 0.9; this.gravity(); if (this.st >= this.stats.hurtT) this.setState('move'); break;
+      case 'dead':
+        this.vx *= 0.9; this.gravity();
+        if (this.st >= 100) {
+          if (G.onDeath) G.onDeath();
+          else { this.reset(); G.msg = { text: 'WIEDERGEBOREN', t: 90 }; }
+        }
+        break;
+    }
+    const wasAir = !this.onGround;
+    moveBody(this);
+    if (this.onGround) {
+      this.airJumps = this.stats.airJumps + (Skills.has('wolke', 2) ? 1 : 0); this.airDash = 1; this.airUpper = true;
+      if (wasAir) {
+        if (this.state === 'slam' && this.st >= 8) this.slamImpact();
+        else if (this.state === 'attack' && this.mv(this.atk).air) { this.setState('land'); this.landT = 3; this.landCancel = false; }
+        else if (this.landVy > 3) FX.dust(this.x, this.y, 4);
+      }
+    }
+    // Pose weich anpassen; Angriffe schnappen schneller in Position
+    const snappy = this.state === 'attack' || this.state === 'dash' || this.state === 'slam' || this.state === 'hurt' || this.state === 'tech';
+    if (this.techLabel > 0) this.techLabel--;
+    lerpPose(this.rig, heroPose(this.pose(), this.t), snappy ? 0.55 : 0.3);
+    if (this.state === 'dash' && this.st % 2 === 0) this.trail.push({ x: this.x, y: this.y, f: this.facing, rig: clonePose(this.rig), g: this.onGround, life: 12 });
+    for (const t of this.trail) t.life--;
+    this.trail = this.trail.filter(t => t.life > 0);
+  }
+
+  // ---------- Bewegung ----------
+  updMove(dir) {
+    this.vx += (dir * this.stats.run - this.vx) * (this.onGround ? 0.45 : 0.25);
+    if (dir) this.facing = dir;
+    if (Input.peek('jump') && this.doJump()) Input.take('jump');
+    if (this.tryActions()) return;
+    this.gravity(Input.held('jump') && this.vy < 0 ? 0.8 : 1.15);
+  }
+  doJump() {
+    if (this.onGround) {
+      if (Input.held('down') && this.plat) { this.drop = 10; this.onGround = false; this.y += 1; return true; }
+      this.vy = this.stats.jump; this.onGround = false; FX.dust(this.x, this.y, 4);
+      return true;
+    }
+    if (this.airJumps > 0) {
+      this.airJumps--; this.vy = this.stats.airJump;
+      FX.burst(this.x, this.y, ['#ffffff', this.look.accent], 8, 1.4, 1, 14, 0);
+      return true;
+    }
+    return false;
+  }
+  canDash() { return this.dashCd <= 0 && (this.onGround || this.airDash > 0); }
+  tryActions() {
+    if (Input.peek('dash') && this.canDash()) { Input.take('dash'); this.startDash(); return true; }
+    if (this.trySkill()) return true;
+    if (Input.take('light')) { this.startAttack(this.onGround ? 'l1' : 'a1'); return true; }
+    if (Input.take('heavy')) { this.startHeavy(); return true; }
+    if (Input.take('grab')) { this.startAttack('grab'); return true; }
+    return false;
+  }
+  // Cancel nach einem Treffer: Sprung, Dash, Technik oder Relaunch-Uppercut
+  tryCancel(allowUpper) {
+    if (Input.peek('dash') && this.canDash()) { Input.take('dash'); this.startDash(); return true; }
+    if (this.trySkill()) return true;
+    if (Input.peek('jump') && this.doJump()) { Input.take('jump'); this.setState('move'); return true; }
+    if (allowUpper && Input.held('up') && Input.take('heavy')) { this.startAttack('upper'); return true; }
+    return false;
+  }
+
+  // ---------- Techniken aus den Skill-Trees (U / I / O) ----------
+  trySkill() {
+    for (let i = 0; i < SKILL_SLOTS; i++) if (Input.take('skill' + (i + 1)) && this.startTech(i)) return true;
+    return false;
+  }
+  startTech(slot) {
+    const id = Skills.slot(slot);
+    if (!id) return false;
+    const T = SKILL_BY_ID[id];
+    if (this.ki < T.ki) { FX.num(this.x, this.y - 52, 'KI', '#8fa3c0'); return false; }
+    this.ki -= T.ki;
+    const d = this.dirX(); if (d) this.facing = d;
+    this.setState('tech');
+    this.tech = { T, lv: Skills.level(id), m: {} };
+    this.hitLanded = false; this.tips = []; this.techLabel = 45;
+    if (T.start) T.start(this, this.tech.lv, this.tech.m);
+    return true;
+  }
+  updTech() {
+    const { T, lv, m } = this.tech;
+    const done = T.update(this, lv, m, this.st);
+    if (this.state !== 'tech') return;              // z. B. Naga-Peitsche hat in den Griff gewechselt
+    if (this.hitLanded && this.st > 6 && this.tryCancel(false)) return;
+    if (done) this.setState('move');
+  }
+
+  // ---------- Angriffe ----------
+  startHeavy() {
+    if (Input.held('up') && (this.onGround || this.airUpper)) {
+      if (!this.onGround) this.airUpper = false;
+      this.startAttack('upper');
+    } else if (!this.onGround && Input.held('down')) this.startSlam();
+    else this.startAttack(this.onGround ? 'heavy' : 'aheavy');
+  }
+  startAttack(id) {
+    const a = this.mv(id);
+    this.setState('attack'); this.tips = [];
+    gameEvent('atk:' + id);
+    this.atk = id; this.hitSet = new Set(); this.hitLanded = false;
+    const d = this.dirX(); if (d) this.facing = d;
+    if (a.air) this.vy = Math.min(this.vy, 1);
+    if (a.rise) { this.vy = a.rise; this.vx = this.facing * 1.2; this.onGround = false; }
+    // Bildfolge: Waffe (und zu schwere Waffe) macht Angriffe langsamer
+    const sp = this.stats.atkSpeed;
+    // Erholung zählt weniger als Ausholen: Angriffe gehen schnell raus und man ist sofort wieder frei
+    this.fd = { s: Math.max(1, Math.round(a.s * sp)), a: Math.max(1, Math.round(a.a * sp)), r: Math.round(a.r * sp * 0.75) };
+  }
+  updAttack() {
+    const a = this.mv(this.atk), fd = this.fd, t = this.st, total = fd.s + fd.a + fd.r, endA = fd.s + fd.a;
+    if (a.air) { this.gravity(this.stats.airHang); this.vx *= 0.92; }
+    else { if (t === fd.s && a.lunge) this.vx = this.facing * a.lunge; this.vx *= a.rise ? 0.95 : 0.82; this.gravity(a.rise ? 0.9 : 1); }
+    if (t >= fd.s && t < fd.s + fd.a) {
+      if (a.multi && t > fd.s && (t - fd.s) % a.multi === 0) this.hitSet.clear();   // Mehrfachtreffer
+      if (a.quake && t === fd.s) { G.effects.push(new Shockwave(this.x + this.facing * 22, this.y, this.facing)); G.shake = Math.max(G.shake, 5); FX.dust(this.x + this.facing * 26, this.y, 10); }
+      this.checkHits(a);
+    }
+    if (this.state !== 'attack') return;            // Wurf hat übernommen
+    // Nach einem Treffer: Sprung/Dash/Technik und Relaunch-Uppercut sofort möglich
+    if (this.hitLanded && t >= fd.s && this.tryCancel(this.atk !== 'upper' && a.kind !== 'grab')) return;
+    // Kette: bei Treffer schon ab dem ersten aktiven Frame, sonst kurz vor Ende der aktiven Frames
+    const open = this.hitLanded ? t > fd.s : t >= endA - 1;
+    if (open && a.kind !== 'grab') {
+      if (a.next && Input.take('light')) { this.startAttack(a.next); return; }
+      if (a.kind === 'light' && Input.take('heavy')) { this.startHeavy(); return; }
+      if (a.kind === 'light' && Input.take('grab')) { this.startAttack('grab'); return; }
+      // Ketten-Ende getroffen: Schlag-Taste beginnt am Boden direkt eine neue Kette
+      if (!a.next && !a.air && this.hitLanded && t >= endA + 2 && Input.take('light')) { this.startAttack('l1'); return; }
+    }
+    // Ohne Treffer: Erholung kann mit Dash oder Sprung abgebrochen werden
+    if (t >= endA + 3 && a.kind !== 'grab') {
+      if (Input.peek('dash') && this.canDash()) { Input.take('dash'); this.startDash(); return; }
+      if (!a.air && Input.peek('jump') && this.doJump()) { Input.take('jump'); this.setState('move'); return; }
+    }
+    if (t >= total) this.setState('move');
+  }
+  hitbox(box) {
+    const [bx, by, bw, bh] = box;
+    return [this.facing > 0 ? this.x + bx : this.x - bx - bw, this.y + by, bw, bh];
+  }
+  checkHits(a) {
+    const [x, y, w, h] = this.hitbox(a.box);
+    for (const e of G.enemies) {
+      if (e.dead || e.held || this.hitSet.has(e)) continue;
+      if (!overlap(x, y, w, h, e.x - e.w / 2, e.y - e.h, e.w, e.h)) continue;
+      this.hitSet.add(e);
+      if (a.kind === 'grab') { if (e.grabbable) { this.startHold(e); return; } continue; }
+      hitEnemy(e, { dmg: this.dmg(a.dmg), kx: a.kx * this.facing, ky: a.ky, stun: a.stun, stop: a.stop, name: a.name, launch: a.launch });
+      this.hitLanded = true;
+    }
+  }
+
+  // ---------- Dash ----------
+  startDash() {
+    const d = this.dirX(); if (d) this.facing = d;
+    if (!this.onGround) this.airDash--;
+    this.setState('dash'); gameEvent('dash');
+    this.dashCd = 12; this.vy = 0; this.dashHit = new Set();
+    if (this.stats.dashIF > 8) this.inv = Math.max(this.inv, this.stats.dashIF);
+    FX.dust(this.x, this.y, 3);
+  }
+  updDash() {
+    this.vx = this.facing * this.stats.dash * (this.st < 8 ? 1 : 0.55); this.vy = 0;
+    const fox = G.hasTrait('kitsune'), zap = Skills.has('raijin', 2);   // Trait Kitsune / Passiv Donnerschritt
+    if (fox || zap) {
+      for (const e of G.enemies) {
+        if (e.dead || e.held || this.dashHit.has(e)) continue;
+        if (overlap(this.x - 6, this.y - 38, 12, 38, e.x - e.w / 2, e.y - e.h, e.w, e.h)) {
+          this.dashHit.add(e);
+          hitEnemy(e, { dmg: fox ? 5 : 4, kx: this.facing * 0.8, ky: -2.6, stun: 30, stop: 3, name: fox ? 'Fuchsschritt' : 'Donnerschritt' });
+          if (zap) FX.burst(e.x, e.y - e.h / 2, ['#fff6a0', '#e8d44d'], 8, 2, 1, 10, 0);
+        }
+      }
+      if (fox && this.st % 3 === 0) G.effects.push(new FoxFire(this.x, this.y));
+    }
+    if (this.st >= 3 && (Input.peek('light') || Input.peek('heavy') || Input.peek('grab') || Input.peek('skill1') || Input.peek('skill2') || Input.peek('skill3'))) {
+      const keep = this.vx * 0.6;
+      this.setState('move');
+      if (this.tryActions()) this.vx = keep;
+      return;
+    }
+    if (this.st >= 10) { this.setState('move'); this.vx *= 0.5; }
+  }
+
+  // ---------- Downslam ----------
+  slamMul() { return Skills.has('dokkaebi', 2) ? 1.5 : 1; }   // Passiv Schwerer Fall
+  startSlam() { this.setState('slam'); this.hitSet = new Set(); this.vy = -1.5; this.vx *= 0.3; }
+  updSlam() {
+    if (this.st < 8) { this.vy *= 0.6; this.vx *= 0.8; return; }
+    this.vy = 8; this.vx *= 0.9;
+    for (const e of G.enemies) {
+      if (e.dead || e.held || this.hitSet.has(e)) continue;
+      if (overlap(this.x - 13, this.y - 12, 26, 22, e.x - e.w / 2, e.y - e.h, e.w, e.h)) {
+        this.hitSet.add(e);
+        hitEnemy(e, { dmg: this.dmg(5 * this.slamMul()), kx: 0, ky: 7, stun: 36, stop: 3, name: 'Sturz' });
+      }
+    }
+  }
+  slamImpact() {
+    const big = G.hasTrait('oni'), R = big ? 52 : 34;
+    G.shake = big ? 8 : 5; G.hitstop = Math.max(G.hitstop, 5);
+    FX.burst(this.x, this.y, ['#c9b9a6', '#8a7a6a', '#ffe1a0'], big ? 30 : 18, 3, 2, 30);
+    for (const e of G.enemies) {
+      if (e.dead || e.held) continue;
+      if (Math.abs(e.x - this.x) < R && e.y > this.y - 50 && e.y <= this.y + 4) {
+        const f = Math.sign(e.x - this.x) || this.facing;
+        hitEnemy(e, { dmg: this.dmg(9 * this.slamMul()), kx: f * 1.6, ky: -4.6, stun: 38, stop: 5, name: 'Downslam' });
+      }
+    }
+    Skills.track('slams'); gameEvent('slam');
+    if (big) G.effects.push(new Shockwave(this.x, this.y, 1), new Shockwave(this.x, this.y, -1));
+    this.setState('land'); this.landT = 14; this.landCancel = true;
+  }
+
+  // ---------- Packen & Werfen ----------
+  startHold(e) {
+    this.setState('hold');
+    this.held = e; e.held = true; e.vx = 0; e.vy = 0; e.hitstun = 999;
+    G.hitstop = Math.max(G.hitstop, 4);
+    FX.burst(e.x, e.y - e.h / 2, ['#ffffff'], 6, 1.5, 1, 8, 0);
+  }
+  updHold(dir) {
+    const e = this.held;
+    this.vx *= 0.7; this.gravity();
+    if (!e || e.dead) { this.held = null; this.setState('move'); return; }
+    e.x = this.x + this.facing * 11; e.y = this.y - 4 - Math.min(this.st, 8); e.facing = -this.facing;
+    if (this.st < 14) return;
+    const f = dir || this.facing;
+    this.facing = f; e.held = false; this.held = null;
+    e.x = this.x + f * 10;
+    let h;
+    if (Input.held('up')) h = { dmg: 8, kx: 0.8 * f, ky: -5.6, stun: 48, stop: 6, name: 'Himmelswurf', launch: true };
+    else if (Input.held('down')) h = { dmg: 11, kx: 0.6 * f, ky: 5, stun: 42, stop: 8, name: 'Bodenwurf' };
+    else h = { dmg: 9, kx: 5 * f, ky: -2.6, stun: 36, stop: 6, name: 'Wurf' };
+    if (h.ky > 0) e.y = this.y - 30;
+    h.dmg = this.dmg(h.dmg * (Skills.has('naga', 2) ? 1.5 : 1));   // Passiv Würgegriff
+    hitEnemy(e, h);
+    Skills.track('throws'); gameEvent('throw');
+    if (h.name === 'Wurf') e.thrown = 40;
+    this.startAttack('throwRec');
+    this.hitLanded = true;
+  }
+
+  // ---------- Schaden nehmen ----------
+  hurt(dmg, kx, ky) {
+    if (G.cutscene || this.inv > 0 || this.state === 'dead' || (this.state === 'dash' && this.st < 8)) return false;
+    dmg = Math.max(1, Math.round(dmg * (1 - this.stats.def)));
+    // Rüstungsbrecher-Angriffe (armor): Schaden ja, aber kein Unterbrechen
+    if (this.state === 'attack' && this.mv(this.atk).armor && this.st < this.fd.s + this.fd.a) {
+      this.hp = Math.max(1, this.hp - dmg); this.inv = 30; this.armorFlash = 8;
+      FX.num(this.x, this.y - 50, dmg, '#ff6b6b'); G.shake = Math.max(G.shake, 3);
+      return true;
+    }
+    if (this.held) { this.held.held = false; this.held.hitstun = 10; this.held = null; }
+    const kb = this.stats.kb;
+    this.hp -= dmg; this.vx = kx * kb; this.vy = ky * Math.min(1, 0.4 + kb * 0.6); this.onGround = false;
+    this.inv = 50; G.shake = 6; G.hitstop = Math.max(G.hitstop, 5);
+    FX.burst(this.x, this.y - 22, ['#ff5a5a', '#ffffff'], 10, 2, 1, 14, 0);
+    FX.num(this.x, this.y - 50, dmg, '#ff6b6b');
+    if (Combo.count > 0) Combo.reset();
+    if (this.hp <= 0) { this.hp = 0; this.setState('dead'); G.msg = { text: 'BESIEGT', t: 100 }; }
+    else this.setState('hurt');
+    return true;
+  }
+
+  // ---------- Zeichnen ----------
+  pose() {
+    if (this.forcePose) return this.forcePose;
+    switch (this.state) {
+      case 'attack': {
+        const a = this.mv(this.atk), fd = this.fd;
+        if (a.poses === 'spin') return this.st < fd.s ? (a.air ? 'wpAirBack' : 'wpBack') : 'spin';
+        return a.poses[this.st < fd.s ? 0 : this.st < fd.s + fd.a ? 1 : 2];
+      }
+      case 'tech': return this.tech.T.pose(this.st, this.tech.lv, this.tech.m);
+      case 'dash': return 'dash';
+      case 'slam': return this.st < 8 ? 'slamUp' : 'slam';
+      case 'hold': return 'hold';
+      case 'land': return 'land';
+      case 'hurt': case 'dead': return 'hurt';
+      default:
+        if (!this.onGround) return this.vy < 0 ? 'jump' : 'fall';
+        return Math.abs(this.vx) > 0.4 ? 'run' : 'idle';
+    }
+  }
+  draw(ctx) {
+    for (const t of this.trail) {
+      ctx.globalAlpha = t.life / 24;
+      drawHero(ctx, t.x, t.y, t.f, t.rig, this.look, { tint: this.look.accent, grounded: t.g, vx: this.vx, t: this.t });
+    }
+    ctx.globalAlpha = 1;
+    if (this.state === 'dead') ctx.globalAlpha = Math.max(0, 1 - this.st / 60);
+    else if (this.inv > 0 && (this.t >> 2) % 2) ctx.globalAlpha = 0.45;
+    const o = { grounded: this.onGround, vx: this.vx, vy: this.vy, t: this.t };
+    drawHero(ctx, this.x, this.y, this.facing, this.rig, this.look, o);
+    // goldenes Aufblitzen: unaufhaltsamer Angriff hat einen Treffer geschluckt
+    if (this.armorFlash > 0) {
+      this.armorFlash--;
+      ctx.globalAlpha = this.armorFlash / 12;
+      drawHero(ctx, this.x, this.y, this.facing, this.rig, this.look, { grounded: this.onGround, t: this.t, tint: '#ffd36b' });
+    }
+    ctx.globalAlpha = 1;
+    // Leuchtstreifen hinter der Waffenspitze während des Schlags
+    if (this.state === 'attack' && this.fd && this.st >= this.fd.s - 1 && this.st <= this.fd.s + this.fd.a + 2) {
+      this.tips = this.tips || [];
+      this.tips.push(o.tip);
+      if (this.tips.length > 7) this.tips.shift();
+    } else if (this.tips && this.tips.length) this.tips.shift();
+    if (this.tips && this.tips.length > 1) drawSlash(ctx, this.tips, this.look.accent);
+    // Technik: eigene Zeichnung (Peitsche, Geisterfäuste) und Name über dem Kopf
+    if (this.state === 'tech' && this.tech.T.draw) this.tech.T.draw(ctx, this, this.tech.lv, this.tech.m, this.st);
+    if (this.techLabel > 0 && this.tech) {
+      ctx.globalAlpha = Math.min(1, this.techLabel / 12);
+      pixelText(ctx, this.tech.T.short, this.x, this.y - this.h - 22, this.tech.T.col, 'center');
+      ctx.globalAlpha = 1;
+    }
+  }
+}

@@ -1,0 +1,181 @@
+'use strict';
+// ============================================================
+//  Hauptschleife, Spielphasen, HUD
+//    title = Titelmenü (Dorf brennt im Hintergrund)
+//    play  = Spiel läuft (Tutorial im Dorf oder Trainingsarena)
+//    menu  = Pause / Fass: Spiel steht still
+// ============================================================
+{
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  canvas.width = VW; canvas.height = VH;
+  ctx.imageSmoothingEnabled = false;
+
+  Save.load();
+  Input.init();
+  UI.init();
+  G.player = new Player(Object.assign({}, DEFAULT_LOOK, Save.data ? Save.data.look : {}));
+  G.arena = false;
+  loadLevel('village');
+
+  // ---------- Spielphasen ----------
+  function applySave() {
+    const P = G.player;
+    P.look = Save.data.look;
+    G.traits = (Save.data.traits || []).slice();
+    P.refreshStats();
+  }
+  function startStory(cp) {
+    if (G.settings.full) UI.enterFull();
+    UI.close(); G.arena = false; G.mode = 'play'; Input.clear();
+    Story.start(cp);
+    canvas.focus();
+  }
+  function startArena() {
+    if (G.settings.full) UI.enterFull();
+    UI.close(); Story.stop(); G.arena = true; G.mode = 'play'; Input.clear();
+    loadLevel('shrine');
+    G.spawnX = 80;
+    G.enemies = [new Dummy(200)];
+    G.effects = []; G.wave = 0; G.waveT = 60;
+    Combo.reset(); G.player.reset(); G.cam.x = 0;
+    G.msg = { text: 'TRAININGSARENA', sub: 'DER STROHGEIST ZEIGT DEINEN KOMBO-SCHADEN', t: 150 };
+    canvas.focus();
+  }
+  function toTitle() {
+    Story.stop(); G.arena = false; G.mode = 'title';
+    loadLevel('village'); G.enemies = []; G.effects = [];
+    if (Save.data && Save.data.story.done) FIRE_LEVEL = 0;   // nach dem Tutorial brennt das Dorf nicht mehr
+    UI.openTitle();
+  }
+  UI.onNewGame = look => { Save.newGame(look); applySave(); startStory(0); };
+  UI.onContinue = () => { applySave(); startStory(Save.data.story.done ? 10 : Save.data.story.cp || 0); };
+  UI.onArena = () => { applySave(); startArena(); };
+  UI.onTitle = toTitle;
+  UI.onCheckpoint = () => { G.mode = 'play'; Story.respawn(); canvas.focus(); };
+  function pause() { if (G.mode !== 'play') return; G.mode = 'menu'; UI.openPause('gear'); }
+  canvas.addEventListener('pointerdown', () => { canvas.focus(); if (G.mode === 'play' && G.settings.full) UI.enterFull(); });
+  // Vollbild verlassen (z. B. mit Esc) pausiert das Spiel
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) pause(); });
+
+  // ---------- Update ----------
+  function step() {
+    G.frame++;
+    Input.poll();
+    updatePetals(); updateFires();
+    if (G.shake > 0.3) G.shake *= 0.84; else G.shake = 0;
+    if (G.mode === 'title') { G.cam.x = (Math.sin(G.frame * 0.002) * 0.5 + 0.5) * (LEVEL.w - VW); Input.decay(); return; }
+    if (G.mode !== 'play') { Input.decay(); return; }
+    if (Input.buf.pause > 0) { Input.buf.pause = 0; pause(); return; }
+    if (G.hitstop > 0) { G.hitstop--; return; }     // Eingaben bleiben im Puffer
+    G.player.update();
+    for (const e of G.enemies) e.update();
+    for (const f of G.effects) f.update();
+    G.effects = G.effects.filter(f => !f.done);
+    G.enemies = G.enemies.filter(e => !e.dead);
+    FX.update();
+    Combo.tick();
+    Story.update();
+    if (G.arena) updateWaves();
+    if (G.msg && --G.msg.t <= 0) G.msg = null;
+    const P = G.player;
+    const lo = LEVEL.lockL || 0, hi = (LEVEL.lockR || LEVEL.w) - VW;
+    let target = clamp(P.x - VW / 2 + P.facing * 28, lo, Math.max(lo, hi));
+    if (G.cutscene && Story.boss) target = clamp((P.x + Story.boss.x) / 2 - VW / 2, lo, Math.max(lo, hi));
+    G.cam.x += (target - G.cam.x) * 0.1;
+    Input.decay();
+  }
+
+  // ---------- Zeichnen ----------
+  function render() {
+    const sh = G.settings.shake ? G.shake : 0;
+    const sx = sh ? (Math.random() * 2 - 1) * sh : 0, sy = sh ? (Math.random() * 2 - 1) * sh * 0.6 : 0;
+    drawBackground(ctx);
+    ctx.save();
+    ctx.translate(Math.round(-G.cam.x + sx), Math.round(sy));
+    drawWorld(ctx);
+    if (G.mode !== 'title') {
+      Story.drawWorld(ctx);
+      for (const f of G.effects) if (f instanceof FoxFire) f.draw(ctx);
+      for (const e of G.enemies) e.draw(ctx);
+      G.player.draw(ctx);
+      for (const f of G.effects) if (!(f instanceof FoxFire)) f.draw(ctx);
+    }
+    drawFires(ctx, true);
+    FX.draw(ctx);
+    ctx.restore();
+    drawPetals(ctx);
+    if (G.mode !== 'title') drawHUD();
+    else { ctx.fillStyle = 'rgba(14,8,22,0.35)'; ctx.fillRect(0, 0, VW, VH); }
+  }
+
+  function drawHUD() {
+    const P = G.player;
+    pixelText(ctx, P.look.name.toUpperCase(), 8, 7, '#f3e9dc');
+    ctx.fillStyle = '#1a0f24'; ctx.fillRect(7, 18, 84, 8);
+    const w = Math.max(0, Math.round(82 * P.hp / P.maxHp));
+    vbox(ctx, 8, 20, 82, 5, '#3a2440', 0);
+    if (w > 0) vbox(ctx, 8, 20, w, 5, P.hp > P.maxHp * 0.3 ? '#e0503a' : '#ff2d55', 0);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(8, 20, w, 1);
+    let y = 30;
+    if (Skills.data.unlocked.length) {           // Ki erst, wenn es Techniken gibt
+      ctx.fillStyle = '#1a0f24'; ctx.fillRect(7, 27, 84, 5);
+      vbox(ctx, 8, 28, 82, 3, '#2a2448', 0);
+      const kw = Math.round(82 * P.ki / KI_MAX);
+      if (kw > 0) vbox(ctx, 8, 28, kw, 3, P.ki >= KI_MAX ? '#8ff3ff' : '#3fc6dc', 0);
+      ctx.fillStyle = '#1a0f24';
+      for (let k = 1; k < 4; k++) ctx.fillRect(8 + Math.round(82 * k / 4), 28, 1, 3);
+      pixelText(ctx, 'KI', 96, 26, '#8ff3ff');
+      y = 38;
+    }
+    G.traits.forEach((id, i) => { const T = TRAITS.find(t => t.id === id); if (T) vbox(ctx, 10 + i * 12, y, 8, 8, T.col, 2); });
+    pixelText(ctx, G.arena ? (G.wave ? 'WELLE ' + G.wave : 'TRAINING') : LEVEL.name.toUpperCase(), VW / 2, 7, '#f2c14e', 'center');
+    if (Combo.count >= 2) {
+      const pop = Combo.lastT > 44 ? 2 : 0;
+      pixelText(ctx, String(Combo.count), VW - 10, 8 - pop, '#ffffff', 'right', 16);
+      pixelText(ctx, 'TREFFER', VW - 10, 28, '#f2c14e', 'right');
+      const g = Combo.grade();
+      if (g) pixelText(ctx, 'STIL ' + g, VW - 10, 40, g === 'S' ? '#ff5ad1' : g === 'A' ? '#ffd54a' : '#9fd8ff', 'right');
+      if (Combo.lastT > 0) pixelText(ctx, Combo.last.toUpperCase(), VW - 10, 52, '#f3e9dc', 'right');
+      const bw = Math.round(60 * Combo.timer / 110);
+      ctx.fillStyle = '#f2c14e'; ctx.fillRect(VW - 10 - bw, 64, bw, 1);
+    }
+    // Technik-Plätze unten links (nur wenn etwas gelernt ist)
+    if (Skills.data.equipped.length && !(Story.boss && Story.boss.active && !Story.boss.dead)) {
+      for (let i = 0; i < SKILL_SLOTS; i++) {
+        const id = Skills.slot(i), x = 8 + i * 34, sy = VH - 24;
+        ctx.fillStyle = 'rgba(26,15,36,0.75)'; ctx.fillRect(x, sy, 30, 18);
+        const key = actionKey('skill' + (i + 1));
+        if (!id) { pixelText(ctx, key.slice(0, 2), x + 15, sy + 5, '#5a4a6a', 'center'); continue; }
+        const T = SKILL_BY_ID[id], lv = Skills.level(id);
+        ctx.globalAlpha = P.ki >= T.ki ? 1 : 0.4;
+        vbox(ctx, x + 3, sy + 4, 9, 9, T.col, 2);
+        pixelText(ctx, key.slice(0, 2), x + 15, sy + 3, '#ffffff');
+        ctx.globalAlpha = 1;
+        for (let k = 0; k < 3; k++) { ctx.fillStyle = k < lv ? T.col : '#3a2a4a'; ctx.fillRect(x + 16 + k * 4, sy + 14, 3, 2); }
+      }
+    }
+    Story.drawHUD(ctx);
+    if (G.msg) {
+      ctx.globalAlpha = Math.min(1, G.msg.t / 20);
+      pixelText(ctx, G.msg.text, VW / 2, 82, '#ffffff', 'center', 16);
+      if (G.msg.sub) pixelText(ctx, G.msg.sub, VW / 2, 104, '#f2c14e', 'center');
+      ctx.globalAlpha = 1;
+    }
+    if (G.mode === 'menu') { ctx.fillStyle = 'rgba(14,8,22,0.45)'; ctx.fillRect(0, 0, VW, VH); }
+  }
+
+  // ---------- Schleife mit festem Zeitschritt (60/s) ----------
+  let last = performance.now(), acc = 0;
+  const STEP = 1000 / 60;
+  function loop(now) {
+    acc += Math.min(now - last, 100); last = now;
+    while (acc >= STEP) { step(); acc -= STEP; }
+    render();
+    requestAnimationFrame(loop);
+  }
+  window.MYTHEN_DEBUG = { step, render, startStory, startArena, toTitle };   // für Tests in der Konsole
+  const go = () => { toTitle(); requestAnimationFrame(loop); };
+  if (document.fonts && document.fonts.load) document.fonts.load('8px "Press Start 2P"').then(go, go);
+  else go();
+}
