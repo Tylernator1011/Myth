@@ -68,7 +68,17 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
   dann lädt der Browser sofort die neue Version statt einer alten aus dem Zwischenspeicher.
 - Der Spielstand liegt im Browser (localStorage) und bleibt bei Updates erhalten.
 
-## Als App installieren
+## PC-App (Windows)
+Unter **Releases** (https://github.com/Tylernator1011/Myth/releases) liegt `Mythenriss-<Version>.exe`: herunterladen, doppelklicken, spielen. Keine Installation nötig. Da die App nicht signiert ist, warnt Windows beim ersten Start: „Weitere Informationen“ → „Trotzdem ausführen“.
+
+**Neue Version veröffentlichen:** Versions-Tag pushen, den Rest erledigt GitHub Actions (baut die .exe und erstellt das Release):
+```
+git tag v1.0.1
+git push origin v1.0.1
+```
+Selbst bauen: `npm install`, dann `npm start` (testen) oder `npm run dist` (.exe landet in `dist/`).
+
+## Im Browser als App installieren
 Mythenriss ist eine installierbare Web-App (PWA): eigenes Fenster, eigenes Icon, startet auch offline.
 - **PC (Chrome oder Edge):** https://tylernator1011.github.io/Myth/ öffnen, dann rechts in der Adressleiste auf das Installieren-Symbol klicken (oder Menü → „App installieren“ bzw. „Apps → Diese Website als App installieren“). Danach liegt Mythenriss im Startmenü und kann an die Taskleiste angeheftet werden.
 - **Android (Chrome):** Menü → „Zum Startbildschirm hinzufügen“ / „App installieren“.
@@ -95,6 +105,9 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installierbare App (PWA), offline spielbar |
+| `desktop/`, `package.json` | PC-App mit Electron |
+| `.github/workflows/release.yml` | Baut bei jedem Versions-Tag die .exe und erstellt ein Release |
+| `fonts/` | Schriften lokal (offline) |
 
 ## Nächste Schritte
 1. Bosse für Himmel und Unterwelt, Jobs/Quests, mehr Räume

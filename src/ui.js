@@ -100,7 +100,7 @@ const UI = {
       const col = this.el('div', 'stack');
       const s = Save.data;
       if (s) {
-        const where = s.story.done ? 'Kirihara' : 'Tutorial ' + Math.min(10, s.story.cp + 1) + '/9';
+        const where = s.story.done ? (s.world && typeof ROOMS !== 'undefined' && ROOMS[s.world.shrine] ? ROOMS[s.world.shrine].name : 'Kirihara') : 'Tutorial ' + Math.min(10, s.story.cp + 1) + '/9';
         col.append(this.btn(`Weiterspielen (${s.look.name} · ${where})`, () => this.onContinue()));
       }
       col.append(this.btn('Neues Spiel', () => {
@@ -109,8 +109,9 @@ const UI = {
       }));
       if (s && s.story.done) col.append(this.btn('Trainingsarena', () => this.onArena()));
       col.append(this.btn('Einstellungen & Steuerung', () => this.openPause('keys', true)));
+      if (window.desktop) col.append(this.btn('Beenden', () => window.desktop.quit(), 'btn ghost'));
       b.append(col);
-      b.append(this.el('p', 'foot', 'Esc im Spiel: Pause-Menü mit Ausrüstung, Steuerung und Einstellungen. Der Spielstand wird in diesem Browser gespeichert.'));
+      b.append(this.el('p', 'foot', 'Esc im Spiel: Pause-Menü mit Ausrüstung, Steuerung und Einstellungen. ' + (window.desktop ? 'Der Spielstand wird auf diesem PC gespeichert. F11: Vollbild.' : 'Der Spielstand wird in diesem Browser gespeichert.')));
     });
   },
 

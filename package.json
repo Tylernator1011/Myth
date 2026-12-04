@@ -1,0 +1,40 @@
+{
+  "name": "mythenriss",
+  "productName": "Mythenriss",
+  "version": "1.0.0",
+  "description": "2D-Action-Platformer voller asiatischer Mythologien",
+  "author": "Tylernator1011",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --publish never"
+  },
+  "build": {
+    "appId": "io.github.tylernator1011.mythenriss",
+    "productName": "Mythenriss",
+    "files": [
+      "index.html",
+      "style.css",
+      "manifest.webmanifest",
+      "src/**",
+      "fonts/**",
+      "icons/**",
+      "desktop/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "icon": "icons/icon-512.png"
+    },
+    "portable": {
+      "artifactName": "Mythenriss-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}
