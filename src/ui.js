@@ -425,6 +425,7 @@ const UI = {
     chips.append(this.el('small', 'sklabel', `Trees ${D.trees.length} / ${TREE_SLOTS} gelernt`));
     for (const T of SKILL_TREES) {
       const found = Skills.unlocked(T.id), on = Skills.learnedTree(T.id);
+      if (!found) continue;                     // Unentdecktes bleibt verborgen
       const c = this.el(found && !on ? 'button' : 'div', 'skchip' + (on ? ' on' : found ? ' found' : ' hidden'));
       c.style.setProperty('--tc', T.col);
       if (!found) { c.append(this.el('span', null, '???')); c.title = 'Noch nicht entdeckt: ' + T.unlock.text; }
@@ -456,7 +457,7 @@ const UI = {
       th.append(this.el('b', null, T.name));
       const spent = Skills.treeSpent(id);
       const fb = this.btn('Ablegen', () => {
-        if (!confirm(`${T.name} ablegen?\n\nAlle Knoten werden zurückgesetzt, du bekommst ${spent} Skillpunkt${spent === 1 ? '' : 'e'} zurück. Willst du den Tree wieder, musst du ihn neu lernen.`)) return;
+        if (!confirm(`${T.name} ablegen?\n\nAlle Knoten werden zurückgesetzt, du bekommst ${spent} Skillpunkt${spent === 1 ? '' : 'e'} zurück. Der Tree ist danach komplett weg: Willst du ihn wieder, musst du ihn ganz neu freischalten (${Skills.unlockReq(T, true).text}).`)) return;
         Skills.forgetTree(id); this.skSel = null; this.renderPause();
       }, 'skforget');
       th.append(fb);

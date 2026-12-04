@@ -29,6 +29,7 @@ const SKILL_TREES = [
   // ---------- Sonnenrad (Startertree) ----------
   { id: 'sonne', name: 'Sonnenrad', short: 'SONNENRAD', col: '#f2a93b', ki: 25,
     unlock: { stat: 'chapter1', n: 1, text: 'Rette das Dorf Kirihara' },
+    redo: { stat: 'kills', n: 40, text: 'Besiege 40 Gegner' },     // Kapitel 1 lässt sich nicht wiederholen
     lv: ['Technik Sonnenscheibe: wirft eine glühende Scheibe, die durch alle Gegner fliegt.',
          'Passiv Morgenröte: Ki lädt sich 40 % schneller.',
          'Meisterform: Die Scheibe kehrt wie ein Bumerang zurück und trifft noch einmal.'],
@@ -505,7 +506,7 @@ class EarthSpike {
 //  Einen Tree ablegen setzt alle seine Knoten zurück und gibt die Punkte zurück.
 const Skills = {
   data: null, dirty: false, onChange: null, lvlT: 0,
-  fresh() { return { v: 2, stats: {}, unlocked: [], trees: [], nodes: {}, slots: [null, null, null, null, null], level: 1, xp: 0, bonus: 0 }; },
+  fresh() { return { v: 2, stats: {}, unlocked: [], trees: [], nodes: {}, slots: [null, null, null, null, null], level: 1, xp: 0, bonus: 0, redo: {} }; },
   load() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem('mythenriss.skills') || 'null'); } catch (e) { d = null; }
@@ -584,9 +585,12 @@ const Skills = {
     if (!this.unlocked(id) || D.trees.includes(id) || D.trees.length >= TREE_SLOTS) return false;
     D.trees.push(id); this.changed(true); return true;
   },
+  // Ablegen = komplett verlernen: der Tree ist weg und muss wie beim ersten Mal neu freigeschaltet werden
   forgetTree(id) {
-    const D = this.data;
+    const D = this.data, u = this.unlockReq(SKILL_BY_ID[id], true);
     D.trees = D.trees.filter(x => x !== id);
+    D.unlocked = D.unlocked.filter(x => x !== id);
+    D.redo[id] = u.stat ? (D.stats[u.stat] || 0) : 0;   // Fortschritt zählt erst ab jetzt
     delete D.nodes[id];                               // Punkte sind damit wieder frei
     D.slots = D.slots.map(k => k && NODE_BY_KEY[k].tree === id ? null : k);
     if (id === 'gumiho') G.effects = G.effects.filter(f => !(f instanceof FoxOrb));
@@ -631,16 +635,22 @@ const Skills = {
   },
 
   // Zähler für die Freischalt-Bedingungen
+  // Bedingung zum (Wieder-)Freischalten: nach dem Ablegen gilt redo, falls der Tree eins hat
+  unlockReq(T, again = T.id in this.data.redo) { return again && T.redo || T.unlock; },
   track(k, n = 1, max = false) {
-    const s = this.data.stats, before = s[k] || 0;
+    const D = this.data, s = D.stats, before = s[k] || 0;
     s[k] = max ? Math.max(before, n) : before + n;
-    if (s[k] === before) return;
-    this.dirty = this.ui = true;
+    if (s[k] === before && !max) return;
+    if (s[k] !== before) this.dirty = this.ui = true;
     // Erst nach Kapitel 1 (Dorf gerettet) können weitere Trees erscheinen; Zähler laufen aber schon
     const open = (s.chapter1 || 0) >= 1;
     for (const T of SKILL_TREES) {
-      const u = T.unlock;
-      if (u.stat && (open || u.stat === 'chapter1') && !this.unlocked(T.id) && (s[u.stat] || 0) >= u.n) {
+      const u = this.unlockReq(T), base = D.redo[T.id];
+      if (!u.stat || this.unlocked(T.id) || !(open || u.stat === 'chapter1')) continue;
+      // abgelegt: Zähler ab dem Ablegen; Bestwerte (Kombo, Stil) müssen neu erreicht werden
+      const best = u.stat === 'combo' || u.stat === 'styleS';
+      const v = base === undefined ? (s[u.stat] || 0) : best ? (u.stat === k ? n : 0) : (s[u.stat] || 0) - base;
+      if (v >= u.n) {
         this.discover(T.id);
         return;                    // höchstens einer pro Ereignis, damit jede Meldung zu sehen ist
       }
@@ -648,7 +658,7 @@ const Skills = {
   },
   discover(id) {
     if (this.unlocked(id)) return;
-    this.data.unlocked.push(id);
+    this.data.unlocked.push(id); delete this.data.redo[id];
     const T = SKILL_BY_ID[id], auto = this.learnTree(id);
     G.msg = { text: 'NEUER SKILL-TREE', sub: T.short + (auto ? ' · IM MENÜ UNTER SKILL-BAUM' : ' · 3 TREES GELERNT: ERST EINEN ABLEGEN'), t: 180 };
     this.changed(true);

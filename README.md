@@ -70,7 +70,9 @@ Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
 - **Trees finden:** jeder Tree wird anders freigeschaltet: durch die Geschichte, durch Erfolge im Kampf oder durch
   Geheimnisse in der Welt (z. B. „72 Verwandlungen“ über ein Relikt).
 - **Höchstens 3 Trees gelernt:** für einen vierten muss einer abgelegt werden. Ablegen gibt alle Punkte zurück,
-  der Tree muss danach neu gelernt werden.
+  aber der Tree ist danach komplett verlernt und muss wie beim ersten Mal neu freigeschaltet werden
+  (Zähler laufen ab dem Ablegen neu, Relikte leuchten wieder; Sonnenrad: 40 Gegner besiegen).
+  Unentdeckte Trees werden im Menü nicht angezeigt.
 - **Knoten:** Techniken und Passive, teils mit 2 Rängen, mit Voraussetzungen im Baum. Gelernte Techniken legt man
   auf die Tasten 1-5 (Controller: LB, RB, Stick-Klicks).
 - **72 Verwandlungen:** Falke, Bär und Tiger als eigene Techniken, dazu Wandelhaut, Affengeist und Meister der Wandlung.

@@ -289,7 +289,7 @@ kbd{display:inline-block;font:11px "Press Start 2P",monospace;background:#3b2452
 .skslot span{font-weight:700;font-size:13.5px;flex:1}
 .skslot small{color:#9fe8ff;font-size:11px}
 .skslot .empty{color:#4a4030;font-weight:400}
-@media(max-width:1100px){.skmain{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;overflow:auto}.skcols{overflow:visible}.skhead{grid-template-columns:minmax(0,1fr) auto}.skchips{grid-column:1/-1}}
+@media(max-width:1100px){.skmain{display:block;overflow:auto}.skcols{overflow:visible}.skdetail{margin-top:12px;overflow:visible}.skhead{grid-template-columns:minmax(0,1fr) auto}.skchips{grid-column:1/-1}}
 @media(max-width:760px){.skcols{grid-template-columns:minmax(0,1fr)}.skbar{grid-template-columns:repeat(3,minmax(0,1fr))}.ui.pause .t-skills{overflow:auto}}
 @media(prefers-reduced-motion:reduce){.ui.pause .tab[aria-selected=true]::after,.skpoints.has,.sknode.open .ring{animation:none}}
 @media(max-width:1000px){.ui.pause .t-char{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.statcol{grid-column:1/-1;border-left:0;padding-left:0}.pv.big{max-height:50vh}}
