@@ -222,12 +222,12 @@ class Gaki extends Enemy {
 class OniBoss extends Enemy {
   constructor(x, y) {
     super(x, y);
-    Object.assign(this, { kind: 'boss', boss: true, name: 'Kommandant Gōzan', w: 28, h: 68, hp: 380, maxHp: 380, kbMul: 0.5,
-      grabbable: false, cd: 50, poise: 0, poiseMax: 55, stagger: 0, phase: 1, active: false,
+    Object.assign(this, { kind: 'boss', boss: true, name: 'Kommandant Gōzan', w: 28, h: 68, hp: 260, maxHp: 260, kbMul: 0.5,
+      grabbable: false, cd: 50, poise: 0, poiseMax: 40, stagger: 0, phase: 1, active: false,
       rig: clonePose(ONI_POSES.idle), colors: ['#3a3f6e', '#a3282b', '#c9a24a'] });
   }
   update() { if (this.stagger > 0 && --this.stagger === 0) { this.mode = 'walk'; this.cd = 30; } super.update(); }
-  breakPoise(t = 110) {
+  breakPoise(t = 150) {
     this.poise = 0; this.stagger = t; this.mode = 'kneel'; this.hitDone = true; this.vx = 0;
     G.shake = Math.max(G.shake, 6);
     FX.burst(this.x, this.y - 50, ['#ffd36b', '#ffffff'], 20, 2.6, 2, 24, 0);
@@ -239,7 +239,7 @@ class OniBoss extends Enemy {
     if (this.stagger > 0) { this.vx *= 0.8; return; }
     if (!this.active || P.state === 'dead') { this.vx *= 0.8; this.mode = 'walk'; return; }
     if (this.cd > 0) this.cd--;
-    const sp = this.phase === 2 ? 0.75 : 1;
+    const sp = this.phase === 2 ? 0.88 : 1;
     switch (this.mode) {
       case 'walk': {
         const d = this.facePlayer();
@@ -255,7 +255,7 @@ class OniBoss extends Enemy {
         break;
       }
       case 'wind': this.vx *= 0.8; if (--this.mt <= 0) { this.mode = 'swing'; this.mt = 10; this.hitDone = false; G.shake = Math.max(G.shake, 3); } break;
-      case 'swing': this.attackBox(4, -66, 58, 66, 14, 4, -3.5); if (--this.mt <= 0) { this.mode = 'rec'; this.mt = Math.round(34 * sp); } break;
+      case 'swing': this.attackBox(4, -66, 58, 66, 11, 4, -3.5); if (--this.mt <= 0) { this.mode = 'rec'; this.mt = Math.round(34 * sp); } break;
       case 'swind': this.vx *= 0.8; if (--this.mt <= 0) { this.mode = 'slam'; this.mt = 10; this.hitDone = false; this.slamDone = false; } break;
       case 'slam':
         if (!this.slamDone) {
@@ -265,7 +265,7 @@ class OniBoss extends Enemy {
           const spd = this.phase === 2 ? 3.6 : 3;
           G.effects.push(new BossWave(x0, 1, spd), new BossWave(x0, -1, spd));
         }
-        this.attackBox(6, -50, 46, 50, 16, 3, -4);
+        this.attackBox(6, -50, 46, 50, 12, 3, -4);
         if (--this.mt <= 0) { this.mode = 'rec'; this.mt = Math.round(42 * sp); }
         break;
       case 'cwind':
@@ -276,14 +276,14 @@ class OniBoss extends Enemy {
       case 'charge':
         this.vx = this.facing * (this.phase === 2 ? 6.2 : 5.4);
         if (this.t % 3 === 0) FX.dust(this.x - this.facing * 12, this.y, 2);
-        this.attackBox(-10, -62, 40, 62, 12, 5, -3);
+        this.attackBox(-10, -62, 40, 62, 10, 5, -3);
         if (this.wall === this.facing) {          // gegen die Wand gerannt: betäubt
           G.shake = 10; this.vx = -this.facing * 2;
           FX.burst(this.x + this.facing * 14, this.y - 40, ['#ffffff', '#c9b9a6'], 20, 3, 2, 26);
           this.breakPoise(130); gameEvent('bossCrash');
         } else if (--this.mt <= 0 || (this.facing * (this.x - P.x) > 90)) { this.mode = 'rec'; this.mt = 36; }
         break;
-      case 'rec': this.vx *= 0.8; if (--this.mt <= 0) { this.mode = 'walk'; this.cd = this.phase === 2 ? 18 : 40; } break;
+      case 'rec': this.vx *= 0.8; if (--this.mt <= 0) { this.mode = 'walk'; this.cd = this.phase === 2 ? 30 : 45; } break;
       case 'roar':
         this.vx = 0;
         if (this.mt === 50) { gameEvent('bossSummon'); G.shake = 10; }
@@ -326,7 +326,7 @@ class BossWave {
   update() {
     this.t++; this.x += this.dir * this.spd;
     const P = G.player;
-    if (!this.hit && Math.abs(P.x - this.x) < 9 && P.y > LEVEL.ground - 16) { if (P.hurt(10, this.dir * 2.5, -3.5, this)) this.hit = true; }
+    if (!this.hit && Math.abs(P.x - this.x) < 9 && P.y > LEVEL.ground - 16) { if (P.hurt(8, this.dir * 2.5, -3.5, this)) this.hit = true; }
     if (this.t > 120 || this.x < (LEVEL.lockL || 0) + 4 || this.x > (LEVEL.lockR || LEVEL.w) - 4) this.done = true;
   }
   draw(ctx) {

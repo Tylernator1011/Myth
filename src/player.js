@@ -7,7 +7,7 @@ const PHYS = { grav: 0.3, maxFall: 6.5, run: 2.1, jump: -5.8, airJump: -5.2 };
 // Parieren: Fenster (Frames ab Tastendruck), Dauer bei Fehlversuch, Abklingzeit, Haltungsschaden am Boss
 const PARRY = { win: 10, whiffT: 22, whiffCd: 50, bossPoise: 22 };
 // Abklingzeiten gegen Dauer-Spammen (Frames, 60 = 1 Sekunde)
-const COOLDOWN = { dash: 40, chainEnd: 16, heavy: 22, upper: 12 };
+const COOLDOWN = { dash: 30, chainEnd: 16, heavy: 22, upper: 12 };
 
 // Angriffe stehen in moves.js (ein Moveset pro Waffe)
 

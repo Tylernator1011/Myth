@@ -51,7 +51,7 @@ const WEAPONS = [
     desc: 'Schläge, Tritte und Palmstoss. Die Grundtechnik.' },
   { id: 'tanto', name: 'Tantō', w: 0, dmg: 1.1, reach: 6, speed: 1, tempo: 'sehr schnell',
     desc: '4er-Kette mit Wirbelklinge, Schattenstich als Sprint-Stoss, 3 Luftschnitte.' },
-  { id: 'bo', name: 'Bō-Stab', w: 1, dmg: 1.0, reach: 16, speed: 1, tempo: 'mittel',
+  { id: 'bo', name: 'Bō-Stab', w: 1, dmg: 1.12, reach: 16, speed: 1, tempo: 'mittel',
     desc: 'Rundschläge treffen auch hinter dir. Feger schleudert hoch, Wirbelstab trifft 4-mal.' },
   { id: 'jian', name: 'Jian', w: 1, dmg: 1.15, reach: 14, speed: 1, tempo: 'schnell',
     desc: 'Hieb, Rückhand, Durchstoss. Himmelsschnitt von oben mit viel Schaden.' },
