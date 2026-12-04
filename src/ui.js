@@ -5,7 +5,7 @@
 // ============================================================
 
 const UI = {
-  box: null, previews: [], capture: null, tab: 'char', sub: null, detail: null, onClose: null,
+  box: null, previews: [], capture: null, tab: 'char', sub: null, detail: null, slotSel: 'weapon', bigPv: null, onClose: null,
   // von main.js gesetzt:
   onNewGame: null, onContinue: null, onArena: null, onTitle: null, onCheckpoint: null,
 
@@ -248,76 +248,111 @@ const UI = {
   },
 
   // ---------- Tab: Charakter ----------
+  //  Links: Ausrüstungs-Slots und Inventar (Klick auf ein Teil rüstet es aus).
+  //  Mitte: große Figur. Rechts: alle Werte.
   charTab(body) {
-    const P = G.player, S = Save.data, st = computeStats(P.look);
-    // links: Held mit Vorschau
-    const hero = this.panel(null, 'hero');
-    const pv = this.preview(Object.assign({}, P.look), ['idle', 'run', 'idle', ...this.weaponPoses(P.look.weapon)], 64, 4, '#16120a');
-    hero.append(pv);
-    const nm = this.el('div', 'heroname'); nm.append(this.el('b', null, P.look.name || 'Held'));
-    const rb = this.el('span', 'badge w' + st.race.w, WEIGHT[st.race.w]);
-    const race = this.el('div', 'herorace'); race.append(this.el('span', null, st.race.name), rb);
-    hero.append(nm, race, this.bar('Leben', Math.ceil(P.hp), P.maxHp, '#e0503a'), this.bar('Ki', Math.floor(P.ki || 0), KI_MAX, '#7fd1ff'));
-    hero.append(this.el('p', 'cd', st.race.desc));
+    const P = G.player, S = Save.data;
+    if (!['weapon', 'armor'].includes(this.slotSel)) this.slotSel = 'weapon';
+    const key = this.slotSel, isW = key === 'weapon';
 
-    // Mitte: Ausrüstung
-    const gear = this.panel('Ausrüstung', 'gear');
-    const slots = this.el('div', 'slots');
-    slots.append(this.slot('Waffe', st.weapon), this.slot('Rüstung', st.armor));
-    gear.append(slots);
-    const pick = (title, list, ids, key) => {
-      gear.append(this.el('h4', null, title));
-      const d = this.el('div', 'items');
-      for (const it of list.filter(x => ids.includes(x.id))) {
-        const c = this.btn('', () => {
-          P.look[key] = it.id; S.look = P.look; Save.write();
-          const hp = P.hp; P.refreshStats(); P.hp = Math.min(hp, P.maxHp);
-          this.detail = { key, id: it.id }; this.renderPause();
-        }, 'item');
-        c.setAttribute('aria-pressed', P.look[key] === it.id);
-        c.append(this.el('span', 'cn', it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
-        const show = () => { this.detail = { key, id: it.id }; this.drawDetail(det, pv); };
-        c.addEventListener('mouseenter', show); c.addEventListener('focus', show);
-        d.append(c);
-      }
-      gear.append(d);
-    };
-    pick('Waffen', WEAPONS, S.unlocked.weapons, 'weapon');
-    pick('Rüstungen', ARMORS, S.unlocked.armors, 'armor');
+    // ----- links: Slots, Inventar, Details, Traits -----
+    const left = this.el('div', 'eqcol');
+    left.append(this.el('h3', null, 'Ausrüstung'));
+    const slots = this.el('div', 'eqslots');
+    for (const [k, label] of [['weapon', 'Waffe'], ['armor', 'Rüstung']]) {
+      const it = byId(k === 'weapon' ? WEAPONS : ARMORS, P.look[k]);
+      const s = this.btn('', () => { this.slotSel = k; this.detail = null; this.renderPause(); }, 'eqslot');
+      s.setAttribute('aria-pressed', key === k);
+      s.setAttribute('aria-label', `${label}: ${it.name}. Inventar öffnen`);
+      s.append(this.itemIcon(k, it.id), this.el('small', null, label));
+      slots.append(s);
+    }
+    for (const label of ['Talisman', 'Relikt']) {           // Plätze für später
+      const s = this.el('div', 'eqslot locked'); s.title = 'Kommt bald';
+      s.append(this.el('span', 'lock', '?'), this.el('small', null, label));
+      slots.append(s);
+    }
+    left.append(slots);
+
+    left.append(this.el('h4', null, 'Inventar · ' + (isW ? 'Waffen' : 'Rüstungen')));
+    const inv = this.el('div', 'inv');
+    const list = (isW ? WEAPONS : ARMORS).filter(x => S.unlocked[isW ? 'weapons' : 'armors'].includes(x.id));
     const det = this.el('div', 'detail');
-    gear.append(det);
-    if (!this.detail) this.detail = { key: 'weapon', id: P.look.weapon };
-    this.drawDetail(det, pv);
+    for (const it of list) {
+      const on = P.look[key] === it.id;
+      const c = this.btn('', () => {
+        if (P.look[key] === it.id) return;
+        P.look[key] = it.id; S.look = P.look; Save.write();
+        const hp = P.hp; P.refreshStats(); P.hp = Math.min(hp, P.maxHp);
+        this.detail = { key, id: it.id }; this.renderPause();
+        const f = this.box.querySelector(`.invitem[data-id="${it.id}"]`); if (f) f.focus();
+      }, 'invitem');
+      c.dataset.id = it.id;
+      c.setAttribute('aria-pressed', on);
+      c.setAttribute('aria-label', it.name + (on ? ', ausgerüstet' : ', ausrüsten'));
+      c.append(this.itemIcon(key, it.id), this.el('span', 'iname', it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
+      if (on) c.append(this.el('span', 'eqmark', 'E'));
+      const show = () => { this.drawDetail(det, { key, id: it.id }); };
+      c.addEventListener('mouseenter', show); c.addEventListener('focus', show);
+      c.addEventListener('mouseleave', () => this.drawDetail(det, { key, id: P.look[key] }));
+      inv.append(c);
+    }
+    for (let i = list.length; i < 8; i++) inv.append(this.el('div', 'invitem empty'));   // leere Fächer
+    left.append(inv, det);
 
-    // rechts: Werte und Traits
-    const side = this.el('div', 'side');
-    const stats = this.panel('Werte', 'stats');
-    const airJ = st.airJumps + (Skills.has('wolke', 2) ? 1 : 0);
-    const rows = [
-      ['Leben', P.maxHp + (P.maxHp > st.maxHp ? ` (+${P.maxHp - st.maxHp})` : '')],
-      ['Schaden', Math.round(st.dmg * 100) + ' %'],
-      ['Schutz', Math.round(st.def * 100) + ' %'],
-      ['Angriffstempo', st.overW ? '−' + Math.round(PENALTY.weapon * st.overW * 100) + ' %' : 'normal'],
-      ['Lauftempo', st.overA ? '−' + Math.round(PENALTY.move * st.overA * 100) + ' %' : 'normal'],
-      ['Sprünge in der Luft', String(airJ)],
-      ['Reichweite', st.reach ? '+' + st.reach + ' px' : 'kurz'],
-      ['Rückstoß', st.kb < 0.8 ? 'kaum' : st.kb > 1.1 ? 'stark' : 'normal'],
-    ];
-    const dl = this.el('dl', 'statlist');
-    for (const [k, v] of rows) dl.append(this.el('dt', null, k), this.el('dd', null, v));
-    stats.append(dl);
-    if (st.overW > 0) stats.append(this.el('p', 'warnline', `${st.weapon.name} ist zu schwer für dein Volk.`));
-    if (st.overA > 0) stats.append(this.el('p', 'warnline', `${st.armor.name} ist zu schwer für dein Volk.`));
-    const tr = this.panel('Traits', 'traits');
+    const tr = this.el('div', 'trow');
+    tr.append(this.el('h4', null, 'Traits'));
     const act = TRAITS.filter(t => G.traits.includes(t.id));
     if (act.length) for (const T of act) {
       const d = this.el('div', 'trait'); d.style.setProperty('--tc', T.col);
-      d.append(this.el('b', null, T.name), this.el('span', 'cd', T.desc));
-      tr.append(d);
-    } else tr.append(this.el('p', 'note', 'Keine Traits aktiv.'));
-    tr.append(this.el('p', 'note', 'Traits lassen sich hier nicht mehr wechseln. Dafür kommt bald ein neues System.'));
-    side.append(stats, tr);
-    body.append(hero, gear, side);
+      d.append(this.el('b', null, T.name), this.el('span', 'cd', T.desc)); tr.append(d);
+    } else tr.append(this.el('p', 'note', 'Keine Traits aktiv. Ein neues Trait-System folgt.'));
+    left.append(tr);
+
+    // ----- Mitte: große Figur -----
+    const st = computeStats(P.look);
+    const mid = this.el('div', 'herostage');
+    const nm = this.el('div', 'heroname');
+    nm.append(this.el('b', null, P.look.name || 'Held'));
+    const race = this.el('span', 'herorace'); race.append(this.el('span', null, st.race.name), this.el('span', 'badge w' + st.race.w, WEIGHT[st.race.w]));
+    nm.append(race);
+    this.bigPv = this.preview(Object.assign({}, P.look), ['idle', 'idle', ...this.weaponPoses(P.look.weapon), 'idle', 'run'], 80, 1, 'transparent');
+    this.bigPv.className = 'pv big';
+    const bars = this.el('div', 'herobars');
+    bars.append(this.bar('Leben', Math.ceil(P.hp), P.maxHp, '#e0503a'), this.bar('Ki', Math.floor(P.ki || 0), KI_MAX, '#7fd1ff'));
+    mid.append(nm, this.el('div', 'ring'), this.bigPv, bars);
+
+    // ----- rechts: Werte -----
+    const right = this.el('div', 'statcol');
+    right.append(this.el('h3', null, 'Werte'));
+    const airJ = st.airJumps + (Skills.has('wolke', 2) ? 1 : 0);
+    const rows = [
+      ['Leben', String(P.maxHp)],
+      ['Ki', String(KI_MAX)],
+      ['Schaden', Math.round(st.dmg * 100) + ' %'],
+      ['Schutz', Math.round(st.def * 100) + ' %'],
+      ['Angriffstempo', st.overW ? '−' + Math.round(PENALTY.weapon * st.overW * 100) + ' %' : '100 %'],
+      ['Lauftempo', st.overA ? '−' + Math.round(PENALTY.move * st.overA * 100) + ' %' : '100 %'],
+      ['Luftsprünge', String(airJ)],
+      ['Reichweite', st.reach ? '+' + st.reach + ' px' : 'kurz'],
+      ['Rückstoß', st.kb < 0.8 ? 'kaum' : st.kb > 1.1 ? 'stark' : 'normal'],
+      ['Gewicht Volk', WEIGHT[st.race.w]],
+    ];
+    const dl = this.el('dl', 'statlist');
+    for (const [k, v] of rows) dl.append(this.el('dt', null, k), this.el('dd', null, v));
+    right.append(dl);
+    if (st.overW > 0) right.append(this.el('p', 'warnline', `${st.weapon.name} ist zu schwer: Angriffe langsamer.`));
+    if (st.overA > 0) right.append(this.el('p', 'warnline', `${st.armor.name} ist zu schwer: du bist langsamer.`));
+
+    body.append(left, mid, right);
+    this.drawDetail(det, this.detail && this.detail.key === key ? this.detail : { key, id: P.look[key] });
+  },
+  // Inventar-Symbol: die Figur im Kleinen mit genau diesem Teil
+  itemIcon(key, id) {
+    const look = Object.assign({}, G.player.look, { [key]: id });
+    const c = this.preview(look, key === 'weapon' ? this.weaponPoses(id).slice(0, 1) : ['idle'], 48, 1, 'transparent');
+    c.className = 'pv icon';
+    return c;
   },
   weaponPoses(id) {
     const M = MOVESETS[id]; if (!M) return ['jab'];
@@ -330,39 +365,33 @@ const UI = {
     fill.style.width = Math.max(0, Math.min(100, v / max * 100)) + '%'; fill.style.background = col;
     track.append(fill); d.append(t, track); return d;
   },
-  slot(label, it) {
-    const d = this.el('div', 'slot');
-    d.append(this.el('small', null, label), this.el('b', null, it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
-    return d;
-  },
-  drawDetail(det, pv) {
-    const P = G.player, D = this.detail, isW = D.key === 'weapon';
+  drawDetail(det, D) {
+    const P = G.player, isW = D.key === 'weapon';
     const it = byId(isW ? WEAPONS : ARMORS, D.id), cur = computeStats(P.look);
+    if (!it) { det.innerHTML = ''; return; }
     const look = Object.assign({}, P.look, { [D.key]: D.id }), st = computeStats(look);
     det.innerHTML = '';
     const h = this.el('div', 'dhead');
     h.append(this.el('b', null, it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
-    if (P.look[D.key] === D.id) h.append(this.el('span', 'eq', 'ausgerüstet'));
+    h.append(P.look[D.key] === D.id ? this.el('span', 'eq', 'ausgerüstet') : this.el('span', 'eqhint', 'Klicken zum Ausrüsten'));
     det.append(h, this.el('p', 'cd', it.desc));
-    const diff = (a, b, unit = ' %') => { const x = Math.round((a - b) * 100); return x ? ` (${x > 0 ? '+' : '−'}${Math.abs(x)}${unit})` : ''; };
+    const diff = (a, b) => { const x = Math.round((a - b) * 100); return x ? this.el('span', x > 0 ? 'up' : 'down', ` ${x > 0 ? '▲' : '▼'} ${Math.abs(x)} %`) : ''; };
     const dl = this.el('dl', 'statlist');
-    const add = (k, v) => dl.append(this.el('dt', null, k), this.el('dd', null, v));
+    const add = (k, v, d) => { const dd = this.el('dd', null, v); if (d) dd.append(d); dl.append(this.el('dt', null, k), dd); };
     if (isW) {
-      add('Schaden', Math.round(st.dmg * 100) + ' %' + diff(st.dmg, cur.dmg));
+      add('Schaden', Math.round(st.dmg * 100) + ' %', diff(st.dmg, cur.dmg));
       add('Tempo', it.tempo);
       add('Reichweite', it.reach ? '+' + it.reach + ' px' : 'kurz');
       const M = MOVESETS[it.id];
       if (M) add('Angriffe', [M.l1.name, M.heavy.name, M.upper.name].join(', '));
-    } else {
-      add('Schutz', Math.round(it.def * 100) + ' %' + diff(st.def, cur.def));
-    }
+    } else add('Schutz', Math.round(it.def * 100) + ' %', diff(st.def, cur.def));
     det.append(dl);
     const over = isW ? st.overW : st.overA;
     if (over > 0) det.append(this.el('p', 'warnline', isW
       ? `Zu schwer für ${st.race.name}: Angriffe ${Math.round(PENALTY.weapon * over * 100)} % langsamer.`
       : `Zu schwer für ${st.race.name}: ${Math.round(PENALTY.move * over * 100)} % langsamer.`));
-    // Vorschau zeigt das gewählte Teil
-    const p = this.previews.find(x => x.c === pv);
+    // große Figur zeigt das Teil
+    const p = this.previews.find(x => x.c === this.bigPv);
     if (p) { p.look = look; p.poses = ['idle', ...(isW ? this.weaponPoses(D.id) : ['run', 'idle'])]; }
   },
 

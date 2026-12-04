@@ -43,7 +43,7 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 
 ## Menü (Esc)
 Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
-- **Charakter:** große Vorschau deines Helden mit Leben und Ki. Waffen und Rüstungen auswählen, mit Beschreibung, Werten und Vergleich zur aktuellen Ausrüstung (die Vorschau zeigt das Teil gleich an). Rechts alle Werte und die aktiven Traits (nur Anzeige, ein neues Trait-System folgt).
+- **Charakter:** füllt den ganzen Bildschirm. Links die Ausrüstungs-Slots (Waffe, Rüstung, zwei Plätze für später) und darunter das Inventar: Slot anklicken, dann ein Teil im Inventar anklicken, um es auszurüsten. Beim Drüberfahren zeigt die Beschreibung Werte und Vergleich, und die große Figur in der Mitte trägt das Teil schon. Rechts alle Werte, links unten die aktiven Traits (nur Anzeige, ein neues Trait-System folgt).
 - **Quests:** vorbereitet, Quests folgen.
 - **Skill-Baum:** vorbereitet für das neue Skill-System. Bis dahin lassen sich die gefundenen Skill-Trees hier wie bisher lernen.
 - **System:** Einstellungen (Tutorial-Hinweise, Bildschirmwackeln, Schadenszahlen, Vollbild), Steuerung (zwei Plätze pro Aktion, Tasten, Maustasten oder Mausrad) und Tutorials mit allen Tastenkombinationen in deiner Belegung und den Angriffen deiner Waffe. Dazu Weiterspielen, letzter Checkpoint, zurück ins Hauptmenü.
