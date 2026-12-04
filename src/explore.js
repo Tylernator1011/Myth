@@ -173,16 +173,26 @@ const Explore = {
     }
     // Gefahren: Schaden, zurück auf sicheren Boden
     if (L.grid) {
-      if (touchesHazard(P)) {
+      const T = themeOf(), bouncy = T.haz === 'spikes' || T.haz === 'thorns';
+      if (touchesHazard(P) && bouncy && (this.hazHits || 0) < 3) {
+        // Stacheln/Dornen: Schaden und Abprallen, kein Zurücksetzen (erst wenn man mehrfach hintereinander hineinfällt)
         if (P.state === 'dash') P.setState('move');
-        P.inv = 0;
+        if (P.inv <= 0) { P.hurt(14, 0, -2); this.hazHits = (this.hazHits || 0) + 1; }
+        if (P.hp > 0) {
+          const s = this.lastSafe || this.entry, dir = Math.sign(s.x - P.x) || -P.facing;
+          P.y -= 2; P.vy = -6.2; P.vx = dir * 3.2; P.onGround = false; P.inv = Math.max(P.inv, 45);
+          FX.burst(P.x, P.y - 6, ['#ffffff', '#d8d4e0'], 6, 1.6, 1, 12);
+        }
+      } else if (touchesHazard(P)) {
+        if (P.state === 'dash') P.setState('move');
+        P.inv = 0; this.hazHits = 0;
         P.hurt(14, 0, -2);
         if (P.hp > 0) {
           const s = this.lastSafe || this.entry;
           P.x = s.x; P.y = s.y; P.vx = 0; P.vy = 0; P.inv = 70;
           FX.burst(P.x, P.y - 20, ['#ffffff', '#c9b4ff'], 14, 2, 1, 20);
         }
-      } else if (P.onGround && P.state === 'move' && P.x > 20 && P.x < L.w - 20) this.lastSafe = { x: P.x, y: P.y };
+      } else if (P.onGround && P.state === 'move' && P.x > 20 && P.x < L.w - 20) { this.lastSafe = { x: P.x, y: P.y }; this.hazHits = 0; }
       for (const e of G.enemies) {
         if (e.dead) continue;
         if (!e.dying && !e.fly && touchesHazard(e)) { e.hp = 0; e.dying = true; e.hitstun = 1; }
