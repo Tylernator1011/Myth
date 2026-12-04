@@ -68,6 +68,14 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
   dann lädt der Browser sofort die neue Version statt einer alten aus dem Zwischenspeicher.
 - Der Spielstand liegt im Browser (localStorage) und bleibt bei Updates erhalten.
 
+## Als App installieren
+Mythenriss ist eine installierbare Web-App (PWA): eigenes Fenster, eigenes Icon, startet auch offline.
+- **PC (Chrome oder Edge):** https://tylernator1011.github.io/Myth/ öffnen, dann rechts in der Adressleiste auf das Installieren-Symbol klicken (oder Menü → „App installieren“ bzw. „Apps → Diese Website als App installieren“). Danach liegt Mythenriss im Startmenü und kann an die Taskleiste angeheftet werden.
+- **Android (Chrome):** Menü → „Zum Startbildschirm hinzufügen“ / „App installieren“.
+- **iPhone/iPad (Safari):** Teilen → „Zum Home-Bildschirm“.
+
+Updates kommen automatisch: Ist man online, lädt die App immer die neueste Version von GitHub. Auf Handys braucht man im Moment noch einen Controller oder eine Tastatur (Touch-Steuerung fehlt noch).
+
 ## Projektaufbau
 | Datei | Inhalt |
 |---|---|
@@ -86,6 +94,7 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 | `src/explore.js` | Erkunden: Raumwechsel, Schreine, Truhen, Gefahren, Karte |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |
+| `manifest.webmanifest`, `sw.js`, `icons/` | Installierbare App (PWA), offline spielbar |
 
 ## Nächste Schritte
 1. Bosse für Himmel und Unterwelt, Jobs/Quests, mehr Räume
