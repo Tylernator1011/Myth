@@ -109,10 +109,20 @@ function drawHouse(c, h, gy, R) {
   c.fillStyle = h.burn ? '#ffb347' : h.burnt ? '#120c0e' : '#ffd88a';
   c.fillRect(x + 8, gy - H + 26, 10, 8); c.fillRect(x + w - 18, gy - H + 26, 10, 8);
   // Strohdach in Stufen
-  for (let i = 0; i < 7; i++) {
-    const rw = w + 16 - i * ((w + 16) / 8), ry = gy - H + 16 - i * 4;
-    if (h.burnt && R() < 0.4) continue;                      // Löcher im verkohlten Dach
-    vbox(c, x + w / 2 - rw / 2, ry, rw, 4, i % 2 ? thatch : mixHex(thatch, -0.12), 2);
+  // verkohltes Dach: oben eingestürzt (keine schwebenden Stücke), Brandlöcher in den Stufen
+  const layers = h.burnt ? 3 + Math.floor(R() * 2) : 7;
+  for (let i = 0; i < layers; i++) {
+    const rw = w + 16 - i * ((w + 16) / 8), ry = gy - H + 16 - i * 4, rx = x + w / 2 - rw / 2;
+    vbox(c, rx, ry, rw, 4, i % 2 ? thatch : mixHex(thatch, -0.12), 2);
+    if (h.burnt) {
+      c.fillStyle = '#120c0e';
+      for (let k = 0; k < 2; k++) c.fillRect(Math.round(rx + 4 + R() * (rw - 14)), ry, 3 + Math.floor(R() * 5), 3);
+    }
+  }
+  if (h.burnt) {                                             // verkohlte Dachsparren ragen aus dem Loch
+    const top = gy - H + 16 - (layers - 1) * 4;
+    vbox(c, x + w / 2 - 10, top - 10, 2, 10, beam, 1);
+    vbox(c, x + w / 2 + 6, top - 7, 2, 7, beam, 1);
   }
   if (h.burnt) { c.fillStyle = '#ff6a2a'; for (let i = 0; i < 6; i++) c.fillRect(x + R() * w, gy - H + 14 + R() * 10, 1, 1); }
 }

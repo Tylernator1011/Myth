@@ -69,8 +69,7 @@ function hitEnemy(e, h, noProc) {
   if (e.dummy) { e.comboDmg = Combo.dmg; e.idleT = 0; }
   // Skill-Trees: Ki (nur normale Treffer laden auf), Erfahrung, Freischalt-Zähler, Passive
   if (P) {
-    if (!h.tech) P.gainKi(KI_PER_HIT);
-    Skills.gainXP(h.dmg);
+    if (!h.tech) P.gainKi(KI_PER_HIT * Skills.kiMul());
     if (!P.onGround) Skills.track('airHits');
     Skills.track('combo', Combo.count, true);
     if (Combo.grade() === 'S') Skills.track('styleS', 1, true);

@@ -74,7 +74,7 @@ class Enemy {
   die() {
     this.dead = true; G.kills++;
     if (this.spawnKey && typeof Explore !== 'undefined') Explore.gone(this, RESPAWN.kill);   // bleibt eine Weile tot
-    if (!this.dummy) { Skills.track('kills'); if (this.kind) Skills.track(this.kind); }
+    if (!this.dummy) { Skills.track('kills'); if (this.kind) Skills.track(this.kind); if (!G.arena) Skills.gainXP(ENEMY_XP[this.kind] || 10); }
     G.shake = Math.max(G.shake, 6);
     FX.burst(this.x, this.y - this.h / 2, this.colors, 30, 3, 2, 40);
     FX.burst(this.x, this.y - this.h / 2, ['#ffffff', '#ffe27a'], 14, 3.5, 1, 16, 0);

@@ -45,7 +45,8 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
 - **Charakter:** füllt den ganzen Bildschirm. Links die Ausrüstungs-Slots (Waffe, Rüstung, zwei Plätze für später) und darunter das Inventar: Slot anklicken, dann ein Teil im Inventar anklicken, um es auszurüsten. Beim Drüberfahren zeigt die Beschreibung Werte und Vergleich, und die große Figur in der Mitte trägt das Teil schon. Rechts alle Werte, links unten die aktiven Traits (nur Anzeige, ein neues Trait-System folgt).
 - **Quests:** vorbereitet, Quests folgen.
-- **Skill-Baum:** vorbereitet für das neue Skill-System. Bis dahin lassen sich die gefundenen Skill-Trees hier wie bisher lernen.
+- **Skill-Baum:** bis zu 3 gelernte Trees nebeneinander, jeder mit verbundenen Knoten (Techniken und Passive), die mit
+  Skillpunkten gelernt und verbessert werden. Rechts stehen die Details, unten die 5 Tasten. Siehe „Skill-System“.
 - **System:** Einstellungen (Tutorial-Hinweise, Bildschirmwackeln, Schadenszahlen, Vollbild), Steuerung (zwei Plätze pro Aktion, Tasten, Maustasten oder Mausrad) und Tutorials mit allen Tastenkombinationen in deiner Belegung und den Angriffen deiner Waffe. Dazu Weiterspielen, letzter Checkpoint, zurück ins Hauptmenü.
 
 ## Kampfsystem
@@ -59,9 +60,21 @@ Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
 - Kombo-System mit Schlagketten, schweren Schlägen, Uppercut, Luftkombos, Downslam, Packen + Werfen in 4 Richtungen,
   Cancels, Hitstop, Jonglieren, Kombo-Zähler mit Stil-Note (D bis S)
 - 6 Völker, 6 Waffen mit eigenem Moveset, 3 Rüstungen, jeweils leicht / mittel / schwer
-- Skill-Trees: 8 von geplanten 50, je 3 Stufen (Technik, Passiv, Meisterform), 3 gleichzeitig lernbar, Techniken kosten Ki
+- Skill-Trees mit Knoten und Rängen, 5 Techniken auf den Tasten 1-5 (siehe unten), Techniken kosten Ki
 - Traits (verändern Kombos), werden später im Spiel freigeschaltet
 - Tastatur und Controller
+
+## Skill-System
+- **Spielerlevel 1-50:** Erfahrung gibt es für besiegte Gegner (Bosse viel), neue Räume und Truhen. Jedes Level bringt
+  1 Skillpunkt. Die Kurve steigt steil an, Level 30-50 sind ein echter Brocken.
+- **Trees finden:** jeder Tree wird anders freigeschaltet: durch die Geschichte, durch Erfolge im Kampf oder durch
+  Geheimnisse in der Welt (z. B. „72 Verwandlungen“ über ein Relikt).
+- **Höchstens 3 Trees gelernt:** für einen vierten muss einer abgelegt werden. Ablegen gibt alle Punkte zurück,
+  der Tree muss danach neu gelernt werden.
+- **Knoten:** Techniken und Passive, teils mit 2 Rängen, mit Voraussetzungen im Baum. Gelernte Techniken legt man
+  auf die Tasten 1-5 (Controller: LB, RB, Stick-Klicks).
+- **72 Verwandlungen:** Falke, Bär und Tiger als eigene Techniken, dazu Wandelhaut, Affengeist und Meister der Wandlung.
+- Alte Spielstände werden übernommen: gelernte Trees bleiben, das Level ergibt sich aus den bisherigen Siegen.
 
 ## Starten
 `index.html` per Doppelklick im Browser öffnen, fertig. Oder über GitHub Pages spielen (siehe unten).
@@ -108,7 +121,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/player.js` | Spieler, Angriffe, Techniken |
 | `src/enemies.js` | Gegner (Kappa, Oni, Oni-Plünderer, Gōzan, Tianbing, Raijū, Onibi, Gozu/Mezu), Dorfbewohner |
 | `src/combat.js` | Treffer, Kombo-Zähler, Traits, Arena-Wellen |
-| `src/skills.js` | Skill-Trees |
+| `src/skills.js` | Skill-Trees, Knoten, Spielerlevel, Verwandlungen |
 | `src/save.js` | Spielstand und Einstellungen |
 | `src/story.js` | Tutorial: Ablauf, Hinweise, Dialoge, Checkpoints |
 | `src/explore.js` | Erkunden: Raumwechsel, Schreine, Truhen, Gefahren, Karte |

@@ -5,7 +5,7 @@
 // ============================================================
 
 const UI = {
-  box: null, previews: [], capture: null, tab: 'char', sub: null, detail: null, slotSel: 'weapon', bigPv: null, onClose: null,
+  box: null, previews: [], capture: null, tab: 'char', sub: null, detail: null, slotSel: 'weapon', bigPv: null, skSel: null, onClose: null,
   // von main.js gesetzt:
   onNewGame: null, onContinue: null, onArena: null, onTitle: null, onCheckpoint: null,
 
@@ -406,25 +406,156 @@ const UI = {
     body.append(p, cols);
   },
 
-  // ---------- Tab: Skill-Baum (neues System folgt) ----------
+  // ---------- Tab: Skill-Baum ----------
+  //  Oben: Level, Skillpunkte, entdeckte Trees (höchstens 3 gelernt).
+  //  Mitte: die gelernten Trees als Spalten mit Knoten, rechts Details zum gewählten Knoten.
+  //  Unten: die Tasten 1-5.
   skillTab(body) {
-    const un = Skills.data.unlocked;
-    const info = this.panel(null, 'banner');
-    info.append(this.el('b', null, 'Das neue Skill-System kommt bald.'),
-      this.el('span', 'note', un.length ? ` Bis dahin kannst du hier deine Skill-Trees wie gewohnt lernen (${Skills.data.equipped.length} / ${SKILL_SLOTS}). Techniken auf ${SKILL_KEYS.map((k, i) => actionKey('skill' + (i + 1))).join(' / ')}.` : ' Noch keine Skill-Trees gefunden. Du findest ihre Siegel auf deiner Reise.'));
-    body.append(info);
-    if (!un.length) return;
-    const d = this.el('div', 'cards');
-    for (const T of SKILL_TREES.filter(t => un.includes(t.id))) {
-      const on = Skills.data.equipped.includes(T.id), lv = Skills.level(T.id);
-      const c = this.btn('', () => { if (on) Skills.unequip(T.id); else Skills.equip(T.id); this.renderPause(); }, 'card');
-      c.setAttribute('aria-pressed', on);
+    const D = Skills.data, P = Skills.points();
+    // ----- Kopf -----
+    const head = this.el('div', 'skhead');
+    const lv = this.el('div', 'sklevel');
+    const need = xpNeed(D.level), max = D.level >= LEVEL_MAX;
+    lv.append(this.el('b', null, 'Level ' + D.level));
+    const xb = this.el('div', 'track'), xf = this.el('i'); xf.style.width = (max ? 100 : D.xp / need * 100) + '%'; xf.style.background = '#f2c14e'; xb.append(xf);
+    lv.append(xb, this.el('small', null, max ? 'Höchstes Level erreicht' : `${D.xp} / ${need} Erfahrung bis Level ${D.level + 1}`));
+    const pts = this.el('div', 'skpoints' + (P > 0 ? ' has' : ''));
+    pts.append(this.el('b', null, String(P)), this.el('small', null, P === 1 ? 'Skillpunkt' : 'Skillpunkte'));
+    const chips = this.el('div', 'skchips');
+    chips.append(this.el('small', 'sklabel', `Trees ${D.trees.length} / ${TREE_SLOTS} gelernt`));
+    for (const T of SKILL_TREES) {
+      const found = Skills.unlocked(T.id), on = Skills.learnedTree(T.id);
+      const c = this.el(found && !on ? 'button' : 'div', 'skchip' + (on ? ' on' : found ? ' found' : ' hidden'));
       c.style.setProperty('--tc', T.col);
-      c.append(this.el('span', 'cn', T.name), this.el('span', 'cm', `Stufe ${lv} · ${T.ki} Ki`), this.el('span', 'cd', T.lv.slice(0, lv).join(' ')));
-      if (!on && Skills.data.equipped.length >= SKILL_SLOTS) c.disabled = true;
-      d.append(c);
+      if (!found) { c.append(this.el('span', null, '???')); c.title = 'Noch nicht entdeckt: ' + T.unlock.text; }
+      else if (on) c.append(this.el('span', null, T.name));
+      else {
+        c.type = 'button';
+        c.append(this.el('span', null, T.name), this.el('em', null, D.trees.length >= TREE_SLOTS ? 'erst einen ablegen' : 'lernen'));
+        if (D.trees.length >= TREE_SLOTS) c.disabled = true;
+        else c.addEventListener('click', () => { Skills.learnTree(T.id); this.skSel = T.nodes[0].key; this.renderPause(); });
+      }
+      chips.append(c);
     }
-    body.append(d);
+    head.append(lv, pts, chips);
+
+    // ----- Bäume -----
+    const main = this.el('div', 'skmain');
+    const cols = this.el('div', 'skcols');
+    if (!this.skSel || !NODE_BY_KEY[this.skSel] || !Skills.learnedTree(NODE_BY_KEY[this.skSel].tree)) this.skSel = D.trees.length ? SKILL_BY_ID[D.trees[0]].nodes[0].key : null;
+    for (let i = 0; i < TREE_SLOTS; i++) {
+      const id = D.trees[i], col = this.el('section', 'sktree');
+      if (!id) {
+        col.classList.add('free');
+        col.append(this.el('b', null, 'Freier Platz'), this.el('p', 'note', D.unlocked.length > D.trees.length ? 'Lerne oben einen entdeckten Tree.' : 'Entdecke neue Trees auf deiner Reise: durch Ereignisse, Geheimnisse und bald auch Quests.'));
+        cols.append(col); continue;
+      }
+      const T = SKILL_BY_ID[id];
+      col.style.setProperty('--tc', T.col);
+      const th = this.el('div', 'skth');
+      th.append(this.el('b', null, T.name));
+      const spent = Skills.treeSpent(id);
+      const fb = this.btn('Ablegen', () => {
+        if (!confirm(`${T.name} ablegen?\n\nAlle Knoten werden zurückgesetzt, du bekommst ${spent} Skillpunkt${spent === 1 ? '' : 'e'} zurück. Willst du den Tree wieder, musst du ihn neu lernen.`)) return;
+        Skills.forgetTree(id); this.skSel = null; this.renderPause();
+      }, 'skforget');
+      th.append(fb);
+      col.append(th);
+      const rows = Math.max(...T.nodes.map(n => n.y)) + 1;
+      const graph = this.el('div', 'skgraph'); graph.style.setProperty('--rows', rows);
+      const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', `0 0 300 ${rows * 100}`); svg.setAttribute('preserveAspectRatio', 'none');
+      const cx = n => (n.x + 0.5) * 100, cy = n => n.y * 100;
+      for (const n of T.nodes) for (const [pid, pr] of n.req) {
+        const p = T.nodes.find(q => q.id === pid); if (!p) continue;
+        const l = document.createElementNS(NS, 'path');
+        const x1 = cx(p), y1 = cy(p), x2 = cx(n), y2 = cy(n);
+        l.setAttribute('d', x1 === x2 ? `M${x1} ${y1}L${x2} ${y2}` : `M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`);
+        l.setAttribute('class', Skills.rank(id, pid) >= pr ? 'lit' : '');
+        l.setAttribute('vector-effect', 'non-scaling-stroke');
+        svg.append(l);
+      }
+      graph.append(svg);
+      for (const n of T.nodes) {
+        const r = Skills.rank(id, n.id);
+        const st = r >= n.max ? 'max' : r > 0 ? 'learned' : Skills.reqMet(n) ? (Skills.canLearn(n.key) ? 'open' : 'ready') : 'locked';
+        const b = this.btn('', () => { this.skSel = n.key; this.renderPause(); const f = this.box.querySelector(`.sknode[data-k="${n.key}"]`); if (f) f.focus(); }, 'sknode ' + st + (n.type === 'skill' ? ' skill' : ''));
+        b.dataset.k = n.key;
+        b.style.left = (n.x + 0.5) / 3 * 100 + '%'; b.style.top = `calc(${n.y} * var(--row) + 8px)`;
+        b.setAttribute('aria-pressed', this.skSel === n.key);
+        b.setAttribute('aria-label', `${n.name}, Rang ${r} von ${n.max}`);
+        const ring = this.el('span', 'ring'); ring.append(this.el('span', 'glyph', n.name.replace(/[^A-Za-zÄÖÜäöü0-9]/g, '').slice(0, 2)));
+        const pips = this.el('span', 'pips'); for (let k = 0; k < n.max; k++) pips.append(this.el('i', k < r ? 'on' : ''));
+        b.append(ring, this.el('span', 'nname', n.name), pips);
+        graph.append(b);
+      }
+      col.append(graph);
+      cols.append(col);
+    }
+    main.append(cols);
+
+    // ----- Details -----
+    const det = this.el('aside', 'skdetail');
+    const N = this.skSel && NODE_BY_KEY[this.skSel];
+    if (!N) det.append(this.el('p', 'note', 'Lerne einen Tree, dann erscheinen hier seine Knoten.'));
+    else {
+      const T = SKILL_BY_ID[N.tree], r = Skills.rank(N.tree, N.id);
+      det.style.setProperty('--tc', T.col);
+      det.append(this.el('small', 'sktree-name', T.name));
+      det.append(this.el('h3', null, N.name));
+      const tags = this.el('div', 'sktags');
+      tags.append(this.el('span', 'tag', N.type === 'skill' ? 'Technik' : 'Passiv'));
+      if (N.type === 'skill') {
+        const ki = Math.ceil(N.ki * (T.classic && r >= 2 ? 0.7 : 1));
+        tags.append(this.el('span', 'tag ki', ki + ' Ki'));
+      }
+      tags.append(this.el('span', 'tag', `Rang ${r} / ${N.max}`));
+      det.append(tags);
+      const ul = this.el('ol', 'skranks');
+      N.text.forEach((t, i) => { const li = this.el('li', i < r ? 'got' : i === r ? 'next' : '', t); li.prepend(this.el('b', null, `Rang ${i + 1}: `)); ul.append(li); });
+      det.append(ul);
+      if (N.req.length) {
+        const rq = this.el('ul', 'skreq');
+        for (const [pid, pr] of N.req) {
+          const p = T.nodes.find(q => q.id === pid), ok = Skills.rank(N.tree, pid) >= pr;
+          rq.append(this.el('li', ok ? 'ok' : 'no', `${ok ? '✓' : '✗'} ${p.name}${pr > 1 ? ' Rang ' + pr : ''}`));
+        }
+        det.append(this.el('small', 'sklabel', 'Voraussetzung'), rq);
+      }
+      if (r < N.max) {
+        const cost = N.cost[r], can = Skills.canLearn(N.key);
+        const lb = this.btn(`${r ? 'Verbessern' : 'Lernen'} · ${cost} Punkt${cost === 1 ? '' : 'e'}`, () => { Skills.learn(N.key); this.renderPause(); }, 'btn big');
+        if (!can) { lb.disabled = true; det.append(lb, this.el('p', 'note', !Skills.reqMet(N) ? 'Erst die Voraussetzung lernen.' : 'Nicht genug Skillpunkte. Jedes Level gibt einen.')); }
+        else det.append(lb);
+      } else det.append(this.el('p', 'skmaxed', 'Voll ausgebaut'));
+      if (N.type === 'skill' && r > 0) {
+        det.append(this.el('small', 'sklabel', 'Auf Taste legen'));
+        const keys = this.el('div', 'skkeys');
+        for (let i = 0; i < SKILL_SLOTS; i++) {
+          const here = D.slots[i] === N.key;
+          const kb = this.btn(actionKey('skill' + (i + 1)), () => { Skills.setSlot(i, here ? null : N.key); this.renderPause(); }, 'skkey' + (here ? ' on' : ''));
+          kb.title = here ? 'Von dieser Taste nehmen' : D.slots[i] ? 'Ersetzt ' + NODE_BY_KEY[D.slots[i]].name : 'Frei';
+          keys.append(kb);
+        }
+        det.append(keys);
+      }
+    }
+    main.append(det);
+
+    // ----- Tasten 1-5 -----
+    const bar = this.el('div', 'skbar');
+    for (let i = 0; i < SKILL_SLOTS; i++) {
+      const s = Skills.slot(i), b = this.el(s ? 'button' : 'div', 'skslot' + (s ? ' on' : ''));
+      b.append(this.el('kbd', null, actionKey('skill' + (i + 1))));
+      if (s) {
+        b.type = 'button'; b.style.setProperty('--tc', s.col);
+        b.append(this.el('span', null, s.name), this.el('small', null, s.ki + ' Ki'));
+        b.title = 'Anklicken: Technik von der Taste nehmen';
+        b.addEventListener('click', () => { Skills.setSlot(i, null); this.renderPause(); });
+      } else b.append(this.el('span', 'empty', 'frei'));
+      bar.append(b);
+    }
+    body.append(head, main, bar);
   },
 
   // ---------- Tab: System ----------
@@ -487,7 +618,7 @@ const UI = {
         [combo('dash'), 'Durch Angriffe hindurch ausweichen'],
       ]],
       ['Techniken & Welt', [
-        [combo('skill1'), 'Techniken 1 bis 3 (' + ['skill1', 'skill2', 'skill3'].map(actionKey).join(' / ') + '), kosten Ki'],
+        [combo('skill1'), 'Techniken auf den Tasten ' + ['skill1', 'skill2', 'skill3', 'skill4', 'skill5'].map(actionKey).join(' / ') + ', kosten Ki. Belegen im Skill-Baum.'],
         [combo('interact'), 'Benutzen: an Schreinen rasten, Truhen öffnen, reden'],
         [combo('map'), 'Karte'],
       ]],
@@ -526,7 +657,7 @@ const UI = {
     body.append(this.el('p', 'note', 'Auf einen Platz klicken, dann eine Taste, eine Maustaste (links, rechts, Mitte, Seitentasten) oder das Mausrad drücken. Entf leert den Platz, Esc bricht ab. Esc selbst bleibt die Pause-Taste.'));
     body.append(t);
     body.append(this.btn('Standard-Belegung', () => { Settings.resetKeys(); this.renderPause(); }, 'btn ghost'));
-    body.append(this.el('p', 'note', 'Controller: A springen, X schlagen, Y schwer, B packen, RT dashen, LT parieren, LB/RB/linker Stick Techniken, Steuerkreuz hoch benutzen, Start Pause.'));
+    body.append(this.el('p', 'note', 'Controller: A springen, X schlagen, Y schwer, B packen, RT dashen, LT parieren, LB, RB und beide Sticks drücken Techniken 1-4, Steuerkreuz hoch benutzen, Start Pause.'));
     if (this.capture) setTimeout(() => { const f = body.querySelector('.keybtn:focus'); if (f) f.blur(); }, 0);
   },
   optsTab(body) {

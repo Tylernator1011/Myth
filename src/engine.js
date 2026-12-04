@@ -26,17 +26,22 @@ const DEFAULT_KEYS = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
   jump: ['Space'], light: ['KeyJ', 'Mouse0'], heavy: ['KeyK', 'Mouse2'], grab: ['KeyL'],
   dash: ['ShiftLeft', 'ShiftRight'], parry: ['KeyQ', 'Mouse3'], interact: ['KeyE'],
-  skill1: ['KeyU'], skill2: ['KeyI'], skill3: ['KeyO'], map: ['KeyM', 'Tab'],
+  skill1: ['Digit1'], skill2: ['Digit2'], skill3: ['Digit3'], skill4: ['Digit4'], skill5: ['Digit5'], map: ['KeyM', 'Tab'],
 };
 const ACTION_NAMES = {
   left: 'Links', right: 'Rechts', up: 'Hoch / Zielen', down: 'Runter', jump: 'Springen',
   light: 'Schlag', heavy: 'Schwerer Schlag', grab: 'Packen / Werfen', dash: 'Dash', parry: 'Parieren',
-  interact: 'Benutzen', skill1: 'Technik 1', skill2: 'Technik 2', skill3: 'Technik 3', map: 'Karte',
+  interact: 'Benutzen', skill1: 'Technik 1', skill2: 'Technik 2', skill3: 'Technik 3', skill4: 'Technik 4', skill5: 'Technik 5', map: 'Karte',
 };
 const KEYMAP = { pause: ['Escape'] };
 const ACTION_OF = {};
 function setKeymap(map) {
-  for (const a in DEFAULT_KEYS) KEYMAP[a] = (map && Array.isArray(map[a]) ? map[a] : DEFAULT_KEYS[a]).slice();
+  // alte Standard-Belegung der Techniken (U / I / O) wird auf 1 / 2 / 3 umgestellt
+  const OLD = { skill1: 'KeyU', skill2: 'KeyI', skill3: 'KeyO' };
+  for (const a in DEFAULT_KEYS) {
+    const own = map && Array.isArray(map[a]) && !(OLD[a] && map[a].length === 1 && map[a][0] === OLD[a]);
+    KEYMAP[a] = (own ? map[a] : DEFAULT_KEYS[a]).slice();
+  }
   for (const k in ACTION_OF) delete ACTION_OF[k];
   for (const a in KEYMAP) for (const k of KEYMAP[a]) ACTION_OF[k] = a;
 }
@@ -109,7 +114,7 @@ const Input = {
       p.jump = b(0); p.grab = b(1); p.light = b(2); p.heavy = b(3);
       p.dash = b(7);                                   // RT
       p.parry = b(6);                                   // LT
-      p.skill1 = b(4); p.skill2 = b(5); p.skill3 = b(10); // LB, RB, linker Stick drücken
+      p.skill1 = b(4); p.skill2 = b(5); p.skill3 = b(10); p.skill4 = b(11);   // LB, RB, linker / rechter Stick drücken
       p.pause = b(9);                                   // Start
       p.map = b(8);                                     // Select / Back
       p.interact = b(12);                               // Steuerkreuz hoch

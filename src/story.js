@@ -375,7 +375,7 @@ const BEATS = [
       if (S.bt > 200 && !S.talking && !S.flags.seal) {
         S.flags.seal = true;
         Skills.track('chapter1');            // schaltet den Skill-Tree Sonnenrad frei
-        Skills.equip('sonne'); G.player.ki = KI_MAX;
+        Skills.equip('sonne'); Skills.grantFree('sonne:tech'); G.player.ki = KI_MAX;   // erste Technik geschenkt
         S.talk([ELDER, 'Das Siegel des Sonnenrads! Mit {skill1} wirfst du eine Sonnenscheibe. Das kostet Ki, und Ki sammelst du mit Treffern.'],
           [ELDER, 'Es gibt viele solcher Siegel in allen Ländern und Zeiten. Ruh dich aus, Held. Deine Reise beginnt erst.']);
       }

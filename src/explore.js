@@ -115,7 +115,7 @@ const Explore = {
     Story.npcs = [];
     this.spawnEnemies();
     if (T.legacy) this.populateKirihara();
-    if (!W.seen.includes(id)) W.seen.push(id);
+    if (!W.seen.includes(id)) { W.seen.push(id); Skills.gainXP(XP_ROOM); }   // neuer Ort: Erfahrung
   },
   announce(T) {
     const W = this.world();
@@ -215,6 +215,8 @@ const Explore = {
       if (ch[2].guard && G.enemies.some(e => !e.dead && !e.dummy)) { G.msg = { text: 'BEWACHT', sub: 'BESIEGE ZUERST ALLE GEGNER HIER', t: 120 }; return; }
       this.openChest(ch[2], key, ch[0] * TILE + 8, ch[1] * TILE);
     });
+    // Geheimnis: Relikt, das einen Skill-Tree lehrt
+    if (R.relic && !Skills.unlocked(R.relic[2]) && near(R.relic[0] * TILE + 8, R.relic[1] * TILE) && press()) Skills.discover(R.relic[2]);
     // Ältester gibt Rat
     if (R.legacy) {
       const el = Story.npcs.find(v => v.name === ELDER);
@@ -238,7 +240,7 @@ const Explore = {
   },
   openChest(item, key, x, y) {
     const W = this.world(), P = G.player;
-    W.chests.push(key);
+    W.chests.push(key); Skills.gainXP(XP_CHEST);
     let text = '', sub = 'IM PAUSENMENÜ AUSRÜSTEN';
     if (item.key) {
       if (!W.keys.includes(item.key)) W.keys.push(item.key);
@@ -296,6 +298,11 @@ const Explore = {
       drawChest(ctx, x, y, open, t, ch[2].key ? KEYS[ch[2].key].col : null);
       if (!open && Math.abs(P.x - x) < 22 && Math.abs(P.y - y) < 26) pixelText(ctx, Story.fmt('{interact} ÖFFNEN'), x, y - 30 - ((t >> 4) % 2), '#ffd36b', 'center');
     });
+    if (R.relic) {
+      const x = R.relic[0] * TILE + 8, y = R.relic[1] * TILE, on = !Skills.unlocked(R.relic[2]);
+      drawRelic(ctx, x, y, t, on);
+      if (on && Math.abs(P.x - x) < 22 && Math.abs(P.y - y) < 26) pixelText(ctx, Story.fmt('{interact} BERÜHREN'), x, y - 44 - ((t >> 4) % 2), '#ffd36b', 'center');
+    }
     if (R.legacy) {
       const el = Story.npcs.find(v => v.name === ELDER);
       if (el && Math.abs(P.x - el.x) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} REDEN'), el.x, el.y - 56, '#f3e9dc', 'center');
@@ -392,6 +399,18 @@ function drawSeal(ctx, r, col, t) {
     ctx.fillRect(px, py, 5, 1); ctx.fillRect(px + 2, py, 1, 5); ctx.fillRect(px, py + 3, 5, 1);
   }
   ctx.globalCompositeOperation = 'source-over';
+}
+// Steinaffe auf einem Sockel: leuchtet, solange sein Geheimnis noch nicht entdeckt ist
+function drawRelic(ctx, x, gy, t, on) {
+  if (on) { ctx.fillStyle = 'rgba(242,193,78,' + (0.12 + 0.06 * Math.sin(t * 0.06)) + ')'; ctx.fillRect(x - 16, gy - 40, 32, 40); }
+  vbox(ctx, x - 9, gy - 6, 18, 6, '#5a5262', 2);
+  vbox(ctx, x - 6, gy - 20, 12, 14, '#7a7282', 2);
+  vbox(ctx, x - 5, gy - 29, 10, 9, '#7a7282', 2);
+  vbox(ctx, x - 7, gy - 26, 2, 3, '#6a6272', 1); vbox(ctx, x + 5, gy - 26, 2, 3, '#6a6272', 1);
+  vbox(ctx, x - 3, gy - 26, 6, 4, '#9a92a2', 0);
+  ctx.fillStyle = on ? '#ffd36b' : '#3a3442'; ctx.fillRect(x - 2, gy - 26, 1, 1); ctx.fillRect(x + 1, gy - 26, 1, 1);
+  vbox(ctx, x - 6, gy - 32, 12, 2, on ? '#f2c14e' : '#8a7a4a', 1);   // goldener Stirnreif
+  if (on && (t >> 3) % 6 === 0) FX.burst(x, gy - 30, ['#ffd36b', '#ffffff'], 1, 0.6, 1, 16, -0.02);
 }
 function drawChest(ctx, x, gy, open, t, special) {
   if (open) {

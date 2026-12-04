@@ -2,17 +2,16 @@
 // ============================================================
 //  Skill-Trees
 //
-//  - Jeder Tree wird auf eigene Weise freigeschaltet (Gegner besiegen, Würfe, Kombos …).
-//  - Man lernt bis zu 3 Trees gleichzeitig (Tasten U / I / O).
-//  - Gelernte Trees steigen durch Kämpfen auf (Stufe 1-3):
-//      Stufe 1 = Technik, Stufe 2 = Passiv, Stufe 3 = Meisterform der Technik.
-//  - Legt man einen Tree ab, sind seine Attacken und Passive weg. Die Stufe bleibt gespeichert.
+//  - Jeder Tree wird auf eigene Weise entdeckt (Ereignis, Geheimnis, später Quests …).
+//  - Höchstens 3 Trees gleichzeitig gelernt. Für einen neuen muss man einen ablegen:
+//    dessen Knoten werden zurückgesetzt, die Skillpunkte kommen zurück.
+//  - Jeder Tree ist ein Baum aus Knoten (Techniken und Passive), die man mit Skillpunkten levelt.
+//  - Skillpunkte: 1 pro Spieler-Level. Bis zu 5 Techniken liegen auf den Tasten 1-5.
 //  - Techniken kosten Ki. Ki sammelt man durch normale Treffer.
 // ============================================================
 
-const SKILL_SLOTS = 3;
-const SKILL_KEYS = ['U', 'I', 'O'];
-const SKILL_XP = [0, 150, 400];          // XP, ab der Stufe 1 / 2 / 3 erreicht ist
+const SKILL_SLOTS = 5;                   // Techniken auf den Tasten 1-5
+const TREE_SLOTS = 3;                    // so viele Trees kann man gleichzeitig gelernt haben
 const SKILL_PLANNED = 50;                 // so viele Trees soll das fertige Spiel haben
 const KI_MAX = 100, KI_PER_HIT = 4;
 
@@ -255,6 +254,173 @@ const SKILL_TREES = [
 ];
 const SKILL_BY_ID = Object.fromEntries(SKILL_TREES.map(T => [T.id, T]));
 
+// ---------- Knoten der Skill-Trees ----------
+//  type 'skill' = Technik (auf Taste 1-5 legbar), 'passive' = wirkt, solange der Tree ausgerüstet ist.
+//  x / y = Platz im Baum (3 Spalten), req = [[Knoten, Rang], …], cost = Skillpunkte je Rang.
+function classicNodes(T) {
+  const nm = s => s.replace(/^(Technik|Passiv)\s+/, '').split(':')[0].trim();
+  const ds = s => s.split(':').slice(1).join(':').trim();
+  return [
+    { id: 'tech', type: 'skill', name: nm(T.lv[0]), max: 2, cost: [1, 2], req: [], x: 1, y: 0, ki: T.ki, fn: T,
+      text: [ds(T.lv[0]), 'Kostet 30 % weniger Ki.'] },
+    { id: 'passive', type: 'passive', name: nm(T.lv[1]), max: 1, cost: [2], req: [['tech', 1]], x: 0, y: 1, text: [ds(T.lv[1])] },
+    { id: 'quelle', type: 'passive', name: 'Ki-Quelle', max: 1, cost: [1], req: [['tech', 1]], x: 2, y: 1,
+      text: ['Normale Treffer laden 25 % mehr Ki, solange dieser Tree ausgerüstet ist.'] },
+    { id: 'master', type: 'passive', name: 'Meisterform', max: 1, cost: [3], req: [['tech', 2], ['passive', 1]], x: 1, y: 2, text: [ds(T.lv[2])] },
+  ];
+}
+for (const T of SKILL_TREES) if (!T.nodes) { T.nodes = classicNodes(T); T.classic = true; }
+
+// ---------- Tree: 72 Verwandlungen ----------
+// Gefunden wird er als Geheimnis (Steinaffe im Nebelwald). Jede Verwandlung ist eine eigene Technik.
+const W_HIT = (p, e, h) => techHit(p, e, Object.assign({ tech: true }, h));
+const wMul = () => Skills.rank('wandel', 'meister') ? 1.5 : 1;
+function wStart(p, m, dur) {
+  m.hit = new Set(); m.hits = new Map();
+  if (Skills.rank('wandel', 'haut')) p.inv = Math.max(p.inv, dur);
+  FX.burst(p.x, p.y - 20, ['#ffffff', '#e8e0d0', '#f2c14e'], 18, 2, 2, 22, -0.02);
+}
+function wEnd(p, done) {
+  if (!done) return false;
+  FX.burst(p.x, p.y - 20, ['#ffffff', '#e8e0d0'], 12, 1.6, 2, 18, -0.02);
+  if (p.hitLanded && Skills.rank('wandel', 'geist')) p.gainKi(10);
+  return true;
+}
+// kleine Voxel-Tiere, f = Blickrichtung
+function boxF(ctx, x, y, f, dx, dy, w, h, col, d = 1) { vbox(ctx, f > 0 ? x + dx : x - dx - w, y + dy, w, h, col, d); }
+function drawFalcon(ctx, x, y, f, t) {
+  const up = (t >> 2) % 2;
+  boxF(ctx, x, y, f, -9, -3, 4, 3, '#5a3e28');                 // Schwanz
+  boxF(ctx, x, y, f, -6, -5, 12, 5, '#7a5a3a');                // Körper
+  boxF(ctx, x, y, f, -2, -4, 7, 3, '#e8dcc0', 0);              // Brust
+  boxF(ctx, x, y, f, 5, -8, 5, 5, '#3a2a20');                  // Kopf
+  boxF(ctx, x, y, f, 9, -6, 2, 2, '#f2c14e', 0);               // Schnabel
+  boxF(ctx, x, y, f, 7, -7, 1, 1, '#ffffff', 0);
+  if (up) boxF(ctx, x, y, f, -5, -13, 9, 8, '#6a4a30'); else boxF(ctx, x, y, f, -5, -1, 9, 6, '#6a4a30');
+}
+function drawBear(ctx, x, y, f, t, stand) {
+  if (stand) {
+    boxF(ctx, x, y, f, -8, -36, 16, 32, '#5a3a24', 2);
+    boxF(ctx, x, y, f, -6, -30, 10, 18, '#7a5236', 0);
+    boxF(ctx, x, y, f, 2, -46, 11, 11, '#5a3a24', 2);
+    boxF(ctx, x, y, f, 2, -48, 3, 3, '#5a3a24'); boxF(ctx, x, y, f, 9, -48, 3, 3, '#5a3a24');
+    boxF(ctx, x, y, f, 10, -41, 5, 4, '#c8a070', 0);
+    boxF(ctx, x, y, f, 6, -50, 6, 12, '#5a3a24');            // erhobene Pranke
+    boxF(ctx, x, y, f, -7, -4, 6, 4, '#4a2e1c'); boxF(ctx, x, y, f, 2, -4, 6, 4, '#4a2e1c');
+  } else {
+    boxF(ctx, x, y, f, -14, -20, 26, 16, '#5a3a24', 2);
+    boxF(ctx, x, y, f, 8, -26, 12, 11, '#5a3a24', 2);
+    boxF(ctx, x, y, f, 8, -28, 3, 3, '#5a3a24'); boxF(ctx, x, y, f, 15, -28, 3, 3, '#5a3a24');
+    boxF(ctx, x, y, f, 17, -21, 5, 4, '#c8a070', 0);
+    boxF(ctx, x, y, f, 14, -24, 1, 1, '#000000', 0);
+    for (const dx of [-12, -4, 4, 10]) boxF(ctx, x, y, f, dx, -5, 5, 5, '#4a2e1c');
+  }
+}
+function drawTiger(ctx, x, y, f, t) {
+  const run = (t >> 2) % 2;
+  boxF(ctx, x, y, f, -14, -14, 24, 9, '#e08a2a', 2);
+  for (const dx of [-10, -5, 0, 5]) boxF(ctx, x, y, f, dx, -14, 1, 6, '#2a1a10', 0);
+  boxF(ctx, x, y, f, -12, -7, 20, 2, '#f8e8d0', 0);
+  boxF(ctx, x, y, f, 9, -18, 9, 9, '#e08a2a', 2);
+  boxF(ctx, x, y, f, 15, -14, 4, 4, '#f8e8d0', 0);
+  boxF(ctx, x, y, f, 13, -16, 1, 1, '#000000', 0);
+  boxF(ctx, x, y, f, 9, -20, 2, 2, '#e08a2a'); boxF(ctx, x, y, f, 15, -20, 2, 2, '#e08a2a');
+  boxF(ctx, x, y, f, -18, -16, 5, 2, '#e08a2a');               // Schwanz
+  for (const [dx, o] of [[-12, run], [-6, 1 - run], [3, run], [8, 1 - run]]) boxF(ctx, x, y, f, dx, -5 + o, 3, 5 - o, '#c87020');
+}
+const WANDEL_FN = {
+  falke: { ki: 25, hide: true,
+    start(p, lv, m) { wStart(p, m, 40); p.inv = Math.max(p.inv, 34); p.vy = -1.5; },
+    update(p, lv, m, t) {
+      const dur = lv >= 2 ? 34 : 26;
+      if (t < dur) {
+        p.vx = p.facing * (lv >= 2 ? 7.5 : 6.5); p.vy = Math.sin(t * 0.3) * 0.6 - 0.15;
+        if (t % 3 === 0) FX.burst(p.x - p.facing * 8, p.y - 18, ['#ffffff', '#c8b8a0'], 1, 0.4, 1, 14, 0);
+        for (const e of enemiesIn(p.x - 12, p.y - 34, 24, 30)) {
+          if (m.hit.has(e)) continue;
+          m.hit.add(e);
+          W_HIT(p, e, { dmg: p.dmg(5 * wMul()), kx: p.facing * 2, ky: -2.4, stun: 32, stop: 3, name: 'Falkenstoss' });
+        }
+        return false;
+      }
+      p.vx *= 0.7; p.gravity(0.5);
+      if (t === dur && !p.onGround) p.airJumps = Math.max(p.airJumps, 1);
+      return wEnd(p, t >= dur + 6);
+    },
+    draw(ctx, p, lv, m, t) { drawFalcon(ctx, p.x, p.y - 16, p.facing, t); },
+    pose: () => 'jump' },
+  baer: { ki: 35, hide: true,
+    start(p, lv, m) { wStart(p, m, 34); },
+    update(p, lv, m, t) {
+      if (p.onGround) { p.vx *= 0.7; p.gravity(); } else { p.vx *= 0.9; p.gravity(1.6); }
+      if (t === 16) {
+        const R = lv >= 2 ? 72 : 56;
+        G.shake = Math.max(G.shake, 8); G.hitstop = Math.max(G.hitstop, 5);
+        FX.burst(p.x + p.facing * 16, p.y, ['#c9b9a6', '#8a7a6a', '#ffcf7a'], 26, 3, 2, 30);
+        G.effects.push(new Shockwave(p.x, p.y, 1), new Shockwave(p.x, p.y, -1));
+        for (const e of G.enemies) {
+          if (e.dead || e.held) continue;
+          const dx = (e.x - p.x) * p.facing;
+          if (dx > -24 && dx < R && Math.abs(e.y - p.y) < 50) {
+            W_HIT(p, e, { dmg: p.dmg((lv >= 2 ? 18 : 14) * wMul()), kx: p.facing * 1.6, ky: -4.8, stun: 50, stop: 7, name: 'Baerenpranke', launch: true });
+          }
+        }
+      }
+      return wEnd(p, t >= 32);
+    },
+    draw(ctx, p, lv, m, t) { drawBear(ctx, p.x, p.y, p.facing, t, t < 16); },
+    pose: () => 'idle' },
+  tiger: { ki: 30, hide: true,
+    start(p, lv, m) { wStart(p, m, 30); },
+    update(p, lv, m, t) {
+      if (t < 6) { p.vx *= 0.6; p.gravity(); return false; }
+      if (t === 6) { p.vx = p.facing * 6.5; if (p.onGround) { p.vy = -3.4; p.onGround = false; } }
+      if (t < 24) {
+        p.vx = p.facing * 6; p.gravity(0.8);
+        if (t % 5 === 0) {
+          const max = lv >= 2 ? 4 : 3;
+          for (const e of enemiesIn(p.x - 16, p.y - 30, 32, 34)) {
+            const n = m.hits.get(e) || 0; if (n >= max) continue;
+            m.hits.set(e, n + 1);
+            W_HIT(p, e, { dmg: p.dmg(4 * wMul()), kx: p.facing * 0.6, ky: e.onGround ? -0.6 : -1.6, stun: 24, stop: 2, name: 'Tigerklaue' });
+          }
+          FX.burst(p.x + p.facing * 14, p.y - 16, ['#ffffff', '#ffcf7a'], 3, 1.2, 1, 10, 0);
+        }
+        return false;
+      }
+      p.vx *= 0.7; p.gravity();
+      return wEnd(p, t >= 30);
+    },
+    draw(ctx, p, lv, m, t) { drawTiger(ctx, p.x, p.y, p.facing, t); },
+    pose: () => 'run' },
+};
+SKILL_TREES.push({ id: 'wandel', name: '72 Verwandlungen', short: '72 VERWANDLUNGEN', col: '#e8b43a', ki: 25,
+  unlock: { relic: true, text: 'Ein Geheimnis im Nebel' },
+  nodes: [
+    { id: 'falke', type: 'skill', name: 'Falke', max: 2, cost: [1, 2], req: [], x: 1, y: 0, ki: 25, fn: WANDEL_FN.falke,
+      text: ['Du wirst zum Falken und stößt nach vorn. Unverwundbar, trifft alles auf dem Weg.', 'Schneller und weiter.'] },
+    { id: 'baer', type: 'skill', name: 'Bär', max: 2, cost: [2, 2], req: [['falke', 1]], x: 0, y: 1, ki: 35, fn: WANDEL_FN.baer,
+      text: ['Du wirst zum Bären, richtest dich auf und schlägst mit voller Wucht zu. Schleudert Gegner hoch, Bodenwellen in beide Richtungen.', 'Mehr Schaden und größere Reichweite.'] },
+    { id: 'haut', type: 'passive', name: 'Wandelhaut', max: 1, cost: [2], req: [['falke', 1]], x: 2, y: 1,
+      text: ['In jeder Tiergestalt bist du unverwundbar.'] },
+    { id: 'tiger', type: 'skill', name: 'Tiger', max: 2, cost: [2, 2], req: [['baer', 1]], x: 0, y: 2, ki: 30, fn: WANDEL_FN.tiger,
+      text: ['Du wirst zum Tiger und springst mit einem Krallenwirbel nach vorn (3 Treffer pro Gegner).', '4 Treffer pro Gegner.'] },
+    { id: 'geist', type: 'passive', name: 'Affengeist', max: 1, cost: [2], req: [['haut', 1]], x: 2, y: 2,
+      text: ['Trifft eine Verwandlung, bekommst du danach 10 Ki zurück.'] },
+    { id: 'meister', type: 'passive', name: 'Meister der Wandlung', max: 1, cost: [4], req: [['tiger', 1], ['geist', 1]], x: 1, y: 3,
+      text: ['Alle Verwandlungen machen 50 % mehr Schaden.'] },
+  ] });
+SKILL_BY_ID.wandel = SKILL_TREES[SKILL_TREES.length - 1];
+for (const T of SKILL_TREES) for (const n of T.nodes) { n.tree = T.id; n.key = T.id + ':' + n.id; }
+const NODE_BY_KEY = Object.fromEntries(SKILL_TREES.flatMap(T => T.nodes.map(n => [n.key, n])));
+
+// ---------- Spieler-Level ----------
+// Jedes Level gibt einen Skillpunkt. Die nötige Erfahrung steigt stark an: Level 30 bis 50 ist richtig harte Arbeit.
+const LEVEL_MAX = 50;
+const xpNeed = L => Math.round(30 * Math.pow(L, 1.6) + 20);
+const ENEMY_XP = { gaki: 8, kappa: 10, onibi: 10, raiju: 12, tianbing: 18, oni: 20, gozu: 28, mezu: 28, boss: 300 };
+const XP_ROOM = 40, XP_CHEST = 30;
+
 // ---------- Geschosse und Effekte der Techniken ----------
 class SunDisc {
   constructor(x, y, dir, ret) { Object.assign(this, { x, y, dir, ret, t: 0, hit: new Set(), back: false, done: false }); }
@@ -334,16 +500,40 @@ class EarthSpike {
   }
 }
 
-// ---------- Fortschritt: Freischalten, Stufen, Plätze ----------
+// ---------- Fortschritt: Level, Skillpunkte, Trees, Knoten, Tasten 1-5 ----------
+//  unlocked = entdeckte Trees · trees = gelernte Trees (höchstens 3)
+//  Einen Tree ablegen setzt alle seine Knoten zurück und gibt die Punkte zurück.
 const Skills = {
-  data: null, dirty: false, onChange: null,
-  fresh() { return { stats: {}, xp: {}, unlocked: [], equipped: [] }; },   // alles wird im Spiel freigeschaltet
+  data: null, dirty: false, onChange: null, lvlT: 0,
+  fresh() { return { v: 2, stats: {}, unlocked: [], trees: [], nodes: {}, slots: [null, null, null, null, null], level: 1, xp: 0, bonus: 0 }; },
   load() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem('mythenriss.skills') || 'null'); } catch (e) { d = null; }
-    this.data = Object.assign(this.fresh(), d || {});
-    this.data.unlocked = this.data.unlocked.filter(id => SKILL_BY_ID[id]);
-    this.data.equipped = this.data.equipped.filter(id => this.data.unlocked.includes(id)).slice(0, SKILL_SLOTS);
+    this.data = d && d.v === 2 ? Object.assign(this.fresh(), d) : this.migrate(d);
+    const D = this.data;
+    D.unlocked = D.unlocked.filter(id => SKILL_BY_ID[id]);
+    D.trees = D.trees.filter(id => D.unlocked.includes(id)).slice(0, TREE_SLOTS);
+    D.slots = Array.from({ length: SKILL_SLOTS }, (_, i) => D.slots[i] && NODE_BY_KEY[D.slots[i]] ? D.slots[i] : null);
+  },
+  // alter Spielstand (Trees mit Stufen durch Kämpfen): Gelerntes bleibt, Kills geben Erfahrung
+  migrate(old) {
+    const D = this.fresh();
+    if (!old) return D;
+    D.stats = old.stats || {};
+    D.unlocked = (old.unlocked || []).filter(id => SKILL_BY_ID[id]);
+    D.trees = (old.equipped || []).filter(id => D.unlocked.includes(id)).slice(0, TREE_SLOTS);
+    for (const id of D.trees) {
+      const x = (old.xp || {})[id] || 0, n = D.nodes[id] = { tech: 1 };
+      if (x >= 150) n.passive = 1;
+      if (x >= 400) { n.tech = 2; n.master = 1; }
+    }
+    D.trees.forEach((id, i) => { D.slots[i] = id + ':tech'; });
+    this.data = D;
+    D.bonus = this.spent();                          // schon Gelerntes kostet nichts
+    let xp = (D.stats.kills || 0) * 12;
+    while (D.level < LEVEL_MAX && xp >= xpNeed(D.level)) { xp -= xpNeed(D.level); D.level++; }
+    D.xp = xp;
+    return D;
   },
   save() {
     if (!this.dirty) return;
@@ -352,27 +542,92 @@ const Skills = {
   },
   changed(big) { this.dirty = this.ui = true; if (big) { this.save(); if (this.onChange) this.onChange(); } },
 
+  // ----- Abfragen -----
   unlocked(id) { return this.data.unlocked.includes(id); },
-  xp(id) { return this.data.xp[id] || 0; },
-  level(id) {
-    if (!this.unlocked(id)) return 0;
-    const x = this.xp(id);
-    return x >= SKILL_XP[2] ? 3 : x >= SKILL_XP[1] ? 2 : 1;
-  },
-  // Ist der Tree ausgerüstet UND mindestens auf Stufe lv?
-  has(id, lv = 1) { return !!this.data && this.data.equipped.includes(id) && this.level(id) >= lv; },
-  slot(i) { return this.data.equipped[i] || null; },
+  learnedTree(id) { return this.data.trees.includes(id); },
+  rank(tree, node) { return this.learnedTree(tree) ? ((this.data.nodes[tree] || {})[node] || 0) : 0; },
+  // Alte Abfrage der klassischen Trees: 1 = Technik, 2 = Passiv, 3 = Meisterform
+  has(id, lv = 1) { return !!this.data && this.rank(id, ['tech', 'passive', 'master'][lv - 1]) > 0; },
   stat(k) { return this.data.stats[k] || 0; },
-
-  equip(id) {
-    const eq = this.data.equipped;
-    if (!this.unlocked(id) || eq.includes(id) || eq.length >= SKILL_SLOTS) return false;
-    eq.push(id); this.changed(true); return true;
+  spent() {
+    let s = 0;
+    for (const t in this.data.nodes) for (const n in this.data.nodes[t]) {
+      const N = NODE_BY_KEY[t + ':' + n]; if (!N) continue;
+      for (let r = 0; r < this.data.nodes[t][n]; r++) s += N.cost[r] || 0;
+    }
+    return s;
   },
-  unequip(id) {
-    this.data.equipped = this.data.equipped.filter(x => x !== id);
-    G.effects = G.effects.filter(f => !(id === 'gumiho' && f instanceof FoxOrb));   // Attacken sind sofort weg
+  points() { return this.data.level + this.data.bonus - this.spent(); },
+  treeSpent(id) {
+    let s = 0; const ns = this.data.nodes[id] || {};
+    for (const n in ns) { const N = NODE_BY_KEY[id + ':' + n]; if (N) for (let r = 0; r < ns[n]; r++) s += N.cost[r] || 0; }
+    return s;
+  },
+  reqMet(N) { return N.req.every(([n, r]) => this.rank(N.tree, n) >= r); },
+  canLearn(key) {
+    const N = NODE_BY_KEY[key]; if (!N) return false;
+    const r = this.rank(N.tree, N.id);
+    return this.learnedTree(N.tree) && r < N.max && this.reqMet(N) && this.points() >= N.cost[r];
+  },
+  learn(key) {
+    if (!this.canLearn(key)) return false;
+    const N = NODE_BY_KEY[key], ns = this.data.nodes[N.tree] = this.data.nodes[N.tree] || {};
+    ns[N.id] = (ns[N.id] || 0) + 1;
+    if (N.type === 'skill' && ns[N.id] === 1 && !this.data.slots.includes(key)) {   // erste Technik gleich auf eine freie Taste
+      const i = this.data.slots.indexOf(null); if (i >= 0) this.data.slots[i] = key;
+    }
+    this.changed(true); return true;
+  },
+  // ----- Trees lernen und ablegen -----
+  learnTree(id) {
+    const D = this.data;
+    if (!this.unlocked(id) || D.trees.includes(id) || D.trees.length >= TREE_SLOTS) return false;
+    D.trees.push(id); this.changed(true); return true;
+  },
+  forgetTree(id) {
+    const D = this.data;
+    D.trees = D.trees.filter(x => x !== id);
+    delete D.nodes[id];                               // Punkte sind damit wieder frei
+    D.slots = D.slots.map(k => k && NODE_BY_KEY[k].tree === id ? null : k);
+    if (id === 'gumiho') G.effects = G.effects.filter(f => !(f instanceof FoxOrb));
     this.changed(true);
+  },
+  equip(id) { return this.learnTree(id); },           // Kurzform (Tutorial)
+  grantFree(key) {                                    // geschenkter Knoten (Tutorial): kostet keinen Punkt
+    const N = NODE_BY_KEY[key]; if (!N || !this.learnedTree(N.tree) || this.rank(N.tree, N.id)) return;
+    this.data.bonus += N.cost[0]; this.learn(key);
+  },
+  // ----- Tasten 1-5 -----
+  setSlot(i, key) {
+    const D = this.data;
+    if (key) { const N = NODE_BY_KEY[key]; if (!N || N.type !== 'skill' || !this.rank(N.tree, N.id)) return; D.slots = D.slots.map(k => k === key ? null : k); }
+    D.slots[i] = key || null; this.changed(true);
+  },
+  slot(i) {
+    const key = this.data.slots[i]; if (!key) return null;
+    const N = NODE_BY_KEY[key], r = this.rank(N.tree, N.id); if (!r) return null;
+    const T = SKILL_BY_ID[N.tree];
+    return { key, N, T, name: N.name, col: T.col, fn: N.fn, rank: r,
+      lv: T.classic ? (this.has(T.id, 3) ? 3 : 1) : r,
+      ki: Math.ceil(N.ki * (T.classic && r >= 2 ? 0.7 : 1)) };
+  },
+  anySlot() { return this.data.slots.some(k => k && this.slot(this.data.slots.indexOf(k))); },
+  kiMul() { return 1 + 0.25 * this.data.trees.filter(id => this.rank(id, 'quelle')).length; },
+
+  // ----- Erfahrung und Level -----
+  gainXP(n) {
+    const D = this.data;
+    if (!n || D.level >= LEVEL_MAX) return;
+    D.xp += Math.round(n); this.dirty = this.ui = true;
+    let up = false;
+    while (D.level < LEVEL_MAX && D.xp >= xpNeed(D.level)) { D.xp -= xpNeed(D.level); D.level++; up = true; }
+    if (D.level >= LEVEL_MAX) D.xp = 0;
+    if (up) {
+      this.lvlT = 200;
+      const P = G.player;
+      if (P) FX.burst(P.x, P.y - 24, ['#f2c14e', '#ffffff', '#ffe29a'], 30, 2.6, 2, 34, -0.03);
+      this.changed(true);
+    }
   },
 
   // Zähler für die Freischalt-Bedingungen
@@ -385,28 +640,18 @@ const Skills = {
     const open = (s.chapter1 || 0) >= 1;
     for (const T of SKILL_TREES) {
       const u = T.unlock;
-      if ((open || u.stat === 'chapter1') && !this.unlocked(T.id) && (s[u.stat] || 0) >= u.n) {
-        this.data.unlocked.push(T.id);
-        G.msg = { text: 'NEUER SKILL-TREE', sub: T.short, t: 150 };
-        this.changed(true);
+      if (u.stat && (open || u.stat === 'chapter1') && !this.unlocked(T.id) && (s[u.stat] || 0) >= u.n) {
+        this.discover(T.id);
         return;                    // höchstens einer pro Ereignis, damit jede Meldung zu sehen ist
       }
     }
   },
-  // Gelernte Trees sammeln Erfahrung durch Schaden
-  gainXP(n) {
-    for (const id of this.data.equipped) {
-      const before = this.level(id);
-      this.data.xp[id] = Math.min(SKILL_XP[2], this.xp(id) + n);
-      const now = this.level(id);
-      this.dirty = this.ui = true;
-      if (now > before) {
-        const T = SKILL_BY_ID[id];
-        G.msg = { text: 'STUFE ' + now, sub: T.short + (now === 2 ? ': PASSIV' : ': MEISTERFORM'), t: 130 };
-        FX.burst(G.player.x, G.player.y - 24, [T.col, '#ffffff'], 24, 2.4, 2, 30, 0.05);
-        this.changed(true);
-      }
-    }
+  discover(id) {
+    if (this.unlocked(id)) return;
+    this.data.unlocked.push(id);
+    const T = SKILL_BY_ID[id], auto = this.learnTree(id);
+    G.msg = { text: 'NEUER SKILL-TREE', sub: T.short + (auto ? ' · IM MENÜ UNTER SKILL-BAUM' : ' · 3 TREES GELERNT: ERST EINEN ABLEGEN'), t: 180 };
+    this.changed(true);
   },
   unlockAll() {
     for (const T of SKILL_TREES) if (!this.unlocked(T.id)) this.data.unlocked.push(T.id);

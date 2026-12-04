@@ -140,6 +140,15 @@
       pixelText(ctx, 'KI', 96, 26, '#8ff3ff');
       y = 38;
     }
+    // Spieler-Level und Erfahrung (goldene Linie unter den Leisten)
+    if (!G.arena && Save.data && Save.data.story.done) {
+      const D = Skills.data, need = xpNeed(D.level);
+      pixelText(ctx, 'LV ' + D.level, 96, 16, '#f2c14e');
+      ctx.fillStyle = '#1a0f24'; ctx.fillRect(7, y - 5, 84, 3);
+      ctx.fillStyle = '#f2c14e'; ctx.fillRect(8, y - 4, D.level >= LEVEL_MAX ? 82 : Math.round(82 * D.xp / need), 1);
+      if (Skills.points() > 0 && (G.frame >> 5) % 2) pixelText(ctx, '+' + Skills.points(), 120, 16, '#ffe29a');
+      y += 2;
+    }
     G.traits.forEach((id, i) => { const T = TRAITS.find(t => t.id === id); if (T) vbox(ctx, 10 + i * 12, y, 8, 8, T.col, 2); });
     pixelText(ctx, G.arena ? (G.wave ? 'WELLE ' + G.wave : 'TRAINING') : LEVEL.name.toUpperCase(), VW / 2, 7, '#f2c14e', 'center');
     if (Combo.count >= 2) {
@@ -153,19 +162,26 @@
       ctx.fillStyle = '#f2c14e'; ctx.fillRect(VW - 10 - bw, 64, bw, 1);
     }
     // Technik-Plätze unten links (nur wenn etwas gelernt ist)
-    if (Skills.data.equipped.length && !(Story.boss && Story.boss.active && !Story.boss.dead)) {
+    if (Skills.anySlot() && !(Story.boss && Story.boss.active && !Story.boss.dead)) {
       for (let i = 0; i < SKILL_SLOTS; i++) {
-        const id = Skills.slot(i), x = 8 + i * 34, sy = VH - 24;
-        ctx.fillStyle = 'rgba(26,15,36,0.75)'; ctx.fillRect(x, sy, 30, 18);
+        const s = Skills.slot(i), x = 8 + i * 34, sy = VH - 24;
+        ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(x, sy, 30, 18);
         const key = actionKey('skill' + (i + 1));
-        if (!id) { pixelText(ctx, key.slice(0, 2), x + 15, sy + 5, '#5a4a6a', 'center'); continue; }
-        const T = SKILL_BY_ID[id], lv = Skills.level(id);
-        ctx.globalAlpha = P.ki >= T.ki ? 1 : 0.4;
-        vbox(ctx, x + 3, sy + 4, 9, 9, T.col, 2);
+        if (!s) { pixelText(ctx, key.slice(0, 2), x + 15, sy + 5, '#4a4030', 'center'); continue; }
+        ctx.globalAlpha = P.ki >= s.ki ? 1 : 0.4;
+        vbox(ctx, x + 3, sy + 4, 9, 9, s.col, 2);
         pixelText(ctx, key.slice(0, 2), x + 15, sy + 3, '#ffffff');
         ctx.globalAlpha = 1;
-        for (let k = 0; k < 3; k++) { ctx.fillStyle = k < lv ? T.col : '#3a2a4a'; ctx.fillRect(x + 16 + k * 4, sy + 14, 3, 2); }
+        for (let k = 0; k < s.N.max; k++) { ctx.fillStyle = k < s.rank ? s.col : '#3a2a4a'; ctx.fillRect(x + 16 + k * 4, sy + 14, 3, 2); }
       }
+    }
+    // Level aufgestiegen
+    if (Skills.lvlT > 0) {
+      Skills.lvlT--;
+      ctx.globalAlpha = Math.min(1, Skills.lvlT / 20);
+      pixelText(ctx, 'LEVEL ' + Skills.data.level, VW / 2, 128, '#ffe29a', 'center', 16);
+      pixelText(ctx, '+1 SKILLPUNKT · IM MENÜ UNTER SKILL-BAUM', VW / 2, 150, '#f2c14e', 'center');
+      ctx.globalAlpha = 1;
     }
     Story.drawHUD(ctx);
     if (G.msg) {

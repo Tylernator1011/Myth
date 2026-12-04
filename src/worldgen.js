@@ -25,7 +25,7 @@ const AREA_PLANS = {
     exits: [{ s: 'L', a: 23, b: 25, to: 'fuchswald' }, { s: 'R', a: 23, b: 25, to: 'bambus' }, { s: 'U', a: 24, b: 27, to: 'kranichsee' }] },
   kranichsee: { name: 'Kranichsee', realm: 'mensch', theme: 'lake', map: [-5, -4, 4, 2], seed: 12, shrine: true,
     exits: [{ s: 'D', a: 24, b: 27, to: 'kirschhuegel' }, { s: 'R', a: 23, b: 25, to: 'nebelwald' }] },
-  nebelwald: { name: 'Nebelwald', realm: 'mensch', theme: 'mist', map: [-1, -3, 4, 2], seed: 13,
+  nebelwald: { name: 'Nebelwald', realm: 'mensch', theme: 'mist', map: [-1, -3, 4, 2], seed: 13, relic: 'wandel',
     exits: [{ s: 'L', a: 9, b: 11, to: 'kranichsee' }, { s: 'R', a: 9, b: 11, to: 'kranichpass' }, { s: 'D', a: 16, b: 19, to: 'bambus' }] },
   kranichpass: { name: 'Kranichpass', realm: 'mensch', theme: 'mountain', map: [3, -3, 4, 1], seed: 14,
     exits: [{ s: 'L', a: 9, b: 11, to: 'nebelwald' }, { s: 'R', a: 9, b: 11, to: 'gipfel' }] },
@@ -177,7 +177,16 @@ function genArea(S) {
     }
     if (shrine) for (let i = ene.length - 1; i >= 0; i--) if (Math.abs(ene[i][1] - shrine[0]) < 14 && Math.abs(ene[i][2] - shrine[1]) < 8) ene.splice(i, 1);   // Ruhe am Schrein
   }
-  return { name: S.name, realm: S.realm, theme: S.theme, cols, rows, map: S.map, grid: g, exits: S.exits, ene, deco, shrine, generated: true };
+  // Geheimnis: Relikt im obersten Stockwerk, möglichst weit weg von den Durchgängen
+  let relic = null;
+  if (S.relic) {
+    for (let c = cols - 14; c > 10 && !relic; c--) {
+      const r = findStand(c, 0);
+      if (r >= 0 && stand(c - 1, r) && stand(c + 1, r) && get(c, r) !== 3 && !nearExit(c)) relic = [c, r, S.relic];
+    }
+    if (relic) for (let i = ene.length - 1; i >= 0; i--) if (Math.abs(ene[i][1] - relic[0]) < 6 && Math.abs(ene[i][2] - relic[1]) < 4) ene.splice(i, 1);
+  }
+  return { name: S.name, realm: S.realm, theme: S.theme, cols, rows, map: S.map, grid: g, exits: S.exits, ene, deco, shrine, relic, generated: true };
 }
 
 for (const id in AREA_PLANS) ROOMS[id] = genArea(AREA_PLANS[id]);

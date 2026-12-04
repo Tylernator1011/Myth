@@ -187,22 +187,21 @@ class Player {
     return false;
   }
 
-  // ---------- Techniken aus den Skill-Trees (U / I / O) ----------
+  // ---------- Techniken aus den Skill-Trees (Tasten 1-5) ----------
   trySkill() {
     for (let i = 0; i < SKILL_SLOTS; i++) if (Input.take('skill' + (i + 1)) && this.startTech(i)) return true;
     return false;
   }
   startTech(slot) {
-    const id = Skills.slot(slot);
-    if (!id) return false;
-    const T = SKILL_BY_ID[id];
-    if (this.ki < T.ki) { FX.num(this.x, this.y - 52, 'KI', '#8fa3c0'); return false; }
-    this.ki -= T.ki;
+    const s = Skills.slot(slot);
+    if (!s) return false;
+    if (this.ki < s.ki) { FX.num(this.x, this.y - 52, 'KI', '#8fa3c0'); return false; }
+    this.ki -= s.ki;
     const d = this.dirX(); if (d) this.facing = d;
     this.setState('tech');
-    this.tech = { T, lv: Skills.level(id), m: {} };
+    this.tech = { T: s.fn, lv: s.lv, m: {}, name: s.name.toUpperCase(), col: s.col };
     this.hitLanded = false; this.tips = []; this.techLabel = 45;
-    if (T.start) T.start(this, this.tech.lv, this.tech.m);
+    if (s.fn.start) s.fn.start(this, this.tech.lv, this.tech.m);
     return true;
   }
   updTech() {
@@ -428,10 +427,11 @@ class Player {
       drawHero(ctx, t.x, t.y, t.f, t.rig, this.look, { tint: this.look.accent, grounded: t.g, vx: this.vx, t: this.t });
     }
     ctx.globalAlpha = 1;
+    const hidden = this.state === 'tech' && this.tech.T.hide;   // Verwandlung: statt der Figur wird das Tier gezeichnet
     if (this.state === 'dead') ctx.globalAlpha = Math.max(0, 1 - this.st / 60);
-    else if (this.inv > 0 && (this.t >> 2) % 2) ctx.globalAlpha = 0.45;
+    else if (this.inv > 0 && !hidden && (this.t >> 2) % 2) ctx.globalAlpha = 0.45;
     const o = { grounded: this.onGround, vx: this.vx, vy: this.vy, t: this.t };
-    drawHero(ctx, this.x, this.y, this.facing, this.rig, this.look, o);
+    if (!hidden) drawHero(ctx, this.x, this.y, this.facing, this.rig, this.look, o);
     // goldenes Aufblitzen: unaufhaltsamer Angriff hat einen Treffer geschluckt
     if (this.armorFlash > 0) {
       this.armorFlash--;
@@ -462,7 +462,7 @@ class Player {
     if (this.state === 'tech' && this.tech.T.draw) this.tech.T.draw(ctx, this, this.tech.lv, this.tech.m, this.st);
     if (this.techLabel > 0 && this.tech) {
       ctx.globalAlpha = Math.min(1, this.techLabel / 12);
-      pixelText(ctx, this.tech.T.short, this.x, this.y - this.h - 22, this.tech.T.col, 'center');
+      pixelText(ctx, this.tech.name, this.x, this.y - this.h - 22, this.tech.col, 'center');
       ctx.globalAlpha = 1;
     }
   }
