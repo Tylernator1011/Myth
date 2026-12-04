@@ -3,7 +3,7 @@
 //  Skill-Trees
 //
 //  - Jeder Tree wird auf eigene Weise entdeckt (Ereignis, Geheimnis, später Quests …).
-//  - Höchstens 3 Trees gleichzeitig gelernt. Für einen neuen muss man einen ablegen:
+//  - Höchstens 3 Trees gleichzeitig gelernt. Für einen neuen muss man einen verlernen:
 //    dessen Knoten werden zurückgesetzt, die Skillpunkte kommen zurück.
 //  - Jeder Tree ist ein Baum aus Knoten (Techniken und Passive), die man mit Skillpunkten levelt.
 //  - Skillpunkte: 1 pro Spieler-Level. Bis zu 5 Techniken liegen auf den Tasten 1-5.
@@ -503,7 +503,7 @@ class EarthSpike {
 
 // ---------- Fortschritt: Level, Skillpunkte, Trees, Knoten, Tasten 1-5 ----------
 //  unlocked = entdeckte Trees · trees = gelernte Trees (höchstens 3)
-//  Einen Tree ablegen setzt alle seine Knoten zurück und gibt die Punkte zurück.
+//  Einen Tree verlernen setzt alle seine Knoten zurück, gibt die Punkte zurück, und er muss neu erspielt werden.
 const Skills = {
   data: null, dirty: false, onChange: null, lvlT: 0,
   fresh() { return { v: 2, stats: {}, unlocked: [], trees: [], nodes: {}, slots: [null, null, null, null, null], level: 1, xp: 0, bonus: 0, redo: {} }; },
@@ -514,6 +514,9 @@ const Skills = {
     const D = this.data;
     D.unlocked = D.unlocked.filter(id => SKILL_BY_ID[id]);
     D.trees = D.trees.filter(id => D.unlocked.includes(id)).slice(0, TREE_SLOTS);
+    // Es gibt nur gelernte Trees: Entdecktes, aber nicht Gelerntes verfällt und muss neu erspielt werden
+    for (const id of D.unlocked) if (!D.trees.includes(id)) this.resetReq(id);
+    D.unlocked = D.unlocked.filter(id => D.trees.includes(id));
     D.slots = Array.from({ length: SKILL_SLOTS }, (_, i) => D.slots[i] && NODE_BY_KEY[D.slots[i]] ? D.slots[i] : null);
   },
   // alter Spielstand (Trees mit Stufen durch Kämpfen): Gelerntes bleibt, Kills geben Erfahrung
@@ -579,18 +582,20 @@ const Skills = {
     }
     this.changed(true); return true;
   },
-  // ----- Trees lernen und ablegen -----
+  // ----- Trees lernen und verlernen -----
   learnTree(id) {
     const D = this.data;
     if (!this.unlocked(id) || D.trees.includes(id) || D.trees.length >= TREE_SLOTS) return false;
     D.trees.push(id); this.changed(true); return true;
   },
-  // Ablegen = komplett verlernen: der Tree ist weg und muss wie beim ersten Mal neu freigeschaltet werden
+  // Bedingung neu starten: Fortschritt zählt erst ab jetzt
+  resetReq(id) { const u = this.unlockReq(SKILL_BY_ID[id], true); this.data.redo[id] = u.stat ? (this.data.stats[u.stat] || 0) : 0; },
+  // Verlernen: der Tree ist komplett weg und muss wie beim ersten Mal neu freigeschaltet werden
   forgetTree(id) {
-    const D = this.data, u = this.unlockReq(SKILL_BY_ID[id], true);
+    const D = this.data;
     D.trees = D.trees.filter(x => x !== id);
     D.unlocked = D.unlocked.filter(x => x !== id);
-    D.redo[id] = u.stat ? (D.stats[u.stat] || 0) : 0;   // Fortschritt zählt erst ab jetzt
+    this.resetReq(id);
     delete D.nodes[id];                               // Punkte sind damit wieder frei
     D.slots = D.slots.map(k => k && NODE_BY_KEY[k].tree === id ? null : k);
     if (id === 'gumiho') G.effects = G.effects.filter(f => !(f instanceof FoxOrb));
@@ -635,7 +640,7 @@ const Skills = {
   },
 
   // Zähler für die Freischalt-Bedingungen
-  // Bedingung zum (Wieder-)Freischalten: nach dem Ablegen gilt redo, falls der Tree eins hat
+  // Bedingung zum (Wieder-)Freischalten: nach dem Verlernen gilt redo, falls der Tree eins hat
   unlockReq(T, again = T.id in this.data.redo) { return again && T.redo || T.unlock; },
   track(k, n = 1, max = false) {
     const D = this.data, s = D.stats, before = s[k] || 0;
@@ -644,10 +649,15 @@ const Skills = {
     if (s[k] !== before) this.dirty = this.ui = true;
     // Erst nach Kapitel 1 (Dorf gerettet) können weitere Trees erscheinen; Zähler laufen aber schon
     const open = (s.chapter1 || 0) >= 1;
+    // Alle 3 Plätze belegt: es lässt sich nichts Neues erspielen, Fortschritt zählt erst wieder mit freiem Platz
+    if (D.trees.length >= TREE_SLOTS) {
+      for (const T of SKILL_TREES) if (!this.unlocked(T.id) && this.unlockReq(T, true).stat) this.resetReq(T.id);
+      return;
+    }
     for (const T of SKILL_TREES) {
       const u = this.unlockReq(T), base = D.redo[T.id];
       if (!u.stat || this.unlocked(T.id) || !(open || u.stat === 'chapter1')) continue;
-      // abgelegt: Zähler ab dem Ablegen; Bestwerte (Kombo, Stil) müssen neu erreicht werden
+      // verlernt: Zähler ab dem Verlernen; Bestwerte (Kombo, Stil) müssen neu erreicht werden
       const best = u.stat === 'combo' || u.stat === 'styleS';
       const v = base === undefined ? (s[u.stat] || 0) : best ? (u.stat === k ? n : 0) : (s[u.stat] || 0) - base;
       if (v >= u.n) {
@@ -658,9 +668,14 @@ const Skills = {
   },
   discover(id) {
     if (this.unlocked(id)) return;
+    const T = SKILL_BY_ID[id];
+    if (this.data.trees.length >= TREE_SLOTS) {        // kein Platz: der Tree verfällt
+      G.msg = { text: '3 TREES GELERNT', sub: 'ERST EINEN VERLERNEN, DANN ' + T.short + ' NEU ERSPIELEN', t: 180 };
+      return;
+    }
     this.data.unlocked.push(id); delete this.data.redo[id];
-    const T = SKILL_BY_ID[id], auto = this.learnTree(id);
-    G.msg = { text: 'NEUER SKILL-TREE', sub: T.short + (auto ? ' · IM MENÜ UNTER SKILL-BAUM' : ' · 3 TREES GELERNT: ERST EINEN ABLEGEN'), t: 180 };
+    this.learnTree(id);
+    G.msg = { text: 'NEUER SKILL-TREE', sub: T.short + ' · IM MENÜ UNTER SKILL-BAUM', t: 180 };
     this.changed(true);
   },
   unlockAll() {

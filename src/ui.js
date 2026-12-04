@@ -423,21 +423,7 @@ const UI = {
     pts.append(this.el('b', null, String(P)), this.el('small', null, P === 1 ? 'Skillpunkt' : 'Skillpunkte'));
     const chips = this.el('div', 'skchips');
     chips.append(this.el('small', 'sklabel', `Trees ${D.trees.length} / ${TREE_SLOTS} gelernt`));
-    for (const T of SKILL_TREES) {
-      const found = Skills.unlocked(T.id), on = Skills.learnedTree(T.id);
-      if (!found) continue;                     // Unentdecktes bleibt verborgen
-      const c = this.el(found && !on ? 'button' : 'div', 'skchip' + (on ? ' on' : found ? ' found' : ' hidden'));
-      c.style.setProperty('--tc', T.col);
-      if (!found) { c.append(this.el('span', null, '???')); c.title = 'Noch nicht entdeckt: ' + T.unlock.text; }
-      else if (on) c.append(this.el('span', null, T.name));
-      else {
-        c.type = 'button';
-        c.append(this.el('span', null, T.name), this.el('em', null, D.trees.length >= TREE_SLOTS ? 'erst einen ablegen' : 'lernen'));
-        if (D.trees.length >= TREE_SLOTS) c.disabled = true;
-        else c.addEventListener('click', () => { Skills.learnTree(T.id); this.skSel = T.nodes[0].key; this.renderPause(); });
-      }
-      chips.append(c);
-    }
+    chips.append(this.el('p', 'note', 'Neue Trees erspielst du nur mit freiem Platz. Verlernen gibt die Punkte zurück, der Tree ist dann aber weg.'));
     head.append(lv, pts, chips);
 
     // ----- Bäume -----
@@ -448,7 +434,7 @@ const UI = {
       const id = D.trees[i], col = this.el('section', 'sktree');
       if (!id) {
         col.classList.add('free');
-        col.append(this.el('b', null, 'Freier Platz'), this.el('p', 'note', D.unlocked.length > D.trees.length ? 'Lerne oben einen entdeckten Tree.' : 'Entdecke neue Trees auf deiner Reise: durch Ereignisse, Geheimnisse und bald auch Quests.'));
+        col.append(this.el('b', null, 'Freier Platz'), this.el('p', 'note', 'Erspiele neue Trees auf deiner Reise: durch Ereignisse, Geheimnisse und bald auch Quests.'));
         cols.append(col); continue;
       }
       const T = SKILL_BY_ID[id];
@@ -456,8 +442,8 @@ const UI = {
       const th = this.el('div', 'skth');
       th.append(this.el('b', null, T.name));
       const spent = Skills.treeSpent(id);
-      const fb = this.btn('Ablegen', () => {
-        if (!confirm(`${T.name} ablegen?\n\nAlle Knoten werden zurückgesetzt, du bekommst ${spent} Skillpunkt${spent === 1 ? '' : 'e'} zurück. Der Tree ist danach komplett weg: Willst du ihn wieder, musst du ihn ganz neu freischalten (${Skills.unlockReq(T, true).text}).`)) return;
+      const fb = this.btn('Verlernen', () => {
+        if (!confirm(`${T.name} verlernen?\n\nAlle Knoten werden zurückgesetzt, du bekommst ${spent} Skillpunkt${spent === 1 ? '' : 'e'} zurück. Der Tree ist danach komplett weg: Willst du ihn wieder, musst du ihn ganz neu freischalten (${Skills.unlockReq(T, true).text}).`)) return;
         Skills.forgetTree(id); this.skSel = null; this.renderPause();
       }, 'skforget');
       th.append(fb);
