@@ -1,14 +1,14 @@
 {
   "name": "mythenriss",
   "productName": "Mythenriss",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "2D-Action-Platformer voller asiatischer Mythologien",
   "author": "Tylernator1011",
   "private": true,
   "main": "desktop/main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --publish never"
+    "dist": "electron-builder --win nsis --publish never"
   },
   "build": {
     "appId": "io.github.tylernator1011.mythenriss",
@@ -26,15 +26,31 @@
       "output": "dist"
     },
     "win": {
-      "target": "portable",
+      "target": "nsis",
       "icon": "icons/icon-512.png"
     },
-    "portable": {
-      "artifactName": "Mythenriss-${version}.exe"
-    }
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Mythenriss-Setup-${version}.exe",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Mythenriss",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Tylernator1011",
+        "repo": "Myth"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

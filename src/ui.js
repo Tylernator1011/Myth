@@ -111,7 +111,7 @@ const UI = {
       col.append(this.btn('Einstellungen & Steuerung', () => this.openPause('keys', true)));
       if (window.desktop) col.append(this.btn('Beenden', () => window.desktop.quit(), 'btn ghost'));
       b.append(col);
-      b.append(this.el('p', 'foot', 'Esc im Spiel: Pause-Menü mit Ausrüstung, Steuerung und Einstellungen. ' + (window.desktop ? 'Der Spielstand wird auf diesem PC gespeichert. F11: Vollbild.' : 'Der Spielstand wird in diesem Browser gespeichert.')));
+      b.append(this.el('p', 'foot', 'Esc im Spiel: Pause-Menü mit Ausrüstung, Steuerung und Einstellungen. ' + (window.desktop ? 'Der Spielstand wird auf diesem PC gespeichert und bleibt bei Updates erhalten. F11: Vollbild.' + (window.desktop.version ? ' Version ' + window.desktop.version + '.' : '') : 'Der Spielstand wird in diesem Browser gespeichert.')));
     });
   },
 

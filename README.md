@@ -74,14 +74,18 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 - Der Spielstand liegt im Browser (localStorage) und bleibt bei Updates erhalten.
 
 ## PC-App (Windows)
-Unter **Releases** (https://github.com/Tylernator1011/Myth/releases) liegt `Mythenriss-<Version>.exe`: herunterladen, doppelklicken, spielen. Keine Installation nötig. Da die App nicht signiert ist, warnt Windows beim ersten Start: „Weitere Informationen“ → „Trotzdem ausführen“.
+Unter **Releases** (https://github.com/Tylernator1011/Myth/releases) liegt `Mythenriss-Setup-<Version>.exe`: herunterladen und doppelklicken. Das Spiel installiert sich ohne Admin-Rechte und legt eine Verknüpfung auf den Desktop. Da die App nicht signiert ist, warnt Windows beim ersten Mal: „Weitere Informationen“ → „Trotzdem ausführen“.
 
-**Neue Version veröffentlichen:** Versions-Tag pushen, den Rest erledigt GitHub Actions (baut die .exe und erstellt das Release):
+- **Automatische Updates** (ab 1.3.0): Beim Start sucht die App auf GitHub nach einer neuen Version, lädt sie im Hintergrund und fragt dann „Jetzt neu starten / Später“. Bei „Später“ wird beim Beenden installiert. Protokoll: `%APPDATA%\Mythenriss\update.log`.
+- **Spielstand:** liegt in `%APPDATA%\Mythenriss` und bleibt bei Updates erhalten. Zusätzlich sichert die App ihn laufend in `spielstand.json` und holt ihn von dort zurück, falls er einmal fehlt.
+- Die alte Version ohne Installation (bis 1.2.0) aktualisiert sich nicht selbst. Einmal den Setup installieren, der Spielstand wird übernommen.
+
+**Neue Version veröffentlichen:** Versions-Tag pushen, den Rest erledigt GitHub Actions (baut den Installer samt `latest.yml` für die Updates und erstellt das Release):
 ```
 git tag v1.0.1
 git push origin v1.0.1
 ```
-Selbst bauen: `npm install`, dann `npm start` (testen) oder `npm run dist` (.exe landet in `dist/`).
+Selbst bauen: `npm install`, dann `npm start` (testen) oder `npm run dist` (Installer landet in `dist/`).
 
 ## Im Browser als App installieren
 Mythenriss ist eine installierbare Web-App (PWA): eigenes Fenster, eigenes Icon, startet auch offline.

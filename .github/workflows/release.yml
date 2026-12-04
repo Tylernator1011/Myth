@@ -21,21 +21,26 @@ jobs:
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
       - run: npm ci
       - name: Windows-App bauen
-        run: npx electron-builder --win portable --publish never
+        run: npx electron-builder --win nsis --publish never
       - name: Release erstellen
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: Mythenriss ${{ github.ref_name }}
-          files: dist/*.exe
+          files: |
+            dist/Mythenriss-Setup-*.exe
+            dist/Mythenriss-Setup-*.exe.blockmap
+            dist/latest.yml
           body: |
             ## Mythenriss für Windows
-            1. Unten bei **Assets** die Datei `Mythenriss-….exe` herunterladen.
-            2. Doppelklicken – das Spiel startet direkt, eine Installation ist nicht nötig.
-            3. Windows warnt evtl. („Der Computer wurde durch Windows geschützt“), weil die App nicht signiert ist:
+            1. Unten bei **Assets** die Datei `Mythenriss-Setup-….exe` herunterladen und doppelklicken.
+               Das Spiel installiert sich in wenigen Sekunden (ohne Admin-Rechte) und legt eine Verknüpfung auf den Desktop.
+            2. Windows warnt evtl. („Der Computer wurde durch Windows geschützt“), weil die App nicht signiert ist:
                auf **Weitere Informationen → Trotzdem ausführen** klicken.
 
+            **Updates kommen automatisch:** Beim Start sucht das Spiel nach einer neuen Version, lädt sie im Hintergrund
+            und installiert sie beim Neustart. Der Spielstand bleibt dabei erhalten.
+
             Steuerung: Tastatur, Maus oder Gamepad · **F11**: Vollbild · **Esc**: Pause-Menü
-            Der Spielstand wird auf deinem PC gespeichert.
 
             Im Browser spielen: https://tylernator1011.github.io/Myth/
