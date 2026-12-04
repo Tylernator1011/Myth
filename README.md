@@ -28,7 +28,13 @@ Stirbt man, geht es am Anfang des letzten Kampfabschnitts weiter.
 - Zum letzten Checkpoint, Hauptmenü
 
 ## Kampfsystem
-- Laufen, Doppelsprung, Dash (kurz unverwundbar), durch Plattformen fallen
+- Laufen, Doppelsprung, Dash (kurz unverwundbar, mit Abklingzeit), durch Plattformen fallen
+- Parieren (Q / Maus 4 / LT): kurz vor dem Treffer drücken, Gegner taumelt, Konter machen 50 % mehr Schaden;
+  daneben gedrückt gibt es eine Abklingzeit. Paraden brechen die Haltung des Bosses.
+- Gegen Dauer-Spammen: Abklingzeit nach Ketten-Enden und schweren Schlägen, zu früh gedrückte Schläge verfallen,
+  eine Luftkette pro Sprung
+- Jedes Volk sieht eigen aus: Tengu mit Schnabel, Federkamm und großen Flügeln, Kitsune mit Fuchsohren und zwei Schweifen,
+  Vanara mit Affengesicht, Fell und Stirnreif, Oni-Blut mit Hörnern, Mähne und Tigerfell, Rakshasa als Tiger mit Streifen
 - Kombo-System mit Schlagketten, schweren Schlägen, Uppercut, Luftkombos, Downslam, Packen + Werfen in 4 Richtungen,
   Cancels, Hitstop, Jonglieren, Kombo-Zähler mit Stil-Note (D bis S)
 - 6 Völker, 6 Waffen mit eigenem Moveset, 3 Rüstungen, jeweils leicht / mittel / schwer

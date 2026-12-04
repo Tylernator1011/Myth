@@ -138,6 +138,8 @@ const HERO_POSES = {
   cower:    pose(32, [70, 150], [80, 160], [40, -80], [70, -50]),          // duckt sich, Arme über dem Kopf
   cheer:    pose(-2, [150, 170], [160, 178], [-10, -5], [10, 5]),
   wave:     pose(2, [15, 110], [150, 200], [-12, -6], [14, 6]),
+  guard:    pose(-6, [70, 150], [80, 165], [-26, -12], [28, 12]),          // Parieren: Waffe/Arme schräg vor dem Körper
+  deflect:  pose(14, [110, 60], [120, 70], [-34, -20], [32, 14]),          // Parade gelungen: Angriff weggeschlagen
 
   // Waffen-Posen: die Waffe zeigt immer in Richtung des vorderen Unterarms
   wpBack:       pose(-10, [40, 100], [-40, -90], [-20, -10], [22, 8]),      // Waffe nach hinten (Ausholen)
@@ -213,29 +215,52 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   const back = [-Math.cos(R.t * DEG), -Math.sin(R.t * DEG)];     // Richtung Rücken
   const helmet = armor === 'panzer';
 
-  // 1) Volks-Merkmale hinter dem Körper: Flügel, Fuchsschweif, Affenschwanz
+  // Volks-Stil: Unterschenkel/Füße, Unterarme, Krallen, Muster
+  const rid = race.id, sk = L.skin, skD = mixHex(sk, -0.3), lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const STY = {
+    tengu:    { shin: '#d8b05a', foot: '#7a5a2a', fore: sk, claw: '#e8d8a0' },        // Vogelbeine, Krallen, gefiederte Arme
+    kitsune:  { shin: wrap, foot: boot, fore: wrap },
+    mensch:   { shin: wrap, foot: boot, fore: wrap },
+    vanara:   { shin: sk, foot: skD, fore: sk, claw: null },                          // barfuß, Fell
+    oniblut:  { shin: sk, foot: skD, fore: sk, band: '#46404f' },                     // barfuß, eiserne Reifen
+    rakshasa: { shin: sk, foot: skD, fore: sk, claw: '#f3ede0', stripe: '#1a1420' },   // Tigerstreifen, Krallen
+  }[rid] || { shin: wrap, foot: boot, fore: wrap };
+  const stripes = (a, b, n, w) => {                     // Querstreifen entlang eines Glieds
+    if (!STY.stripe) return;
+    for (let i = 1; i <= n; i++) { const p = lp(a, b, i / (n + 1)); S.rect(p[0] - w / 2, p[1], w, 1, STY.stripe); }
+  };
+
+  // 1) Volks-Merkmale hinter dem Körper: Flügel, Fuchsschweife, Affenschwanz, Tigerschwanz
   if (race.feat === 'wings') {
-    const flap = o.grounded === false ? Math.sin(T * 0.4) * 25 : Math.sin(T * 0.05) * 4;
-    const base = add(K.sh, back, 1);
-    S.chain(base, -(115 + flap), 14, 3, 1, dk('#2b2238'), 10);
-    S.chain([base[0], base[1] + 2], -(140 + flap), 11, 3, 1, dk('#4a3a60'), 8);
+    const flap = o.grounded === false ? Math.sin(T * 0.4) * 28 : Math.sin(T * 0.05) * 5;
+    const base = add(K.sh, back, 1), fc = mixHex(sk, -0.15), fl = mixHex(sk, 0.18);
+    S.chain(base, -(105 + flap), 19, 5, 1, dk(fc), 12);
+    S.chain([base[0], base[1] + 2], -(128 + flap), 16, 4, 1, dk(sk), 10);
+    S.chain([base[0], base[1] + 4], -(150 + flap), 12, 3, 1, dk(fl), 8);
   } else if (race.feat === 'fox') {
-    const b = add(K.hip, K.td, 1.5);
-    const e = S.chain([b[0] + back[0] * 2, b[1] + back[1] * 2], flowAngle(o, f, 55, 10) - 10, 13, 4, 3, dk(L.hair), Math.sin(T * 0.15) * 16);
-    S.rect(e[0] - 1, e[1] - 1, 3, 3, tint || '#f3ede0');
+    const b = add(K.hip, K.td, 1.5), st = [b[0] + back[0] * 2, b[1] + back[1] * 2];
+    for (const [da, len, sh] of [[18, 11, -0.2], [-6, 14, 0]]) {             // zwei Schweife
+      const e = S.chain(st, flowAngle(o, f, 55, 10) - 10 + da, len, 4, 3, dk(mixHex(L.hair, sh)), Math.sin(T * 0.15 + da) * 16);
+      S.rect(e[0] - 1, e[1] - 1, 3, 3, tint || '#f3ede0');
+    }
   } else if (race.feat === 'monkey') {
     const b = add(K.hip, K.td, 1);
-    S.chain([b[0] + back[0] * 2, b[1]], -(100 + Math.sin(T * 0.1) * 12), 16, 2, 1, dk(L.hair), 60);
+    const e = S.chain([b[0] + back[0] * 2, b[1]], -(95 + Math.sin(T * 0.1) * 12), 20, 2, 1, dk(sk), 85);
+    S.rect(e[0] - 1, e[1] - 1, 3, 3, dk(mixHex(sk, -0.25)));
+  } else if (race.feat === 'tusks') {
+    const b = add(K.hip, K.td, 1);
+    const e = S.chain([b[0] + back[0] * 2, b[1]], flowAngle(o, f, 30, 10) + 20, 17, 3, 2, dk(sk), 30 + Math.sin(T * 0.12) * 14);
+    S.rect(e[0] - 1, e[1] - 1, 3, 3, tint || '#1a1420');
   }
   S.draw(ctx, x, y, f, tint);
 
   // 2) hinterer Arm
-  S.seg(K.sh, K.eB, B.arm, B.arm, dk(L.skin)); S.seg(K.eB, K.hB, B.arm, B.arm, dk(wrap));
-  S.rect(K.hB[0] - 1, K.hB[1] - 1, B.arm, B.arm, dk(L.skin));
+  S.seg(K.sh, K.eB, B.arm, B.arm, dk(sk)); S.seg(K.eB, K.hB, B.arm, B.arm, dk(STY.fore));
+  S.rect(K.hB[0] - 1, K.hB[1] - 1, B.arm, B.arm, dk(sk));
   S.draw(ctx, x, y, f, tint);
   // 3) hinteres Bein
-  S.seg(K.hip, K.kB, B.thighW, B.thighW, dk(pants)); S.seg(K.kB, K.fB, B.thighW, B.shinW, dk(pants));
-  S.rect(K.fB[0] - 1, K.fB[1] - 1, B.shinW + 2, 2, dk(boot));
+  S.seg(K.hip, K.kB, B.thighW, B.thighW, dk(pants)); S.seg(K.kB, K.fB, B.thighW, B.shinW, dk(STY.shin === wrap ? pants : STY.shin));
+  S.rect(K.fB[0] - 1, K.fB[1] - 1, B.shinW + 2, 2, dk(STY.foot));
   S.draw(ctx, x, y, f, tint);
   // 4) wehender Stoff: Zopf, Stirnband-Enden, Gürtelbänder
   S.chain([hx - 2, hy - 3], flowAngle(o, f, 20, 14), 9, 2, 1, L.hair, Math.sin(T * 0.25) * 10);
@@ -245,10 +270,31 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   S.draw(ctx, x, y, f, tint);
 
   // 5) vorderes Bein, Torso, Rüstung, Kopf
-  S.seg(K.hip, K.kF, B.thighW, B.thighW, pants); S.seg(K.kF, K.fF, B.thighW, B.shinW, pants);
-  S.seg([K.kF[0] + (K.fF[0] - K.kF[0]) * 0.55, K.kF[1] + (K.fF[1] - K.kF[1]) * 0.55], K.fF, B.shinW, B.shinW, wrap);
-  S.rect(K.fF[0] - 1, K.fF[1] - 1, B.shinW + 2, 2, boot);
+  S.seg(K.hip, K.kF, B.thighW, B.thighW, pants);
+  if (STY.shin === wrap) {
+    S.seg(K.kF, K.fF, B.thighW, B.shinW, pants);
+    S.seg(lp(K.kF, K.fF, 0.55), K.fF, B.shinW, B.shinW, wrap);
+  } else {
+    S.seg(lp(K.kF, K.fF, 0.15), K.fF, B.shinW + 1, B.shinW, STY.shin);    // nackte Beine / Vogelbeine
+    if (STY.band) S.rect(K.fF[0] - 2, K.fF[1] - 3, B.shinW + 2, 1, STY.band);
+    stripes(K.kF, K.fF, 2, B.shinW + 1);
+  }
+  S.rect(K.fF[0] - 1, K.fF[1] - 1, B.shinW + 2, 2, STY.foot);
+  if (STY.claw) S.rect(K.fF[0] + B.shinW, K.fF[1], 1, 1, STY.claw);
+  // Oberkörper: Gewand, bei Fell-/Tiervölkern mit offener Brust
   S.seg(K.hip, K.neck, B.waist, B.chest, L.outfit);
+  if (armor === 'gewand' && (rid === 'vanara' || rid === 'oniblut' || rid === 'rakshasa')) {
+    S.seg(add(K.hip, K.td, 5), K.neck, 2, B.chest - 2, sk);                // offene Weste, Brust sichtbar
+    if (rid === 'rakshasa') for (const d of [7, 10, 13]) { const p = add(K.hip, K.td, d); S.rect(p[0] - 1, p[1], 3, 1, STY.stripe); }
+  }
+  if (rid === 'oniblut' && armor !== 'panzer') {                          // Tigerfell-Lendenschurz der Oni
+    S.rect(K.hip[0] - B.waist / 2 - 1, K.hip[1] - 1, B.waist + 2, 5, '#e0a832');
+    for (const d of [0, 2]) S.rect(K.hip[0] - B.waist / 2 + d * 2, K.hip[1], 1, 4, '#1a1420');
+  }
+  if (rid === 'tengu') {                                                  // Federkragen + Bommel (Yamabushi)
+    S.rect(K.neck[0] - B.chest / 2, K.neck[1] - 1, B.chest, 2, mixHex(sk, 0.18));
+    for (const d of [4, 7]) { const p = add(K.hip, K.td, d); S.rect(p[0] - 1, p[1], 2, 2, L.accent); }
+  }
   for (const d of [1, 2]) { const p = add(K.hip, K.td, d); S.rect(p[0] - (B.waist + 1) / 2, p[1] - 0.5, B.waist + 1, 1, L.accent); }
   if (armor === 'lamellen') {
     for (let d = 4; d < B.torso - 1; d += 2) { const p = add(K.hip, K.td, d); S.rect(p[0] - B.chest / 2, p[1], B.chest, 1, d % 4 ? leather : leather2); }
@@ -259,35 +305,81 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     S.rect(K.hip[0] - B.waist / 2 - 2, K.hip[1] - 1, B.waist + 4, 6, iron);
     S.rect(K.hip[0] - B.waist / 2 - 2, K.hip[1] + 4, B.waist + 4, 1, gold);
   }
-  S.seg(K.neck, add(K.neck, K.hd, 1.5), B.arm, B.arm, L.skin);
-  S.rect(hx - 2, hy - 3, hw, B.headH, L.skin);
+  S.seg(K.neck, add(K.neck, K.hd, 1.5), B.arm, B.arm, sk);
+  S.rect(hx - 2, hy - 3, hw, B.headH, sk);
+  // Kopf je Volk (vor dem Haar, damit Ohren/Hörner/Kamm darüber liegen)
+  const face = hx + hw - 2;                                // vordere Gesichtskante
+  if (rid === 'tengu') {
+    S.rect(face, hy - 1, 3, 2, '#e8b43a'); S.rect(face + 2, hy, 2, 1, '#b07a20');         // Krähenschnabel
+    S.rect(face, hy + 1, 2, 1, '#b07a20');
+  } else if (rid === 'kitsune') {
+    S.rect(face, hy, 2, 2, mixHex(sk, 0.35));                                               // schmale Schnauze
+  } else if (rid === 'vanara') {
+    S.rect(hx, hy - 1, hw - 1, B.headH - 1, mixHex(sk, 0.45));                             // helles Affengesicht
+    S.rect(face, hy + 1, 2, 2, mixHex(sk, 0.35));                                           // Schnauze
+    S.rect(hx - 3, hy - 1, 2, 3, mixHex(sk, -0.15));                                        // runde Seitenohren
+  } else if (rid === 'oniblut') {
+    S.rect(hx - 2, hy - 3, hw, 2, mixHex(sk, -0.18));                                       // schwere Stirn
+  } else if (rid === 'rakshasa') {
+    S.rect(face, hy + 1, 2, 2, mixHex(sk, 0.4));                                            // Tigerschnauze, hell
+    S.rect(hx - 3, hy - 2, 2, 4, mixHex(sk, 0.25));                                         // Backenbart
+  }
   if (helmet) {
     S.rect(hx - 3, hy - 5, hw + 2, 3, iron); S.rect(hx - 4, hy - 3, 2, 4, iron);
     S.rect(hx, hy - 8, 1, 3, gold); S.rect(hx + 2, hy - 7, 1, 2, gold);
+  } else if (rid === 'tengu') {
+    S.rect(hx - 3, hy - 4, hw, 2, L.hair); S.rect(hx - 5, hy - 6, 4, 2, L.hair);              // Federkamm nach hinten
+    S.rect(hx - 6, hy - 8, 3, 2, mixHex(L.hair, 0.2));
+    S.rect(hx, hy - 6, 3, 2, '#1a1420'); S.rect(hx + 1, hy - 7, 1, 1, '#1a1420');            // Tokin-Kappe
+  } else if (rid === 'oniblut' || rid === 'rakshasa') {
+    S.rect(hx - 4, hy - 5, hw + 2, 3, L.hair); S.rect(hx - 5, hy - 3, 3, 8, L.hair);          // wilde Mähne
+    S.rect(hx - 6, hy, 2, 5, mixHex(L.hair, -0.15));
+  } else if (rid === 'vanara') {
+    S.rect(hx - 2, hy - 5, hw, 2, L.hair); S.rect(hx - 2, hy - 4, hw, 1, gold);               // Fellschopf + goldener Stirnreif
+    S.rect(hx, hy - 7, 2, 2, gold);
   } else {
     S.rect(hx - 3, hy - 4, hw + 1, 2, L.hair); S.rect(hx - 3, hy - 3, 2, 4, L.hair);
     S.rect(hx - 2, hy - 6, 3, 2, L.hair);
+    if (rid === 'mensch') { S.rect(hx - 4, hy - 7, 3, 2, L.hair); S.rect(hx - 4, hy - 8, 2, 1, L.accent); }   // Haarknoten
     S.rect(hx - 2, hy - 2, hw, 1, L.accent);
   }
-  if (race.feat === 'fox') { S.rect(hx - 2, hy - 8, 2, 3, L.hair); S.rect(hx + 1, hy - 7, 2, 2, mixHex(L.hair, 0.15)); }
-  if (race.feat === 'horns') { S.rect(hx + 1, hy - 8, 2, 3, ivory); S.rect(hx - 2, hy - 7, 1, 2, mixHex(ivory, -0.2)); }
-  if (race.feat === 'wings' && !helmet) S.rect(hx - 4, hy - 6, 2, 3, '#2b2238');
+  if (rid === 'kitsune') {                                                                  // große Fuchsohren
+    S.rect(hx - 2, hy - 8, 3, 4, L.hair); S.rect(hx - 1, hy - 10, 1, 2, L.hair); S.rect(hx - 1, hy - 7, 1, 2, '#f3ede0');
+    S.rect(hx + 2, hy - 7, 3, 3, mixHex(L.hair, 0.12)); S.rect(hx + 3, hy - 9, 1, 2, mixHex(L.hair, 0.12));
+  }
+  if (rid === 'oniblut') {                                                                  // zwei gebogene Hörner
+    S.rect(hx + 1, hy - 8, 2, 3, ivory); S.rect(hx + 2, hy - 10, 2, 2, ivory); S.rect(hx + 3, hy - 11, 1, 1, ivory);
+    S.rect(hx - 3, hy - 7, 2, 2, mixHex(ivory, -0.2)); S.rect(hx - 4, hy - 9, 1, 2, mixHex(ivory, -0.2));
+  }
+  if (rid === 'rakshasa') {                                                                 // runde Tigerohren
+    S.rect(hx - 1, hy - 6, 2, 2, sk); S.rect(hx + 2, hy - 6, 2, 2, sk);
+    S.rect(hx - 1, hy - 5, 1, 1, '#1a1420'); S.rect(hx + 3, hy - 5, 1, 1, '#1a1420');
+  }
   S.draw(ctx, x, y, f, tint);
   if (!tint) {
-    px(ctx, x, y, f, hx + hw - 4, hy - 1, 1, 1, '#140c18');
-    if (!armor || armor === 'gewand') px(ctx, x, y, f, K.neck[0] - 1, K.neck[1] + 1, 2, 2, L.skin);
-    if (race.feat === 'tusks') px(ctx, x, y, f, hx + hw - 3, hy + 2, 1, 2, ivory);
-    if (race.feat === 'monkey') px(ctx, x, y, f, hx + 1, hy + 1, hw - 2, 2, mixHex(L.skin, 0.25));
-    if (race.feat === 'tusks' && armor !== 'panzer') {
-      for (const d of [5, 8, 11]) { const p = add(K.hip, K.td, d); px(ctx, x, y, f, p[0] - 1, p[1], 3, 1, '#2a1a1a'); }
+    // Augen: Tiervölker mit leuchtenden Augen
+    const eye = { tengu: '#ffd23a', kitsune: '#ffb030', rakshasa: '#ffe066', oniblut: '#fff2a0' }[rid] || '#140c18';
+    px(ctx, x, y, f, hx + hw - 4, hy - 1, 1, 1, eye);
+    if (!armor || armor === 'gewand') px(ctx, x, y, f, K.neck[0] - 1, K.neck[1] + 1, 2, 2, sk);
+    if (rid === 'kitsune') { px(ctx, x, y, f, hx + hw - 5, hy + 1, 2, 1, '#d9473b'); px(ctx, x, y, f, hx + hw - 4, hy - 3, 1, 1, '#d9473b'); }   // rote Fuchsmale
+    if (rid === 'oniblut') { px(ctx, x, y, f, face, hy + 2, 1, 1, ivory); px(ctx, x, y, f, face - 2, hy + 2, 1, 1, ivory); }               // Hauer unten
+    if (rid === 'rakshasa') {
+      px(ctx, x, y, f, face - 1, hy + 2, 1, 2, ivory); px(ctx, x, y, f, face + 1, hy + 2, 1, 2, ivory);                                // Reißzähne
+      for (const [dx, dy] of [[0, -3], [-2, -2], [1, 1]]) px(ctx, x, y, f, hx + dx, hy + dy, 2, 1, '#1a1420');                           // Gesichtsstreifen
+      px(ctx, x, y, f, hx - 1, hy + 2, 1, 1, gold);                                                                                    // Ohrring
     }
+    if (rid === 'vanara') px(ctx, x, y, f, face - 1, hy + 2, 2, 1, mixHex(sk, -0.3));       // Mund
   }
 
   // 6) vorderer Arm mit Waffe und Schulterstück
-  S.seg(K.sh, K.eF, B.arm, B.arm, L.skin); S.seg(K.eF, K.hF, B.arm, B.arm, wrap);
+  S.seg(K.sh, K.eF, B.arm, B.arm, sk); S.seg(K.eF, K.hF, B.arm, B.arm, STY.fore);
+  stripes(K.sh, K.eF, 1, B.arm + 1); stripes(K.eF, K.hF, 1, B.arm + 1);
+  if (STY.band) S.rect(K.hF[0] - 2, K.hF[1] - 3, B.arm + 2, 2, STY.band);                  // Eisenreif am Handgelenk
+  if (rid === 'vanara' || rid === 'rakshasa') S.rect(K.eF[0] - 1, K.eF[1] - 3, B.arm + 1, 1, gold);   // goldener Armreif
   const tip = weaponStamps(S, K.eF, K.hF, weapon, tint);
   o.tip = [f > 0 ? x + tip[0] : x - tip[0], y + tip[1]];
-  S.rect(K.hF[0] - 1, K.hF[1] - 1, B.arm + 1, B.arm + 1, L.skin);
+  S.rect(K.hF[0] - 1, K.hF[1] - 1, B.arm + 1, B.arm + 1, sk);
+  if (STY.claw) S.rect(K.hF[0] + B.arm, K.hF[1], 1, 1, STY.claw);
   if (armor === 'lamellen') S.rect(K.sh[0] - 2, K.sh[1] - 1, 4, 3, leather);
   else if (armor === 'panzer') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 5, iron); S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 1, gold); }
   S.draw(ctx, x, y, f, tint);

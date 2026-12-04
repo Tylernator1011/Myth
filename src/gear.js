@@ -34,6 +34,16 @@ const RACES = [
     hp: 120, run: 1.9, jump: -5.5, dash: 4.9, kb: 0.7, dmg: 1.15 },
 ];
 
+// Haut- bzw. Fell-/Gefiederfarben je Volk (Charakter-Erstellung zeigt nur die passenden)
+const RACE_SKINS = {
+  tengu:    ['#2b2b3a', '#3d3550', '#4a3a2a', '#b8352a'],   // Krähengefieder schwarz, indigo, braun · roter Berg-Tengu
+  kitsune:  ['#f2d6b0', '#e8c49a', '#f3e9dc', '#d9a477'],
+  mensch:   ['#f2c9a0', '#d9a477', '#a86f48', '#6e4630'],
+  vanara:   ['#8a5a34', '#b07a44', '#c9a060', '#5a4a44'],   // Fell
+  oniblut:  ['#b8352a', '#3d6fb5', '#4a8a4a', '#7a4a9a'],   // rote, blaue, grüne, violette Oni
+  rakshasa: ['#d9822b', '#c9a24a', '#3a3f6e', '#e8e0d0'],   // Tiger orange, gold, nachtblau, weiß
+};
+
 // Jede Waffe hat ihr eigenes Moveset (moves.js). Tempo und Reichweite stecken dort in den Angriffen;
 // dmg ist ein zusätzlicher Schadensfaktor, reach/tempo dienen nur der Anzeige.
 const WEAPONS = [
@@ -60,7 +70,7 @@ const ARMORS = [
 const byId = (list, id) => list.find(x => x.id === id) || list[0];
 
 // Grundtempo des Spiels: höher = schneller (Laufen, Dash, Sprungkraft), atk < 1 = kürzere Angriffe
-const TEMPO = { run: 1.22, dash: 1.15, jump: 1.1, atk: 0.8 };
+const TEMPO = { run: 1.22, dash: 1.15, jump: 1.1, atk: 0.85 };
 
 function computeStats(L) {
   const R = byId(RACES, L.race), W = byId(WEAPONS, L.weapon), A = byId(ARMORS, L.armor);

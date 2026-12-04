@@ -4,6 +4,10 @@
 // ============================================================
 
 const PHYS = { grav: 0.3, maxFall: 6.5, run: 2.1, jump: -5.8, airJump: -5.2 };
+// Parieren: Fenster (Frames ab Tastendruck), Dauer bei Fehlversuch, Abklingzeit, Haltungsschaden am Boss
+const PARRY = { win: 10, whiffT: 22, whiffCd: 50, bossPoise: 22 };
+// Abklingzeiten gegen Dauer-Spammen (Frames, 60 = 1 Sekunde)
+const COOLDOWN = { dash: 40, chainEnd: 16, heavy: 22, upper: 12 };
 
 // Angriffe stehen in moves.js (ein Moveset pro Waffe)
 
@@ -27,7 +31,8 @@ class Player {
   mv(id) { return this.moves[id] || SHARED_MOVES[id] || MOVESETS.faust[id]; }
   dmg(v) {
     const rage = Skills.has('asura', 2) && Combo.count >= 10 ? 1.15 : 1;   // Passiv Kampfrausch
-    return Math.max(1, Math.round(v * this.stats.dmg * rage));
+    const counter = this.counterT > 0 ? 1.5 : 1;                           // Konter nach einer Parade
+    return Math.max(1, Math.round(v * this.stats.dmg * rage * counter));
   }
   gainKi(n) { this.ki = Math.min(KI_MAX, this.ki + n * (Skills.has('sonne', 2) ? 1.4 : 1)); }
   reset() {
@@ -38,6 +43,7 @@ class Player {
       hp: 100, maxHp: 100, state: 'move', st: 0, t: 0,
       atk: null, hitSet: new Set(), hitLanded: false,
       inv: 60, airJumps: 1, airDash: 1, airUpper: true, dashCd: 0,
+      atkCd: 0, parryCd: 0, parried: false, counterT: 0, airChains: 0,
       trail: [], held: null, landT: 0, landCancel: false,
       ki: 50, tech: null, techLabel: 0,
     });
@@ -51,9 +57,13 @@ class Player {
     this.t++; this.st++;
     if (this.inv > 0) this.inv--;
     if (this.dashCd > 0) this.dashCd--;
+    if (this.atkCd > 0) this.atkCd--;
+    if (this.parryCd > 0) this.parryCd--;
+    if (this.counterT > 0) this.counterT--;
     const dir = this.dirX();
     switch (this.state) {
       case 'move': this.updMove(dir); break;
+      case 'parry': this.updParry(); break;
       case 'attack': this.updAttack(); break;
       case 'dash': this.updDash(); break;
       case 'slam': this.updSlam(); break;
@@ -76,7 +86,7 @@ class Player {
     const wasAir = !this.onGround;
     moveBody(this);
     if (this.onGround) {
-      this.airJumps = this.stats.airJumps + (Skills.has('wolke', 2) ? 1 : 0); this.airDash = 1; this.airUpper = true;
+      this.airJumps = this.stats.airJumps + (Skills.has('wolke', 2) ? 1 : 0); this.airDash = 1; this.airUpper = true; this.airChains = 0;
       if (wasAir) {
         if (this.state === 'slam' && this.st >= 8) this.slamImpact();
         else if (this.state === 'attack' && this.mv(this.atk).air) { this.setState('land'); this.landT = 3; this.landCancel = false; }
@@ -84,7 +94,7 @@ class Player {
       }
     }
     // Pose weich anpassen; Angriffe schnappen schneller in Position
-    const snappy = this.state === 'attack' || this.state === 'dash' || this.state === 'slam' || this.state === 'hurt' || this.state === 'tech';
+    const snappy = this.state === 'attack' || this.state === 'dash' || this.state === 'slam' || this.state === 'hurt' || this.state === 'tech' || this.state === 'parry';
     if (this.techLabel > 0) this.techLabel--;
     lerpPose(this.rig, heroPose(this.pose(), this.t), snappy ? 0.55 : 0.3);
     if (this.state === 'dash' && this.st % 2 === 0) this.trail.push({ x: this.x, y: this.y, f: this.facing, rig: clonePose(this.rig), g: this.onGround, life: 12 });
@@ -107,7 +117,7 @@ class Player {
       return true;
     }
     if (this.airJumps > 0) {
-      this.airJumps--; this.vy = this.stats.airJump;
+      this.airJumps--; this.vy = this.stats.airJump; this.airChains = 0;   // Doppelsprung erlaubt eine weitere Luftkette
       FX.burst(this.x, this.y, ['#ffffff', this.look.accent], 8, 1.4, 1, 14, 0);
       return true;
     }
@@ -116,11 +126,55 @@ class Player {
   canDash() { return this.dashCd <= 0 && (this.onGround || this.airDash > 0); }
   tryActions() {
     if (Input.peek('dash') && this.canDash()) { Input.take('dash'); this.startDash(); return true; }
+    if (Input.peek('parry') && this.parryCd <= 0) { Input.take('parry'); this.startParry(); return true; }
     if (this.trySkill()) return true;
-    if (Input.take('light')) { this.startAttack(this.onGround ? 'l1' : 'a1'); return true; }
+    // Abklingzeit nach einem Ketten-Ende / schweren Schlag: Gedrückte Tasten verfallen (kein Dauer-Spammen)
+    if (this.atkCd > 0) { Input.take('light'); Input.take('heavy'); Input.take('grab'); return false; }
+    if (Input.take('light')) {
+      if (this.onGround) { this.startAttack('l1'); return true; }
+      if (this.airChains < 1) { this.airChains++; this.startAttack('a1'); return true; }   // eine Luftkette pro Sprung
+      return false;
+    }
     if (Input.take('heavy')) { this.startHeavy(); return true; }
     if (Input.take('grab')) { this.startAttack('grab'); return true; }
     return false;
+  }
+
+  // ---------- Parieren ----------
+  //  Kurz vor einem gegnerischen Treffer drücken (Blick zum Gegner): kein Schaden, Gegner taumelt,
+  //  Ki und ein Konter-Fenster (50 % mehr Schaden). Daneben gedrückt: kurze Starre + Abklingzeit.
+  startParry() {
+    this.setState('parry'); this.parried = false;
+    this.parryCd = PARRY.whiffCd; this.vx *= 0.3;
+    if (!this.onGround) this.vy = Math.min(this.vy, 0.5);
+    gameEvent('parryTry');
+  }
+  updParry() {
+    this.vx *= 0.75; this.gravity(this.onGround ? 1 : 0.5);
+    if (this.parried) {                            // gelungen: sofort zurückschlagen erlaubt
+      if (this.st >= 4 && this.tryActions()) return;
+      if (this.st >= 12) this.setState('move');
+    } else if (this.st >= PARRY.whiffT) this.setState('move');
+  }
+  parrySuccess(src) {
+    this.parried = true; this.st = 0; this.parryCd = 0; this.inv = 20; this.counterT = 50;
+    G.hitstop = Math.max(G.hitstop, 9); G.shake = Math.max(G.shake, 5);
+    const fx = this.x + this.facing * 10;
+    FX.burst(fx, this.y - 26, ['#ffffff', '#ffd36b', '#fff6c0'], 18, 2.8, 1, 16, 0);
+    FX.num(this.x, this.y - 56, 'PARIERT', '#ffd36b');
+    this.gainKi(20); Skills.track('parries'); gameEvent('parry');
+    if (src instanceof BossWave) { src.done = true; return; }
+    src.hitDone = true;
+    if (src.boss) {                                // Boss: kein Taumeln, aber viel Haltungsschaden und Angriff abgebrochen
+      if (!(src.stagger > 0)) {
+        src.poise += PARRY.bossPoise;
+        if (src.poise >= src.poiseMax) src.breakPoise(100);
+        else { src.mode = 'rec'; src.mt = 40; src.vx = -src.facing * 1.5; }
+      }
+      return;
+    }
+    src.hitstun = 55; src.flash = 6; src.vx = -src.facing * 2.2; src.vy = -1.2; src.onGround = false;
+    src.mode = 'walk'; src.cd = 70; src.thrown = 0;
   }
   // Cancel nach einem Treffer: Sprung, Dash, Technik oder Relaunch-Uppercut
   tryCancel(allowUpper) {
@@ -176,7 +230,11 @@ class Player {
     // Bildfolge: Waffe (und zu schwere Waffe) macht Angriffe langsamer
     const sp = this.stats.atkSpeed;
     // Erholung zählt weniger als Ausholen: Angriffe gehen schnell raus und man ist sofort wieder frei
-    this.fd = { s: Math.max(1, Math.round(a.s * sp)), a: Math.max(1, Math.round(a.a * sp)), r: Math.round(a.r * sp * 0.75) };
+    this.fd = { s: Math.max(1, Math.round(a.s * sp)), a: Math.max(1, Math.round(a.a * sp)), r: Math.round(a.r * sp * 0.9) };
+    // Ketten-Enden und schwere Schläge haben danach eine kurze Abklingzeit
+    const total = this.fd.s + this.fd.a + this.fd.r;
+    const extra = id === 'upper' ? COOLDOWN.upper : a.kind === 'heavy' ? COOLDOWN.heavy : a.kind === 'light' && !a.next ? COOLDOWN.chainEnd : 0;
+    if (extra) this.atkCd = total + extra;
   }
   updAttack() {
     const a = this.mv(this.atk), fd = this.fd, t = this.st, total = fd.s + fd.a + fd.r, endA = fd.s + fd.a;
@@ -191,13 +249,13 @@ class Player {
     // Nach einem Treffer: Sprung/Dash/Technik und Relaunch-Uppercut sofort möglich
     if (this.hitLanded && t >= fd.s && this.tryCancel(this.atk !== 'upper' && a.kind !== 'grab')) return;
     // Kette: bei Treffer schon ab dem ersten aktiven Frame, sonst kurz vor Ende der aktiven Frames
+    // Zu früh gedrückt (noch beim Ausholen) zählt nicht: Timing statt Hämmern
+    if (t < fd.s && Input.buf.light === BUFFER) Input.buf.light = 0;
     const open = this.hitLanded ? t > fd.s : t >= endA - 1;
     if (open && a.kind !== 'grab') {
       if (a.next && Input.take('light')) { this.startAttack(a.next); return; }
       if (a.kind === 'light' && Input.take('heavy')) { this.startHeavy(); return; }
       if (a.kind === 'light' && Input.take('grab')) { this.startAttack('grab'); return; }
-      // Ketten-Ende getroffen: Schlag-Taste beginnt am Boden direkt eine neue Kette
-      if (!a.next && !a.air && this.hitLanded && t >= endA + 2 && Input.take('light')) { this.startAttack('l1'); return; }
     }
     // Ohne Treffer: Erholung kann mit Dash oder Sprung abgebrochen werden
     if (t >= endA + 3 && a.kind !== 'grab') {
@@ -227,7 +285,7 @@ class Player {
     const d = this.dirX(); if (d) this.facing = d;
     if (!this.onGround) this.airDash--;
     this.setState('dash'); gameEvent('dash');
-    this.dashCd = 12; this.vy = 0; this.dashHit = new Set();
+    this.dashCd = COOLDOWN.dash; this.vy = 0; this.dashHit = new Set();
     if (this.stats.dashIF > 8) this.inv = Math.max(this.inv, this.stats.dashIF);
     FX.dust(this.x, this.y, 3);
   }
@@ -314,8 +372,14 @@ class Player {
   }
 
   // ---------- Schaden nehmen ----------
-  hurt(dmg, kx, ky) {
-    if (G.cutscene || this.inv > 0 || this.state === 'dead' || (this.state === 'dash' && this.st < 8)) return false;
+  hurt(dmg, kx, ky, src = null) {
+    if (G.cutscene) return false;
+    // Parade: Angriff kommt von vorn, innerhalb des Fensters
+    if (src && this.state === 'parry' && this.st <= PARRY.win && !this.parried && Math.sign(src.x - this.x || this.facing) === this.facing) {
+      this.parrySuccess(src); return true;
+    }
+    if (this.state === 'parry' && this.parried) return true;          // nach gelungener Parade kurz unantastbar
+    if (this.inv > 0 || this.state === 'dead' || (this.state === 'dash' && this.st < 8)) return false;
     dmg = Math.max(1, Math.round(dmg * (1 - this.stats.def)));
     // Rüstungsbrecher-Angriffe (armor): Schaden ja, aber kein Unterbrechen
     if (this.state === 'attack' && this.mv(this.atk).armor && this.st < this.fd.s + this.fd.a) {
@@ -346,6 +410,7 @@ class Player {
       }
       case 'tech': return this.tech.T.pose(this.st, this.tech.lv, this.tech.m);
       case 'dash': return 'dash';
+      case 'parry': return this.parried ? 'deflect' : 'guard';
       case 'slam': return this.st < 8 ? 'slamUp' : 'slam';
       case 'hold': return 'hold';
       case 'land': return 'land';
@@ -379,6 +444,18 @@ class Player {
       if (this.tips.length > 7) this.tips.shift();
     } else if (this.tips && this.tips.length) this.tips.shift();
     if (this.tips && this.tips.length > 1) drawSlash(ctx, this.tips, this.look.accent);
+    // Parier-Fenster: goldener Schimmer vor dem Körper
+    if (this.state === 'parry' && !this.parried && this.st <= PARRY.win) {
+      ctx.fillStyle = `rgba(255,220,120,${0.9 - this.st / PARRY.win * 0.6})`;
+      ctx.fillRect(Math.round(this.x + this.facing * 9) - 1, Math.round(this.y - 38), 2, 30);
+    }
+    // Abklingzeiten über dem Kopf: Ausweichen (weiß), Parieren (gold)
+    const bars = [[this.dashCd, COOLDOWN.dash, '#e8f4ff'], [this.parryCd, PARRY.whiffCd, '#ffd36b']].filter(b => b[0] > 0);
+    bars.forEach(([v, max, col], i) => {
+      const w = 14, bx = Math.round(this.x - w / 2), by = Math.round(this.y - this.h - 8 - i * 3);
+      ctx.fillStyle = 'rgba(20,10,32,0.7)'; ctx.fillRect(bx - 1, by - 1, w + 2, 3);
+      ctx.fillStyle = col; ctx.fillRect(bx, by, Math.round(w * (1 - v / max)), 1);
+    });
     // Technik: eigene Zeichnung (Peitsche, Geisterfäuste) und Name über dem Kopf
     if (this.state === 'tech' && this.tech.T.draw) this.tech.T.draw(ctx, this, this.tech.lv, this.tech.m, this.st);
     if (this.techLabel > 0 && this.tech) {

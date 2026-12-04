@@ -25,12 +25,12 @@ const DEFAULT_KEYS = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
   jump: ['Space'], light: ['KeyJ', 'Mouse0'], heavy: ['KeyK', 'Mouse2'], grab: ['KeyL'],
-  dash: ['ShiftLeft', 'ShiftRight'], interact: ['KeyE'],
+  dash: ['ShiftLeft', 'ShiftRight'], parry: ['KeyQ', 'Mouse3'], interact: ['KeyE'],
   skill1: ['KeyU'], skill2: ['KeyI'], skill3: ['KeyO'],
 };
 const ACTION_NAMES = {
   left: 'Links', right: 'Rechts', up: 'Hoch / Zielen', down: 'Runter', jump: 'Springen',
-  light: 'Schlag', heavy: 'Schwerer Schlag', grab: 'Packen / Werfen', dash: 'Dash',
+  light: 'Schlag', heavy: 'Schwerer Schlag', grab: 'Packen / Werfen', dash: 'Dash', parry: 'Parieren',
   interact: 'Benutzen', skill1: 'Technik 1', skill2: 'Technik 2', skill3: 'Technik 3',
 };
 const KEYMAP = { pause: ['Escape'] };
@@ -108,7 +108,8 @@ const Input = {
       p.up = ay < -0.5 || b(12); p.down = ay > 0.5 || b(13);
       p.jump = b(0); p.grab = b(1); p.light = b(2); p.heavy = b(3);
       p.dash = b(7);                                   // RT
-      p.skill1 = b(4); p.skill2 = b(5); p.skill3 = b(6); // LB, RB, LT
+      p.parry = b(6);                                   // LT
+      p.skill1 = b(4); p.skill2 = b(5); p.skill3 = b(10); // LB, RB, linker Stick drücken
       p.pause = b(9);                                   // Start
       p.interact = b(12);                               // Steuerkreuz hoch
     }

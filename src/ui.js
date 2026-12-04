@@ -129,17 +129,24 @@ const UI = {
       const nl = this.el('label', 'namel'); nl.append(this.el('span', null, 'Name'), name);
       left.append(nl);
       const colors = this.el('div', 'colors');
-      const labels = { skin: 'Haut', hair: 'Haare', outfit: 'Gewand', accent: 'Akzent' };
-      for (const key of Object.keys(LOOK_OPTIONS)) {
-        const row = this.el('div', 'lrow'); row.append(this.el('span', null, labels[key]));
-        const sw = this.el('div', 'swatches');
-        for (const col of LOOK_OPTIONS[key]) {
-          const s = this.btn('', () => { look[key] = col; for (const o of sw.children) o.setAttribute('aria-pressed', o === s); }, 'sw');
-          s.style.background = col; s.setAttribute('aria-label', labels[key] + ' ' + col); s.setAttribute('aria-pressed', look[key] === col);
-          sw.append(s);
+      const drawColors = () => {
+        colors.innerHTML = '';
+        const skinName = { tengu: 'Gefieder', vanara: 'Fell', rakshasa: 'Fell' }[look.race] || 'Haut';
+        const labels = { skin: skinName, hair: look.race === 'tengu' ? 'Kamm' : 'Haare', outfit: 'Gewand', accent: 'Akzent' };
+        for (const key of Object.keys(LOOK_OPTIONS)) {
+          const row = this.el('div', 'lrow'); row.append(this.el('span', null, labels[key]));
+          const sw = this.el('div', 'swatches');
+          const opts = key === 'skin' ? (RACE_SKINS[look.race] || LOOK_OPTIONS.skin) : LOOK_OPTIONS[key];
+          for (const col of opts) {
+            const s = this.btn('', () => { look[key] = col; for (const o of sw.children) o.setAttribute('aria-pressed', o === s); }, 'sw');
+            s.style.background = col; s.setAttribute('aria-label', labels[key] + ' ' + col); s.setAttribute('aria-pressed', look[key] === col);
+            sw.append(s);
+          }
+          row.append(sw); colors.append(row);
         }
-        row.append(sw); colors.append(row);
-      }
+      };
+      const fitSkin = () => { const p = RACE_SKINS[look.race]; if (p && !p.includes(look.skin)) look.skin = p[0]; };
+      fitSkin(); drawColors();
       left.append(colors);
       const right = this.el('div', 'cright');
       right.append(this.el('h3', null, 'Volk'));
@@ -147,7 +154,7 @@ const UI = {
       const drawRaces = () => {
         races.innerHTML = '';
         for (const r of RACES) {
-          const c = this.btn('', () => { look.race = r.id; drawRaces(); }, 'card');
+          const c = this.btn('', () => { look.race = r.id; fitSkin(); drawRaces(); drawColors(); }, 'card');
           c.setAttribute('aria-pressed', look.race === r.id);
           const bd = this.el('span', 'badge w' + r.w, WEIGHT[r.w]);
           c.append(this.el('span', 'cn', r.name), bd, this.el('span', 'cm', `${r.myth} · ${r.hp} Leben`), this.el('span', 'cd', r.desc));
@@ -297,7 +304,7 @@ const UI = {
     body.append(this.el('p', 'note', 'Auf einen Platz klicken, dann eine Taste, eine Maustaste (links, rechts, Mitte, Seitentasten) oder das Mausrad drücken. Entf leert den Platz, Esc bricht ab. Esc selbst bleibt die Pause-Taste.'));
     body.append(t);
     body.append(this.btn('Standard-Belegung', () => { Settings.resetKeys(); this.renderPause(); }, 'btn ghost'));
-    body.append(this.el('p', 'note', 'Controller: A springen, X schlagen, Y schwer, B packen, RT dashen, LB/RB/LT Techniken, Steuerkreuz hoch benutzen, Start Pause.'));
+    body.append(this.el('p', 'note', 'Controller: A springen, X schlagen, Y schwer, B packen, RT dashen, LT parieren, LB/RB/linker Stick Techniken, Steuerkreuz hoch benutzen, Start Pause.'));
     if (this.capture) setTimeout(() => { const f = body.querySelector('.keybtn:focus'); if (f) f.blur(); }, 0);
   },
   optsTab(body) {

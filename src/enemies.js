@@ -74,7 +74,7 @@ class Enemy {
     if (this.hitDone) return;
     const x = this.facing > 0 ? this.x + bx : this.x - bx - bw, P = this.player;
     if (overlap(x, this.y + by, bw, bh, P.x - P.w / 2, P.y - P.h, P.w, P.h)) {
-      if (P.hurt(dmg, kx * this.facing, ky)) this.hitDone = true;
+      if (P.hurt(dmg, kx * this.facing, ky, this)) this.hitDone = true;
     }
   }
   drawOpts(white) { return { tint: white, grounded: this.onGround, vx: this.vx, vy: this.vy, t: this.t }; }
@@ -316,7 +316,7 @@ class BossWave {
   update() {
     this.t++; this.x += this.dir * this.spd;
     const P = G.player;
-    if (!this.hit && Math.abs(P.x - this.x) < 9 && P.y > LEVEL.ground - 16) { if (P.hurt(10, this.dir * 2.5, -3.5)) this.hit = true; }
+    if (!this.hit && Math.abs(P.x - this.x) < 9 && P.y > LEVEL.ground - 16) { if (P.hurt(10, this.dir * 2.5, -3.5, this)) this.hit = true; }
     if (this.t > 120 || this.x < (LEVEL.lockL || 0) + 4 || this.x > (LEVEL.lockR || LEVEL.w) - 4) this.done = true;
   }
   draw(ctx) {

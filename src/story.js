@@ -258,6 +258,9 @@ const BEATS = [
         S.wave = 2; S.spawn('gaki', 1110); S.spawn('gaki', 770);
         S.setHint('Zwei auf einmal! {heavy}: Schwerer Schlag. Probier die Kette {light} {light} {heavy}.');
       } else if (S.wave === 2 && !S.alive()) {
+        S.wave = 3; S.spawn('gaki', 1100);
+        S.setHint('Zeigt ein Gegner ein rotes !, holt er aus. Drück kurz vor dem Treffer {parry}: Parieren! Danach machst du mehr Schaden.');
+      } else if (S.wave === 3 && !S.alive()) {
         S.unlock(); G.msg = { text: 'GUT GEMACHT', t: 90 };
         const v = S.flags.cower1; if (v) { v.mode = 'flee'; v.facing = -1; v.speed = 2; }
         S.talk(['Dorfbewohner', 'Danke! Sie haben Gōzan zum Dorfplatz gebracht, ganz im Osten!']);
@@ -265,6 +268,9 @@ const BEATS = [
         return true;
       }
       return false;
+    },
+    on(S, n) {
+      if (n === 'parry' && S.wave === 3 && !S.flags.parried) { S.flags.parried = true; S.setHint('Pariert! Jetzt zurückschlagen: Konter machen 50 % mehr Schaden.', 240); }
     } },
 
   // 5 ---------- Uppercut & Luftkombo ----------
@@ -339,7 +345,7 @@ const BEATS = [
         G.cutscene = false; Input.block = false; Input.clear();
         S.boss.active = true; S.boss.cd = 40;
         G.msg = { text: 'KOMMANDANT GŌZAN', sub: 'ANFÜHRER DER ONI-HORDE', t: 120 };
-        S.setHint('Er ist unaufhaltsam, bis seine Haltung bricht (goldene Linie). Spring über Bodenwellen, weich dem Sturmangriff mit {dash} aus!', 480);
+        S.setHint('Er ist unaufhaltsam, bis seine Haltung bricht (goldene Linie). Spring über Bodenwellen, weich dem Sturmangriff mit {dash} aus. Paraden mit {parry} brechen seine Haltung schnell!', 480);
       }
       return S.flags.bossDead && S.bt > 0;
     },
