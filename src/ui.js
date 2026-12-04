@@ -5,7 +5,7 @@
 // ============================================================
 
 const UI = {
-  box: null, previews: [], capture: null, tab: 'gear', onClose: null,
+  box: null, previews: [], capture: null, tab: 'char', sub: null, detail: null, onClose: null,
   // von main.js gesetzt:
   onNewGame: null, onContinue: null, onArena: null, onTitle: null, onCheckpoint: null,
 
@@ -21,7 +21,10 @@ const UI = {
         else this.finishCapture(e.code);
         return;
       }
-      if (e.code === 'Escape' && this.onClose) { e.preventDefault(); this.onClose(); }
+      if (e.code === 'Escape' && this.onClose) { e.preventDefault(); this.onClose(); return; }
+      if (this.box.classList.contains('pause') && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE') && !(e.target && e.target.tagName === 'INPUT' && e.target.type === 'text')) {
+        e.preventDefault(); this.switchTab(e.code === 'KeyQ' ? -1 : 1);
+      }
     }, true);
     // Maustasten und Mausrad lassen sich genauso belegen
     addEventListener('mousedown', e => {
@@ -75,11 +78,11 @@ const UI = {
   exitFull() { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); },
 
   // Kleine Live-Vorschau einer Figur
-  preview(look, poses, size = 64, scale = 3) {
+  preview(look, poses, size = 64, scale = 3, floor = '#2a1a3a') {
     const c = this.el('canvas', 'pv'); c.width = size; c.height = size;
     c.style.width = size * scale + 'px'; c.style.height = size * scale + 'px';
     const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false;
-    this.previews.push({ c, ctx, look, poses, rig: clonePose(HERO_POSES.idle), t: (Math.random() * 40) | 0, size });
+    this.previews.push({ c, ctx, look, poses, rig: clonePose(HERO_POSES.idle), t: (Math.random() * 40) | 0, size, floor });
     return c;
   },
   animatePreviews() {
@@ -88,7 +91,7 @@ const UI = {
       const name = p.poses[(p.t / 36 | 0) % p.poses.length];
       lerpPose(p.rig, heroPose(name, p.t), 0.3);
       p.ctx.clearRect(0, 0, p.size, p.size);
-      p.ctx.fillStyle = '#2a1a3a'; p.ctx.fillRect(0, p.size - 6, p.size, 6);
+      p.ctx.fillStyle = p.floor; p.ctx.fillRect(0, p.size - 6, p.size, 6);
       drawHero(p.ctx, p.size / 2 - 4, p.size - 6, 1, p.rig, p.look, { grounded: true, t: p.t, vx: name === 'run' ? 2 : 0 });
     }
   },
@@ -111,7 +114,7 @@ const UI = {
       col.append(this.btn('Einstellungen & Steuerung', () => this.openPause('keys', true)));
       if (window.desktop) col.append(this.btn('Beenden', () => window.desktop.quit(), 'btn ghost'));
       b.append(col);
-      b.append(this.el('p', 'foot', 'Esc im Spiel: Pause-Menü mit Ausrüstung, Steuerung und Einstellungen. ' + (window.desktop ? 'Der Spielstand wird auf diesem PC gespeichert und bleibt bei Updates erhalten. F11: Vollbild.' + (window.desktop.version ? ' Version ' + window.desktop.version + '.' : '') : 'Der Spielstand wird in diesem Browser gespeichert.')));
+      b.append(this.el('p', 'foot', 'Esc im Spiel: Menü mit Charakter, Quests, Skill-Baum und System. ' + (window.desktop ? 'Der Spielstand wird auf diesem PC gespeichert und bleibt bei Updates erhalten. F11: Vollbild.' + (window.desktop.version ? ' Version ' + window.desktop.version + '.' : '') : 'Der Spielstand wird in diesem Browser gespeichert.')));
     });
   },
 
@@ -197,92 +200,281 @@ const UI = {
     });
   },
 
-  // ---------- Pause-Menü ----------
-  openPause(tab = 'gear', fromTitle = false) {
-    this.tab = fromTitle && tab === 'gear' ? 'keys' : tab;
-    this.fromTitle = fromTitle;
+  // ---------- Pause-Menü (schwarz mit Gold) ----------
+  //  Tabs: Charakter · Quests · Skill-Baum · System. Q / E wechseln die Tabs.
+  PAUSE_TABS: [['char', 'Charakter'], ['quests', 'Quests'], ['skills', 'Skill-Baum'], ['system', 'System']],
+  openPause(tab = 'char', fromTitle = false) {
+    const old = { gear: 'char', keys: 'system', opts: 'system' };
+    if (old[tab] === 'system') this.sub = tab;
+    this.tab = fromTitle ? 'system' : old[tab] || tab;
+    if (fromTitle && !['keys', 'opts', 'help'].includes(this.sub)) this.sub = 'keys';
+    if (!this.sub) this.sub = 'opts';
+    this.fromTitle = fromTitle; this.detail = null;
     this.show('pause', () => this.renderPause(), () => fromTitle ? this.openTitle() : this.resume());
   },
   resume() { this.close(); G.mode = 'play'; Input.clear(); },
+  switchTab(step) {
+    if (this.fromTitle) return;
+    const ids = this.PAUSE_TABS.map(t => t[0]), i = ids.indexOf(this.tab);
+    this.tab = ids[(i + step + ids.length) % ids.length]; this.detail = null; this.renderPause();
+    const t = this.box.querySelector('.tab[aria-selected=true]'); if (t) t.focus();
+  },
   renderPause() {
-    const b = this.box; b.innerHTML = '';
-    b.append(this.el('h2', null, this.fromTitle ? 'Einstellungen' : 'Pause'));
+    const b = this.box; b.innerHTML = ''; this.previews = [];
+    const head = this.el('div', 'mhead');
     const tabs = this.el('div', 'tabs'); tabs.setAttribute('role', 'tablist');
-    const list = this.fromTitle ? [['keys', 'Steuerung'], ['opts', 'Einstellungen']] : [['gear', 'Ausrüstung'], ['keys', 'Steuerung'], ['opts', 'Einstellungen']];
+    const list = this.fromTitle ? [['system', 'System']] : this.PAUSE_TABS;
+    if (!this.fromTitle) tabs.append(this.el('kbd', 'tabkey', 'Q'));
     for (const [id, label] of list) {
-      const t = this.btn(label, () => { this.tab = id; this.renderPause(); }, 'tab');
+      const t = this.btn(label, () => { this.tab = id; this.detail = null; this.renderPause(); }, 'tab');
       t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', this.tab === id);
       tabs.append(t);
     }
-    b.append(tabs);
-    const body = this.el('div', 'tbody');
-    if (this.tab === 'gear') this.gearTab(body);
-    else if (this.tab === 'keys') this.keysTab(body);
-    else this.optsTab(body);
+    if (!this.fromTitle) tabs.append(this.el('kbd', 'tabkey', 'E'));
+    head.append(tabs);
+    b.append(head);
+    const body = this.el('div', 'tbody t-' + this.tab);
+    if (this.tab === 'char') this.charTab(body);
+    else if (this.tab === 'quests') this.questTab(body);
+    else if (this.tab === 'skills') this.skillTab(body);
+    else this.systemTab(body);
     b.append(body);
-    const row = this.el('div', 'row');
-    if (this.fromTitle) row.append(this.btn('Zurück', () => this.openTitle(), 'btn'));
-    else {
-      row.append(this.btn('Weiterspielen', () => this.resume(), 'btn big'));
-      if (Story.active && !Story.flags.victory) row.append(this.btn('Zum letzten Checkpoint', () => { this.close(); this.onCheckpoint(); }, 'btn ghost'));
-      row.append(this.btn('Hauptmenü', () => { this.close(); this.onTitle(); }, 'btn ghost'));
-    }
-    b.append(row);
-    b.append(this.el('p', 'foot', 'Esc: zurück zum Spiel'));
+    b.append(this.el('p', 'foot', this.fromTitle ? 'Esc: zurück zum Titel' : 'Q / E: Tab wechseln · Esc: zurück zum Spiel'));
   },
-  gearTab(body) {
-    const P = G.player, S = Save.data;
-    const sec = (title, note) => { const d = this.el('div', 'gsec'); d.append(this.el('h3', null, title)); if (note) d.append(this.el('p', 'note', note)); body.append(d); return d; };
-    const pick = (list, ids, key) => {
-      const d = this.el('div', 'cards');
+  panel(title, cls = '') {
+    const p = this.el('section', 'panel ' + cls);
+    if (title) p.append(this.el('h3', null, title));
+    return p;
+  },
+
+  // ---------- Tab: Charakter ----------
+  charTab(body) {
+    const P = G.player, S = Save.data, st = computeStats(P.look);
+    // links: Held mit Vorschau
+    const hero = this.panel(null, 'hero');
+    const pv = this.preview(Object.assign({}, P.look), ['idle', 'run', 'idle', ...this.weaponPoses(P.look.weapon)], 64, 4, '#16120a');
+    hero.append(pv);
+    const nm = this.el('div', 'heroname'); nm.append(this.el('b', null, P.look.name || 'Held'));
+    const rb = this.el('span', 'badge w' + st.race.w, WEIGHT[st.race.w]);
+    const race = this.el('div', 'herorace'); race.append(this.el('span', null, st.race.name), rb);
+    hero.append(nm, race, this.bar('Leben', Math.ceil(P.hp), P.maxHp, '#e0503a'), this.bar('Ki', Math.floor(P.ki || 0), KI_MAX, '#7fd1ff'));
+    hero.append(this.el('p', 'cd', st.race.desc));
+
+    // Mitte: Ausrüstung
+    const gear = this.panel('Ausrüstung', 'gear');
+    const slots = this.el('div', 'slots');
+    slots.append(this.slot('Waffe', st.weapon), this.slot('Rüstung', st.armor));
+    gear.append(slots);
+    const pick = (title, list, ids, key) => {
+      gear.append(this.el('h4', null, title));
+      const d = this.el('div', 'items');
       for (const it of list.filter(x => ids.includes(x.id))) {
-        const c = this.btn('', () => { P.look[key] = it.id; S.look = P.look; Save.write(); const hp = P.hp; P.refreshStats(); P.hp = Math.min(hp, P.maxHp); this.renderPause(); }, 'card');
+        const c = this.btn('', () => {
+          P.look[key] = it.id; S.look = P.look; Save.write();
+          const hp = P.hp; P.refreshStats(); P.hp = Math.min(hp, P.maxHp);
+          this.detail = { key, id: it.id }; this.renderPause();
+        }, 'item');
         c.setAttribute('aria-pressed', P.look[key] === it.id);
-        c.append(this.el('span', 'cn', it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]), this.el('span', 'cd', it.desc));
+        c.append(this.el('span', 'cn', it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
+        const show = () => { this.detail = { key, id: it.id }; this.drawDetail(det, pv); };
+        c.addEventListener('mouseenter', show); c.addEventListener('focus', show);
         d.append(c);
       }
+      gear.append(d);
+    };
+    pick('Waffen', WEAPONS, S.unlocked.weapons, 'weapon');
+    pick('Rüstungen', ARMORS, S.unlocked.armors, 'armor');
+    const det = this.el('div', 'detail');
+    gear.append(det);
+    if (!this.detail) this.detail = { key: 'weapon', id: P.look.weapon };
+    this.drawDetail(det, pv);
+
+    // rechts: Werte und Traits
+    const side = this.el('div', 'side');
+    const stats = this.panel('Werte', 'stats');
+    const airJ = st.airJumps + (Skills.has('wolke', 2) ? 1 : 0);
+    const rows = [
+      ['Leben', P.maxHp + (P.maxHp > st.maxHp ? ` (+${P.maxHp - st.maxHp})` : '')],
+      ['Schaden', Math.round(st.dmg * 100) + ' %'],
+      ['Schutz', Math.round(st.def * 100) + ' %'],
+      ['Angriffstempo', st.overW ? '−' + Math.round(PENALTY.weapon * st.overW * 100) + ' %' : 'normal'],
+      ['Lauftempo', st.overA ? '−' + Math.round(PENALTY.move * st.overA * 100) + ' %' : 'normal'],
+      ['Sprünge in der Luft', String(airJ)],
+      ['Reichweite', st.reach ? '+' + st.reach + ' px' : 'kurz'],
+      ['Rückstoß', st.kb < 0.8 ? 'kaum' : st.kb > 1.1 ? 'stark' : 'normal'],
+    ];
+    const dl = this.el('dl', 'statlist');
+    for (const [k, v] of rows) dl.append(this.el('dt', null, k), this.el('dd', null, v));
+    stats.append(dl);
+    if (st.overW > 0) stats.append(this.el('p', 'warnline', `${st.weapon.name} ist zu schwer für dein Volk.`));
+    if (st.overA > 0) stats.append(this.el('p', 'warnline', `${st.armor.name} ist zu schwer für dein Volk.`));
+    const tr = this.panel('Traits', 'traits');
+    const act = TRAITS.filter(t => G.traits.includes(t.id));
+    if (act.length) for (const T of act) {
+      const d = this.el('div', 'trait'); d.style.setProperty('--tc', T.col);
+      d.append(this.el('b', null, T.name), this.el('span', 'cd', T.desc));
+      tr.append(d);
+    } else tr.append(this.el('p', 'note', 'Keine Traits aktiv.'));
+    tr.append(this.el('p', 'note', 'Traits lassen sich hier nicht mehr wechseln. Dafür kommt bald ein neues System.'));
+    side.append(stats, tr);
+    body.append(hero, gear, side);
+  },
+  weaponPoses(id) {
+    const M = MOVESETS[id]; if (!M) return ['jab'];
+    return [...M.l1.poses, ...(M.heavy.poses === 'spin' ? ['spin'] : M.heavy.poses)];
+  },
+  bar(label, v, max, col) {
+    const d = this.el('div', 'mbar');
+    const t = this.el('div', 'mbarl'); t.append(this.el('span', null, label), this.el('span', null, `${v} / ${max}`));
+    const track = this.el('div', 'track'), fill = this.el('i');
+    fill.style.width = Math.max(0, Math.min(100, v / max * 100)) + '%'; fill.style.background = col;
+    track.append(fill); d.append(t, track); return d;
+  },
+  slot(label, it) {
+    const d = this.el('div', 'slot');
+    d.append(this.el('small', null, label), this.el('b', null, it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
+    return d;
+  },
+  drawDetail(det, pv) {
+    const P = G.player, D = this.detail, isW = D.key === 'weapon';
+    const it = byId(isW ? WEAPONS : ARMORS, D.id), cur = computeStats(P.look);
+    const look = Object.assign({}, P.look, { [D.key]: D.id }), st = computeStats(look);
+    det.innerHTML = '';
+    const h = this.el('div', 'dhead');
+    h.append(this.el('b', null, it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
+    if (P.look[D.key] === D.id) h.append(this.el('span', 'eq', 'ausgerüstet'));
+    det.append(h, this.el('p', 'cd', it.desc));
+    const diff = (a, b, unit = ' %') => { const x = Math.round((a - b) * 100); return x ? ` (${x > 0 ? '+' : '−'}${Math.abs(x)}${unit})` : ''; };
+    const dl = this.el('dl', 'statlist');
+    const add = (k, v) => dl.append(this.el('dt', null, k), this.el('dd', null, v));
+    if (isW) {
+      add('Schaden', Math.round(st.dmg * 100) + ' %' + diff(st.dmg, cur.dmg));
+      add('Tempo', it.tempo);
+      add('Reichweite', it.reach ? '+' + it.reach + ' px' : 'kurz');
+      const M = MOVESETS[it.id];
+      if (M) add('Angriffe', [M.l1.name, M.heavy.name, M.upper.name].join(', '));
+    } else {
+      add('Schutz', Math.round(it.def * 100) + ' %' + diff(st.def, cur.def));
+    }
+    det.append(dl);
+    const over = isW ? st.overW : st.overA;
+    if (over > 0) det.append(this.el('p', 'warnline', isW
+      ? `Zu schwer für ${st.race.name}: Angriffe ${Math.round(PENALTY.weapon * over * 100)} % langsamer.`
+      : `Zu schwer für ${st.race.name}: ${Math.round(PENALTY.move * over * 100)} % langsamer.`));
+    // Vorschau zeigt das gewählte Teil
+    const p = this.previews.find(x => x.c === pv);
+    if (p) { p.look = look; p.poses = ['idle', ...(isW ? this.weaponPoses(D.id) : ['run', 'idle'])]; }
+  },
+
+  // ---------- Tab: Quests (folgt) ----------
+  questTab(body) {
+    const p = this.panel(null, 'empty');
+    const em = this.el('div', 'emblem'); em.append(this.el('span', null, '!')); p.append(em);
+    p.append(this.el('h3', null, 'Noch keine Quests'));
+    p.append(this.el('p', 'note', 'Hier siehst du bald deine Aufträge: was zu tun ist, wo es hingeht und was es als Belohnung gibt.'));
+    const cols = this.el('div', 'qcols');
+    for (const t of ['Aktiv', 'Erledigt']) { const c = this.panel(t, 'qcol'); c.append(this.el('p', 'note', '–')); cols.append(c); }
+    body.append(p, cols);
+  },
+
+  // ---------- Tab: Skill-Baum (neues System folgt) ----------
+  skillTab(body) {
+    const un = Skills.data.unlocked;
+    const info = this.panel(null, 'banner');
+    info.append(this.el('b', null, 'Das neue Skill-System kommt bald.'),
+      this.el('span', 'note', un.length ? ` Bis dahin kannst du hier deine Skill-Trees wie gewohnt lernen (${Skills.data.equipped.length} / ${SKILL_SLOTS}). Techniken auf ${SKILL_KEYS.map((k, i) => actionKey('skill' + (i + 1))).join(' / ')}.` : ' Noch keine Skill-Trees gefunden. Du findest ihre Siegel auf deiner Reise.'));
+    body.append(info);
+    if (!un.length) return;
+    const d = this.el('div', 'cards');
+    for (const T of SKILL_TREES.filter(t => un.includes(t.id))) {
+      const on = Skills.data.equipped.includes(T.id), lv = Skills.level(T.id);
+      const c = this.btn('', () => { if (on) Skills.unequip(T.id); else Skills.equip(T.id); this.renderPause(); }, 'card');
+      c.setAttribute('aria-pressed', on);
+      c.style.setProperty('--tc', T.col);
+      c.append(this.el('span', 'cn', T.name), this.el('span', 'cm', `Stufe ${lv} · ${T.ki} Ki`), this.el('span', 'cd', T.lv.slice(0, lv).join(' ')));
+      if (!on && Skills.data.equipped.length >= SKILL_SLOTS) c.disabled = true;
+      d.append(c);
+    }
+    body.append(d);
+  },
+
+  // ---------- Tab: System ----------
+  systemTab(body) {
+    const nav = this.panel(null, 'snav');
+    for (const [id, label] of [['opts', 'Einstellungen'], ['keys', 'Steuerung'], ['help', 'Tutorials']]) {
+      const t = this.btn(label, () => { this.sub = id; this.renderPause(); }, 'snavbtn');
+      t.setAttribute('aria-pressed', this.sub === id);
+      nav.append(t);
+    }
+    nav.append(this.el('hr'));
+    if (this.fromTitle) nav.append(this.btn('Zurück', () => this.openTitle(), 'btn'));
+    else {
+      nav.append(this.btn('Weiterspielen', () => this.resume(), 'btn big'));
+      if (Story.active && !Story.flags.victory) nav.append(this.btn('Zum letzten Checkpoint', () => { this.close(); this.onCheckpoint(); }, 'btn'));
+      nav.append(this.btn('Zurück ins Hauptmenü', () => { this.close(); this.onTitle(); }, 'btn ghost'));
+    }
+    const content = this.panel({ opts: 'Einstellungen', keys: 'Steuerung', help: 'Tutorials' }[this.sub], 'scontent');
+    if (this.sub === 'keys') this.keysTab(content);
+    else if (this.sub === 'help') this.helpTab(content);
+    else this.optsTab(content);
+    body.append(nav, content);
+  },
+  helpTab(body) {
+    const k = a => { const e = this.el('kbd', null, actionKey(a)); return e; };
+    const combo = (...parts) => {
+      const d = this.el('span', 'combo');
+      parts.forEach((p, i) => {
+        if (i) d.append(this.el('span', 'plus', p.startsWith && p.startsWith('~') ? ' ' : ' + '));
+        d.append(p.startsWith && p.startsWith('~') ? this.el('span', 'ctx', p.slice(1)) : typeof p === 'string' ? k(p) : p);
+      });
       return d;
     };
-    sec('Waffe').append(pick(WEAPONS, S.unlocked.weapons, 'weapon'));
-    sec('Rüstung').append(pick(ARMORS, S.unlocked.armors, 'armor'));
-    const st = computeStats(P.look);
-    const warn = [];
-    if (st.overW > 0) warn.push(`${st.weapon.name} ist zu schwer für dein Volk: Angriffe ${Math.round(PENALTY.weapon * st.overW * 100)} % langsamer.`);
-    if (st.overA > 0) warn.push(`${st.armor.name} ist zu schwer: ${Math.round(PENALTY.move * st.overA * 100)} % langsamer.`);
-    if (warn.length) for (const w of warn) body.lastChild.append(this.el('p', 'warnline', w));
-    // Traits
-    const tr = sec('Traits', S.unlocked.traits.length ? `${G.traits.length} / ${TRAIT_SLOTS} Plätze` : 'Noch keine Traits gefunden. Sie verändern, wie deine Kombos funktionieren.');
-    if (S.unlocked.traits.length) {
-      const d = this.el('div', 'cards');
-      for (const T of TRAITS.filter(t => S.unlocked.traits.includes(t.id))) {
-        const on = G.traits.includes(T.id);
-        const c = this.btn('', () => {
-          G.traits = on ? G.traits.filter(t => t !== T.id) : G.traits.concat(T.id).slice(-TRAIT_SLOTS);
-          S.traits = G.traits; Save.write(); this.renderPause();
-        }, 'card');
-        c.setAttribute('aria-pressed', on);
-        c.append(this.el('span', 'cn', T.name), this.el('span', 'cd', T.desc));
-        d.append(c);
+    const W = MOVESETS[G.player.look.weapon] || MOVESETS.faust, wn = byId(WEAPONS, G.player.look.weapon);
+    const chain = []; for (let id = 'l1'; id && W[id]; id = W[id].next) chain.push(W[id].name);
+    const air = []; for (let id = 'a1'; id && W[id]; id = W[id].next) air.push(W[id].name);
+    const groups = [
+      ['Bewegung', [
+        [combo('left'), combo('right'), 'Laufen'],
+        [combo('jump'), 'Springen, in der Luft nochmal für den Doppelsprung'],
+        [combo('down', 'jump'), 'Durch eine dünne Plattform nach unten fallen'],
+        [combo('dash'), 'Dash: kurz unverwundbar, auch in der Luft'],
+      ]],
+      ['Angriffe' + (wn ? ' mit ' + wn.name : ''), [
+        [combo('light', 'light', 'light'), 'Kombo: ' + chain.join(' → ')],
+        [combo('light', 'heavy'), 'Kombo mit schwerem Abschluss (' + W.heavy.name + ')'],
+        [combo('heavy'), W.heavy.name],
+        [combo('up', 'heavy'), W.upper.name + ': schleudert Gegner hoch (auch einmal in der Luft)'],
+        [combo('~In der Luft', 'light'), 'Luftkombo: ' + air.join(' → ')],
+        [combo('~In der Luft', 'heavy'), W.aheavy.name],
+        [combo('~In der Luft', 'down', 'heavy'), 'Downslam: kracht in den Boden'],
+      ]],
+      ['Packen & Werfen', [
+        [combo('grab'), 'Gegner packen, dann in Laufrichtung werfen'],
+        [combo('grab', 'up'), 'Himmelswurf: wirft den Gegner nach oben'],
+        [combo('grab', 'down'), 'Bodenwurf: schmettert ihn auf den Boden'],
+      ]],
+      ['Verteidigung', [
+        [combo('parry'), 'Parieren kurz bevor ein Treffer kommt: Konter mit 50 % mehr Schaden. Daneben gedrückt gibt es eine kurze Pause.'],
+        [combo('dash'), 'Durch Angriffe hindurch ausweichen'],
+      ]],
+      ['Techniken & Welt', [
+        [combo('skill1'), 'Techniken 1 bis 3 (' + ['skill1', 'skill2', 'skill3'].map(actionKey).join(' / ') + '), kosten Ki'],
+        [combo('interact'), 'Benutzen: an Schreinen rasten, Truhen öffnen, reden'],
+        [combo('map'), 'Karte'],
+      ]],
+    ];
+    for (const [title, rows] of groups) {
+      body.append(this.el('h4', null, title));
+      const t = this.el('div', 'help');
+      for (const r of rows) {
+        const row = this.el('div', 'hrow'), keys = this.el('div', 'hkeys');
+        for (const x of r.slice(0, -1)) keys.append(x);
+        row.append(keys, this.el('span', null, r[r.length - 1]));
+        t.append(row);
       }
-      tr.append(d);
+      body.append(t);
     }
-    // Skill-Trees
-    const un = Skills.data.unlocked;
-    const sk = sec('Skill-Trees', un.length ? `${Skills.data.equipped.length} / ${SKILL_SLOTS} gelernt · Techniken auf ${SKILL_KEYS.map((k, i) => actionKey('skill' + (i + 1))).join(' / ')}` : 'Noch keine Skill-Trees. Du findest ihre Siegel auf deiner Reise.');
-    if (un.length) {
-      const d = this.el('div', 'cards');
-      for (const T of SKILL_TREES.filter(t => un.includes(t.id))) {
-        const on = Skills.data.equipped.includes(T.id), lv = Skills.level(T.id);
-        const c = this.btn('', () => { if (on) Skills.unequip(T.id); else Skills.equip(T.id); this.renderPause(); }, 'card');
-        c.setAttribute('aria-pressed', on);
-        c.style.setProperty('--tc', T.col);
-        c.append(this.el('span', 'cn', T.name), this.el('span', 'cm', `Stufe ${lv} · ${T.ki} Ki`), this.el('span', 'cd', T.lv.slice(0, lv).join(' ')));
-        if (!on && Skills.data.equipped.length >= SKILL_SLOTS) c.disabled = true;
-        d.append(c);
-      }
-      sk.append(d);
-    }
-    body.append(this.el('p', 'note', 'Weitere Waffen, Rüstungen, Traits und Skill-Trees schaltest du im Spiel frei.'));
+    body.append(this.el('p', 'note', 'Die Tasten passen sich deiner Belegung unter „Steuerung“ an.'));
   },
   keysTab(body) {
     const t = this.el('table', 'keys');

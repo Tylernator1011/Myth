@@ -41,12 +41,12 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 - **Karte** (M, Tab oder Select am Gamepad): zeigt nur Orte, an denen man schon war, in der Farbe ihres Reichs, mit Schreinen und noch vollen Truhen. Sie zoomt mit, je mehr man entdeckt.
 - **Onibi-Feuerbälle** kann man mit einer Parade zurückschleudern.
 
-## Pause-Menü (Esc)
-- **Ausrüstung:** freigeschaltete Waffen, Rüstungen, Traits und Skill-Trees wechseln
-- **Steuerung:** zwei Plätze pro Aktion, belegbar mit Tasten, Maustasten (links, rechts, Mitte, Seitentasten) oder dem Mausrad.
-  Wird gespeichert, Standard-Belegung wiederherstellbar. Standard: Linksklick = Schlag, Rechtsklick = schwerer Schlag.
-- **Einstellungen:** Tutorial-Hinweise, Bildschirmwackeln, Schadenszahlen, Vollbild
-- Zum letzten Checkpoint, Hauptmenü
+## Menü (Esc)
+Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
+- **Charakter:** große Vorschau deines Helden mit Leben und Ki. Waffen und Rüstungen auswählen, mit Beschreibung, Werten und Vergleich zur aktuellen Ausrüstung (die Vorschau zeigt das Teil gleich an). Rechts alle Werte und die aktiven Traits (nur Anzeige, ein neues Trait-System folgt).
+- **Quests:** vorbereitet, Quests folgen.
+- **Skill-Baum:** vorbereitet für das neue Skill-System. Bis dahin lassen sich die gefundenen Skill-Trees hier wie bisher lernen.
+- **System:** Einstellungen (Tutorial-Hinweise, Bildschirmwackeln, Schadenszahlen, Vollbild), Steuerung (zwei Plätze pro Aktion, Tasten, Maustasten oder Mausrad) und Tutorials mit allen Tastenkombinationen in deiner Belegung und den Angriffen deiner Waffe. Dazu Weiterspielen, letzter Checkpoint, zurück ins Hauptmenü.
 
 ## Kampfsystem
 - Laufen, Doppelsprung, Dash (kurz unverwundbar, mit Abklingzeit), durch Plattformen fallen

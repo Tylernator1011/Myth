@@ -53,7 +53,7 @@
   UI.onArena = () => { applySave(); startArena(); };
   UI.onTitle = toTitle;
   UI.onCheckpoint = () => { G.mode = 'play'; Story.respawn(); canvas.focus(); };
-  function pause() { if (G.mode !== 'play') return; G.mode = 'menu'; UI.openPause('gear'); }
+  function pause() { if (G.mode !== 'play') return; G.mode = 'menu'; UI.openPause('char'); }
   canvas.addEventListener('pointerdown', () => { canvas.focus(); if (G.mode === 'play' && G.settings.full) UI.enterFull(); });
   // Vollbild verlassen (z. B. mit Esc) pausiert das Spiel
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) pause(); });
