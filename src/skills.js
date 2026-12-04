@@ -28,7 +28,7 @@ function techPhys(p, airG) {
 
 const SKILL_TREES = [
   // ---------- Sonnenrad (Startertree) ----------
-  { id: 'sonne', name: 'Sonnenrad', short: 'SONNENRAD', myth: 'Japan · Amaterasu', col: '#f2a93b', ki: 25,
+  { id: 'sonne', name: 'Sonnenrad', short: 'SONNENRAD', col: '#f2a93b', ki: 25,
     unlock: { stat: 'chapter1', n: 1, text: 'Rette das Dorf Kirihara' },
     lv: ['Technik Sonnenscheibe: wirft eine glühende Scheibe, die durch alle Gegner fliegt.',
          'Passiv Morgenröte: Ki lädt sich 40 % schneller.',
@@ -42,7 +42,7 @@ const SKILL_TREES = [
     pose: t => t < 6 ? 'windup' : 'palm' },
 
   // ---------- Raijin-Trommel ----------
-  { id: 'raijin', name: 'Raijin-Trommel', short: 'RAIJIN-TROMMEL', myth: 'Japan · Donnergott', col: '#e8d44d', ki: 30,
+  { id: 'raijin', name: 'Raijin-Trommel', short: 'RAIJIN-TROMMEL', col: '#e8d44d', ki: 30,
     unlock: { stat: 'kills', n: 10, text: 'Besiege 10 Gegner' },
     lv: ['Technik Donnerkeil: ein Blitz trifft den nächsten Gegner und schleudert ihn hoch.',
          'Passiv Donnerschritt: Dashen durch Gegner verpasst ihnen einen Schlag.',
@@ -63,7 +63,7 @@ const SKILL_TREES = [
     pose: t => t < 8 ? 'windup' : 'upper' },
 
   // ---------- Wolkenreiter ----------
-  { id: 'wolke', name: 'Wolkenreiter', short: 'WOLKENREITER', myth: 'China · Sun Wukong', col: '#bcd7f5', ki: 20,
+  { id: 'wolke', name: 'Wolkenreiter', short: 'WOLKENREITER', col: '#bcd7f5', ki: 20,
     unlock: { stat: 'airHits', n: 30, text: 'Lande 30 Treffer in der Luft' },
     lv: ['Technik Wolkenstoß: rast auf einer Wolke nach vorn, trifft alles auf dem Weg, auch in der Luft.',
          'Passiv Himmelsschritt: ein zusätzlicher Sprung in der Luft.',
@@ -89,7 +89,7 @@ const SKILL_TREES = [
     pose: () => 'dash' },
 
   // ---------- Naga-Fesseln ----------
-  { id: 'naga', name: 'Naga-Fesseln', short: 'NAGA-FESSELN', myth: 'Indien · Südostasien', col: '#6fbf5a', ki: 25,
+  { id: 'naga', name: 'Naga-Fesseln', short: 'NAGA-FESSELN', col: '#6fbf5a', ki: 25,
     unlock: { stat: 'throws', n: 5, text: 'Wirf 5 Gegner' },
     lv: ['Technik Schlangenpeitsche: eine Schlange packt den ersten Gegner und zieht ihn in deinen Griff.',
          'Passiv Würgegriff: Würfe machen 50 % mehr Schaden.',
@@ -138,7 +138,7 @@ const SKILL_TREES = [
     pose: t => t < 4 ? 'windup' : 'jab' },
 
   // ---------- Asura-Arme ----------
-  { id: 'asura', name: 'Asura-Arme', short: 'ASURA-ARME', myth: 'Indien · Asuras', col: '#d9473b', ki: 40,
+  { id: 'asura', name: 'Asura-Arme', short: 'ASURA-ARME', col: '#d9473b', ki: 40,
     unlock: { stat: 'combo', n: 20, text: 'Schaffe eine Kombo mit 20 Treffern' },
     lv: ['Technik Tausend Fäuste: ein Hagel aus Geisterfäusten, endet mit einem harten Schlag. Hält dich auch in der Luft.',
          'Passiv Kampfrausch: ab 10 Kombo-Treffern machst du 15 % mehr Schaden.',
@@ -168,7 +168,7 @@ const SKILL_TREES = [
     pose: (t, lv, m) => t < 4 ? 'windup' : t < m.dur ? ((t >> 1) & 1 ? 'jab' : 'cross') : 'palm' },
 
   // ---------- Frosthauch ----------
-  { id: 'yuki', name: 'Frosthauch', short: 'FROSTHAUCH', myth: 'Japan · Yuki-onna', col: '#9fd8ff', ki: 35,
+  { id: 'yuki', name: 'Frosthauch', short: 'FROSTHAUCH', col: '#9fd8ff', ki: 35,
     unlock: { stat: 'kappa', n: 6, text: 'Besiege 6 Kappa' },
     lv: ['Technik Frosthauch: eisiger Atem friert Gegner ein, auch mitten in der Luft. Ein harter Treffer zerbricht das Eis (Bonusschaden).',
          'Passiv Kälte: eingefrorene Gegner nehmen 25 % mehr Schaden.',
@@ -194,7 +194,7 @@ const SKILL_TREES = [
     pose: t => t < 8 ? 'windup' : 'palm' },
 
   // ---------- Gumiho-Perle ----------
-  { id: 'gumiho', name: 'Gumiho-Perle', short: 'GUMIHO-PERLE', myth: 'Korea · Neunschwänziger Fuchs', col: '#ff9ad5', ki: 40,
+  { id: 'gumiho', name: 'Gumiho-Perle', short: 'GUMIHO-PERLE', col: '#ff9ad5', ki: 40,
     unlock: { stat: 'styleS', n: 1, text: 'Erreiche die Stil-Note S' },
     lv: ['Technik Fuchsperle: eine Perle kreist 6 Sekunden um dich und trifft jeden, den sie berührt.',
          'Passiv Lebensraub: jeder 5. Kombo-Treffer heilt dich um 2 Leben.',
@@ -212,7 +212,7 @@ const SKILL_TREES = [
     pose: t => t < 8 ? 'hold' : 'palm' },
 
   // ---------- Dokkaebi-Keule ----------
-  { id: 'dokkaebi', name: 'Dokkaebi-Keule', short: 'DOKKAEBI-KEULE', myth: 'Korea · Kobolde', col: '#c98a4a', ki: 35,
+  { id: 'dokkaebi', name: 'Dokkaebi-Keule', short: 'DOKKAEBI-KEULE', col: '#c98a4a', ki: 35,
     unlock: { stat: 'oni', n: 3, text: 'Besiege 3 Oni' },
     lv: ['Technik Koboldbeben: Sprung und Sturz, der Aufprall schleudert alle in der Nähe hoch und schickt Bodenwellen los.',
          'Passiv Schwerer Fall: dein Downslam macht 50 % mehr Schaden.',

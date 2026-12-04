@@ -5,13 +5,13 @@
 
 // Traits verändern, wie sich deine Kombos verhalten. Man hat 2 Plätze.
 const TRAITS = [
-  { id: 'garuda', name: 'Garuda-Schwingen', myth: 'Indien', col: '#4aa3df',
+  { id: 'garuda', name: 'Garuda-Schwingen', col: '#4aa3df',
     desc: 'Gegner, die du mit dem Uppercut oder Himmelswurf hochschleuderst, fallen viel langsamer. Mehr Zeit für Luftkombos.' },
-  { id: 'oni', name: 'Oni-Beben', myth: 'Japan', col: '#d9473b',
+  { id: 'oni', name: 'Oni-Beben', col: '#d9473b',
     desc: 'Dein Downslam trifft weiter und schickt Schockwellen über den Boden.' },
-  { id: 'kitsune', name: 'Kitsune-Schritt', myth: 'Japan', col: '#f08a3c',
+  { id: 'kitsune', name: 'Kitsune-Schritt', col: '#f08a3c',
     desc: 'Dashen durch Gegner verletzt sie und hinterlässt Fuchsfeuer, das weiter brennt.' },
-  { id: 'leigong', name: 'Leigongs Funke', myth: 'China', col: '#e8d44d',
+  { id: 'leigong', name: 'Leigongs Funke', col: '#e8d44d',
     desc: 'Jeder 5. Treffer einer Kombo ruft einen Blitz auf dein Ziel herab.' },
 ];
 const TRAIT_SLOTS = 2;

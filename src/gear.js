@@ -14,22 +14,22 @@ const WEIGHT_COL = ['#7fd1ff', '#f2c14e', '#ff7a59'];
 const PENALTY = { weapon: 0.25, move: 0.12, jump: 0.05 };
 
 const RACES = [
-  { id: 'tengu', name: 'Tengu', myth: 'Japan', w: 0, build: 'light', feat: 'wings',
+  { id: 'tengu', name: 'Tengu', w: 0, build: 'light', feat: 'wings',
     desc: 'Gefiederte Bergkrieger. Sehr schnell und mit einem dritten Sprung in der Luft.',
     hp: 80, run: 2.4, jump: -6.1, dash: 6.0, kb: 1.25, airJumps: 2 },
-  { id: 'kitsune', name: 'Kitsune', myth: 'Japan / China', w: 0, build: 'light', feat: 'fox',
+  { id: 'kitsune', name: 'Kitsune', w: 0, build: 'light', feat: 'fox',
     desc: 'Fuchsgeister in Menschengestalt. Flink, und nach dem Dash noch kurz unverwundbar.',
     hp: 85, run: 2.35, jump: -6.0, dash: 5.8, kb: 1.2, dashIF: 16 },
-  { id: 'mensch', name: 'Mensch', myth: 'Überall', w: 1, build: 'medium', feat: null,
+  { id: 'mensch', name: 'Mensch', w: 1, build: 'medium', feat: null,
     desc: 'Ausgeglichen in allem. Zu schwere Ausrüstung bremst Menschen nur halb so stark.',
     hp: 100, run: 2.1, jump: -5.8, dash: 5.4, kb: 1, adapt: true },
-  { id: 'vanara', name: 'Vanara', myth: 'Indien', w: 1, build: 'medium', feat: 'monkey',
+  { id: 'vanara', name: 'Vanara', w: 1, build: 'medium', feat: 'monkey',
     desc: 'Affenvolk aus den Wäldern. Schwebt bei Luftangriffen länger in der Luft.',
     hp: 95, run: 2.2, jump: -6.0, dash: 5.4, kb: 1, airHang: 0.2 },
-  { id: 'oniblut', name: 'Oni-Blut', myth: 'Japan', w: 2, build: 'heavy', feat: 'horns',
+  { id: 'oniblut', name: 'Oni-Blut', w: 2, build: 'heavy', feat: 'horns',
     desc: 'Nachfahren der Oni. Viel Leben, wird kaum weggeschleudert und fängt sich schneller.',
     hp: 130, run: 1.85, jump: -5.5, dash: 4.8, kb: 0.55, hurtT: 13 },
-  { id: 'rakshasa', name: 'Rakshasa', myth: 'Indien', w: 2, build: 'heavy', feat: 'tusks',
+  { id: 'rakshasa', name: 'Rakshasa', w: 2, build: 'heavy', feat: 'tusks',
     desc: 'Gestaltwandler mit Raubtierkraft. Alle Treffer machen 15 % mehr Schaden.',
     hp: 120, run: 1.9, jump: -5.5, dash: 4.9, kb: 0.7, dmg: 1.15 },
 ];

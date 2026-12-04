@@ -158,7 +158,7 @@ const UI = {
           const c = this.btn('', () => { look.race = r.id; fitSkin(); drawRaces(); drawColors(); }, 'card');
           c.setAttribute('aria-pressed', look.race === r.id);
           const bd = this.el('span', 'badge w' + r.w, WEIGHT[r.w]);
-          c.append(this.el('span', 'cn', r.name), bd, this.el('span', 'cm', `${r.myth} · ${r.hp} Leben`), this.el('span', 'cd', r.desc));
+          c.append(this.el('span', 'cn', r.name), bd, this.el('span', 'cm', `${r.hp} Leben`), this.el('span', 'cd', r.desc));
           races.append(c);
         }
       };
@@ -276,7 +276,7 @@ const UI = {
         const c = this.btn('', () => { if (on) Skills.unequip(T.id); else Skills.equip(T.id); this.renderPause(); }, 'card');
         c.setAttribute('aria-pressed', on);
         c.style.setProperty('--tc', T.col);
-        c.append(this.el('span', 'cn', T.name), this.el('span', 'cm', `Stufe ${lv} · ${T.ki} Ki · ${T.myth}`), this.el('span', 'cd', T.lv.slice(0, lv).join(' ')));
+        c.append(this.el('span', 'cn', T.name), this.el('span', 'cm', `Stufe ${lv} · ${T.ki} Ki`), this.el('span', 'cd', T.lv.slice(0, lv).join(' ')));
         if (!on && Skills.data.equipped.length >= SKILL_SLOTS) c.disabled = true;
         d.append(c);
       }
