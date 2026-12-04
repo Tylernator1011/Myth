@@ -13,6 +13,13 @@ class Enemy {
     });
   }
   get player() { return G.player; }
+  // In den offenen Welt-Räumen werden Gegner erst aktiv, wenn man ihnen nahe kommt
+  asleep() {
+    if (!LEVEL.grid || this.boss) return false;
+    const P = this.player;
+    if (Math.abs(P.x - this.x) < 230 && Math.abs(P.y - this.y) < 130) this.awake = true;
+    return !this.awake;
+  }
   update() {
     this.t++;
     if (this.flash > 0) this.flash--;
@@ -32,8 +39,10 @@ class Enemy {
     } else {
       if (this.dying) { this.die(); return; }
       this.juggle = 0;
-      if (G.cutscene && !this.boss) this.vx *= 0.8; else this.ai();
-      this.vy = Math.min(this.vy + PHYS.grav, PHYS.maxFall);
+      if (G.cutscene && !this.boss) this.vx *= 0.8;
+      else if (this.asleep()) { this.vx *= 0.8; if (this.fly) this.vy *= 0.8; }   // weit weg: wartet
+      else this.ai();
+      if (!this.fly) this.vy = Math.min(this.vy + PHYS.grav, PHYS.maxFall);
     }
     const wasAir = !this.onGround, vyBefore = this.vy;
     moveBody(this);
@@ -386,6 +395,195 @@ class Oni extends Enemy {
   }
   drawBody(ctx, x, white) {
     drawOni(ctx, x, this.y, this.facing, this.rig, this.drawOpts(white));
+    if (!white && this.mode === 'wind' && (this.t >> 2) % 2) pixelText(ctx, '!', x, this.y - this.h - 22, '#ff5a5a', 'center');
+  }
+}
+
+// ============================================================
+//  Gegner der offenen Welt
+//    Himmel:     Himmelssoldat (Tianbing), Raijū (Donnerbiest, fliegt)
+//    Unterwelt:  Onibi (Geisterflamme, fliegt, schießt), Gozu & Mezu (Höllenwächter)
+// ============================================================
+
+// ---------- Himmelssoldat: goldene Rüstung, Hellebarde mit langem Stoß ----------
+class Tianbing extends Enemy {
+  constructor(x, y) {
+    super(x, y);
+    Object.assign(this, { kind: 'tianbing', w: 12, h: 40, hp: 60, maxHp: 60, cd: 40 + Math.random() * 40, rig: clonePose(HERO_POSES.idle),
+      look: { name: '', race: 'mensch', skin: '#f2c9a0', hair: '#1d1a2b', outfit: '#e8e0d0', accent: '#c9a24a', weapon: 'guandao', armor: 'panzer' },
+      colors: ['#c9a24a', '#e8e0d0', '#dfe6ee'] });
+  }
+  ai() {
+    const P = this.player;
+    if (this.cd > 0) this.cd--;
+    if (P.state === 'dead') { this.vx *= 0.8; this.mode = 'walk'; return; }
+    switch (this.mode) {
+      case 'walk': {
+        const d = this.facePlayer();
+        if (d > 48) this.vx += (this.facing * 1.05 - this.vx) * 0.12;
+        else { this.vx *= 0.7; if (this.cd <= 0 && Math.abs(P.y - this.y) < 40) { this.mode = 'wind'; this.mt = 24; } }
+        break;
+      }
+      case 'wind': this.vx *= 0.7; if (--this.mt <= 0) { this.mode = 'thrust'; this.mt = 10; this.hitDone = false; this.vx = this.facing * 3.4; } break;
+      case 'thrust': this.attackBox(0, -36, 48, 14, 12, 3.2, -2); this.vx *= 0.88; if (--this.mt <= 0) { this.mode = 'rec'; this.mt = 26; } break;
+      case 'rec': this.vx *= 0.8; if (--this.mt <= 0) { this.mode = 'walk'; this.cd = 55 + Math.random() * 40; } break;
+    }
+  }
+  targetPose() {
+    const name = this.hitstun > 0 || this.held ? 'hurt' : this.mode === 'wind' ? 'wpThrustWind' : this.mode === 'thrust' || this.mode === 'rec' ? 'wpThrust'
+      : !this.onGround ? 'fall' : Math.abs(this.vx) > 0.3 ? 'run' : 'idle';
+    return heroPose(name, this.t);
+  }
+  drawBody(ctx, x, white) {
+    drawHero(ctx, x, this.y, this.facing, this.rig, this.look, { tint: white, grounded: this.onGround, vx: this.vx, vy: this.vy, t: this.t });
+    if (!white && this.mode === 'wind' && (this.t >> 2) % 2) pixelText(ctx, '!', x, this.y - this.h - 16, '#ff5a5a', 'center');
+  }
+}
+
+// ---------- Fliegende Gegner: schweben, fallen bei Treffern, fangen sich wieder ----------
+class Flyer extends Enemy {
+  constructor(x, y) { super(x, y); Object.assign(this, { fly: true, side: Math.random() < 0.5 ? -1 : 1, grabbable: true }); }
+  hover(dx, dy, spd = 1.8) {
+    const P = this.player;
+    const tx = P.x + this.side * dx, ty = P.y + dy + Math.sin(this.t * 0.05) * 10;
+    this.vx += (clamp((tx - this.x) * 0.04, -spd, spd) - this.vx) * 0.1;
+    this.vy += (clamp((ty - this.y) * 0.04, -spd, spd) - this.vy) * 0.1;
+    this.facing = Math.sign(P.x - this.x) || this.facing;
+    return Math.hypot(P.x - this.x, P.y - this.y);
+  }
+}
+
+// ---------- Raijū: Donnerbiest, stürzt sich blitzschnell herab ----------
+class Raiju extends Flyer {
+  constructor(x, y) {
+    super(x, y);
+    Object.assign(this, { kind: 'raiju', w: 18, h: 14, hp: 28, maxHp: 28, cd: 60 + Math.random() * 60, colors: ['#9fd8ff', '#ffe066', '#3d6fb5'] });
+  }
+  ai() {
+    const P = this.player;
+    if (this.cd > 0) this.cd--;
+    switch (this.mode) {
+      case 'walk': {
+        const d = this.hover(70, -58);
+        if (this.cd <= 0 && d < 220 && P.state !== 'dead') { this.mode = 'wind'; this.mt = 28; }
+        break;
+      }
+      case 'wind':
+        this.vx *= 0.85; this.vy *= 0.85;
+        if (--this.mt <= 0) {
+          const dx = P.x - this.x, dy = (P.y - 18) - (this.y - 7), l = Math.hypot(dx, dy) || 1;
+          this.vx = dx / l * 4.8; this.vy = dy / l * 4.8; this.facing = Math.sign(dx) || 1;
+          this.mode = 'dive'; this.mt = 36; this.hitDone = false;
+        }
+        break;
+      case 'dive':
+        this.attackBox(-10, -15, 20, 16, 9, 2.5, -2.5);
+        if (this.t % 2 === 0) FX.burst(this.x, this.y - 7, ['#fff6a0', '#9fd8ff'], 1, 0.5, 1, 10, 0);
+        if (this.wall || this.onGround || --this.mt <= 0) { this.mode = 'rec'; this.mt = 30; this.side = -this.side; }
+        break;
+      case 'rec': this.vy += (-1.6 - this.vy) * 0.1; this.vx *= 0.9; if (--this.mt <= 0) { this.mode = 'walk'; this.cd = 90 + Math.random() * 60; } break;
+    }
+  }
+  drawBody(ctx, x, white) {
+    const f = this.facing, y = this.y, c = col => white || col, t = this.t;
+    const wob = this.mode === 'wind' ? (t % 2 ? 1 : -1) : 0;
+    // Blitzschwanz
+    for (let i = 0; i < 4; i++) vbox(ctx, x - f * (10 + i * 3) - 1, y - 10 + (i % 2 ? -2 : 1), 3, 2, c(i % 2 ? '#ffe066' : '#fff6a0'), 0);
+    vbox(ctx, x - 8 + wob, y - 12, 16, 8, c('#9fd8ff'), 2);           // Körper
+    vbox(ctx, x - 8 + wob, y - 6, 16, 2, c('#3d6fb5'), 0);
+    vbox(ctx, x + f * 7 - 4 + wob, y - 15, 8, 7, c('#c8ecff'), 2);    // Kopf
+    vbox(ctx, x + f * 7 - 3 + wob, y - 18, 2, 3, c('#ffe066'), 0);    // Ohren
+    vbox(ctx, x + f * 7 + 1 + wob, y - 18, 2, 3, c('#ffe066'), 0);
+    for (const lx of [-6, -1, 4]) vbox(ctx, x + lx + wob, y - 4, 2, 4, c('#3d6fb5'), 0);   // Beine
+    if (!white) {
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(x + f * 9 - (f < 0 ? 1 : 0) + wob), Math.round(y - 13), 1, 1);
+      if (this.mode === 'wind' && (t >> 2) % 2) pixelText(ctx, '!', x, y - 30, '#ff5a5a', 'center');
+    }
+  }
+}
+
+// ---------- Onibi: Geisterflamme, schießt Feuerkugeln (parieren wirft sie zurück!) ----------
+class Onibi extends Flyer {
+  constructor(x, y) {
+    super(x, y);
+    Object.assign(this, { kind: 'onibi', w: 12, h: 14, hp: 18, maxHp: 18, cd: 70 + Math.random() * 60, kbMul: 1.3, colors: ['#7af0ff', '#3fc6dc', '#ffffff'] });
+  }
+  ai() {
+    const P = this.player;
+    if (this.cd > 0) this.cd--;
+    switch (this.mode) {
+      case 'walk': { const d = this.hover(95, -46, 1.3); if (this.cd <= 0 && d < 240 && P.state !== 'dead') { this.mode = 'wind'; this.mt = 32; } break; }
+      case 'wind':
+        this.vx *= 0.9; this.vy *= 0.9;
+        if (--this.mt <= 0) {
+          const dx = P.x - this.x, dy = (P.y - 20) - (this.y - 7), l = Math.hypot(dx, dy) || 1;
+          G.effects.push(new EnemyShot(this.x, this.y - 7, dx / l * 2.4, dy / l * 2.4, 8, '#7af0ff'));
+          this.mode = 'rec'; this.mt = 24;
+        }
+        break;
+      case 'rec': this.vx *= 0.9; this.vy *= 0.9; if (--this.mt <= 0) { this.mode = 'walk'; this.cd = 110 + Math.random() * 70; } break;
+    }
+  }
+  drawBody(ctx, x, white) {
+    const y = this.y, t = this.t, c = col => white || col, big = this.mode === 'wind' ? 2 : 0;
+    for (let i = 0; i < 4; i++) {
+      const w = 12 - i * 3 + big, h = 7 + ((t + i * 5) % 6), fl = Math.sin(t * 0.3 + i) * 1.5;
+      vbox(ctx, x - w / 2 + fl, y - 4 - h - i * 2, w, h, c(['#3fc6dc', '#7af0ff', '#c8faff', '#ffffff'][i]), 0);
+    }
+    vbox(ctx, x - 4, y - 9, 8, 6, c('#d8e8ec'), 1);              // kleiner Schädel
+    if (!white) {
+      ctx.fillStyle = '#1a1420';
+      ctx.fillRect(Math.round(x - 3), Math.round(y - 8), 2, 2); ctx.fillRect(Math.round(x + 1), Math.round(y - 8), 2, 2);
+      ctx.fillRect(Math.round(x - 1), Math.round(y - 5), 2, 1);
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(80,220,255,0.07)';
+      ctx.fillRect(Math.round(x - 11), Math.round(y - 22), 22, 18); ctx.fillRect(Math.round(x - 7), Math.round(y - 27), 14, 26);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+}
+
+// ---------- Geschoss eines Gegners: zurückparierbar ----------
+class EnemyShot {
+  constructor(x, y, vx, vy, dmg, col) { Object.assign(this, { x, y, vx, vy, dmg, col, t: 0, done: false, friendly: false }); }
+  update() {
+    this.t++; this.x += this.vx; this.y += this.vy;
+    if (this.friendly) {
+      for (const e of G.enemies) {
+        if (e.dead || e.held) continue;
+        if (Math.abs(e.x - this.x) < e.w / 2 + 4 && this.y > e.y - e.h - 4 && this.y < e.y + 4) {
+          hitEnemy(e, { dmg: G.player.dmg(14), kx: Math.sign(this.vx) * 3, ky: -3, stun: 40, stop: 6, name: 'Zurückgeworfen' });
+          this.pop(); return;
+        }
+      }
+    } else {
+      const P = G.player;
+      if (Math.abs(P.x - this.x) < P.w / 2 + 3 && this.y > P.y - P.h && this.y < P.y) {
+        if (P.hurt(this.dmg, Math.sign(this.vx) * 2, -2, this) && !this.friendly) { this.pop(); return; }
+      }
+    }
+    if (this.t > 260 || (typeof solidAt === 'function' && solidAt(this.x, this.y))) this.pop();
+  }
+  pop() { this.done = true; FX.burst(this.x, this.y, [this.col, '#ffffff'], 8, 1.6, 1, 14, 0); }
+  reflect(dir) {                                  // Parade: fliegt schneller zurück und trifft Gegner
+    this.friendly = true; this.vx = dir * 4.2; this.vy = -0.2; this.col = '#ffd36b'; this.t = 0;
+  }
+  draw(ctx) {
+    const s = 3 + ((this.t >> 2) % 2);
+    vbox(ctx, this.x - s, this.y - s, s * 2, s * 2, this.col, 0);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(this.x - 1), Math.round(this.y - 1), 2, 2);
+  }
+}
+
+// ---------- Gozu (Ochsenkopf) und Mezu (Pferdegesicht): Wächter der Unterwelt ----------
+class Gozu extends Oni {
+  constructor(x, y, horse = false) {
+    super(x, y);
+    Object.assign(this, { kind: horse ? 'mezu' : 'gozu', hp: 110, maxHp: 110, kbMul: 0.6, horse,
+      colors: horse ? ['#8a8a92', '#3a2a4a', '#e8e0d0'] : ['#5a3a2a', '#7a1a1a', '#d8c8a0'] });
+  }
+  drawBody(ctx, x, white) {
+    drawOni(ctx, x, this.y, this.facing, this.rig, this.drawOpts(white), this.horse ? ONI_V.mezu : ONI_V.gozu);
     if (!white && this.mode === 'wind' && (this.t >> 2) % 2) pixelText(ctx, '!', x, this.y - this.h - 22, '#ff5a5a', 'center');
   }
 }

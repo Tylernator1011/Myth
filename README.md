@@ -3,7 +3,7 @@
 Ein 2D-Action-Platformer im Pixel-Voxel-Stil. Du reist durch Welten und Zeiten voller asiatischer Mythologien,
 besiegst Monster und Bosse, nimmst Jobs an und baust deinen eigenen Charakter mit Ausrüstung, Traits und Skill-Trees.
 
-**Stand: Tutorial im brennenden Dorf Kirihara, danach frei im Dorf.**
+**Stand: Tutorial im brennenden Dorf Kirihara, danach eine offene Welt aus drei Reichen.**
 
 ## Ablauf
 1. **Charakter erstellen:** Volk (leicht / mittel / schwer), Name und Farben. Alles andere schaltet man im Spiel frei.
@@ -16,9 +16,24 @@ besiegst Monster und Bosse, nimmst Jobs an und baust deinen eigenen Charakter mi
 6. **Boss: Kommandant Gōzan.** Unaufhaltsam, bis seine Haltung bricht. Keulenschwung, Bodenschlag mit Wellen
    (drüberspringen), Sturmangriff (ausweichen; rennt er gegen die Wand, ist er betäubt), ruft ab halber Kraft Verstärkung.
 7. **Sieg:** Das Feuer erlischt, die Dorfbewohner jubeln, man erhält den ersten Skill-Tree (Sonnenrad).
-   Danach bleibt man einfach im Dorf, mit einer Strohpuppe zum Üben. Im Titelmenü ist zusätzlich die Trainingsarena offen.
+   Danach öffnet sich die Welt. Im Titelmenü ist zusätzlich die Trainingsarena offen.
 
-Stirbt man, geht es am Anfang des letzten Kampfabschnitts weiter.
+Stirbt man im Tutorial, geht es am Anfang des letzten Kampfabschnitts weiter.
+
+## Offene Welt: drei Reiche
+Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusammen, aber ohne Sperren: alles ist von Anfang an erreichbar.
+
+| Reich | Räume | Gegner |
+|---|---|---|
+| **Menschenwelt** | Kirihara, Bambushain, Kappa-Teich, Bergpfad, Gipfel des Kunlun, Tiefe Höhle | Kappa, Oni-Plünderer, Oni, Raijū |
+| **Himmel** (über dem Gipfel) | Wolkentor, Wolkenmeer, Jadepalast, Donnergipfel | Himmelssoldaten (Tianbing), Raijū |
+| **Unterwelt / Yomi** (unter dem Bambushain) | Yomi-Tor, Sanzu-Fluss, Knochenfeld, Halle des Enma | Onibi (Irrlichter), Gaki, Gozu und Mezu |
+
+- **Schreine:** rasten (Benutzen-Taste) heilt Leben und Ki, speichert und belebt die Gegner im Raum neu. Stirbt man, wacht man am letzten Schrein auf.
+- **Truhen:** Waffen (Jian, Guandao, fehlende Startwaffen), Rüstungen (Lamellen, Ō-Yoroi) und alle vier Traits sind in der Welt versteckt.
+- **Gefahren:** Dornen, Lava, Blitze und der Sturz durch die Wolken kosten Leben und setzen dich auf sicheren Boden zurück. Gegner, die man hineinwirft, sterben.
+- **Karte** (M, Tab oder Select am Gamepad): besuchte Räume in der Farbe ihres Reichs, Schreine, offene Truhen und unerforschte Nachbarräume (?).
+- **Onibi-Feuerbälle** kann man mit einer Parade zurückschleudern.
 
 ## Pause-Menü (Esc)
 - **Ausrüstung:** freigeschaltete Waffen, Rüstungen, Traits und Skill-Trees wechseln
@@ -57,20 +72,22 @@ Stirbt man, geht es am Anfang des letzten Kampfabschnitts weiter.
 |---|---|
 | `src/engine.js` | Eingabe (frei belegbar), Voxel-Zeichnen, Partikel |
 | `src/world.js` | Level (Dorf, Arena), Hintergründe, Feuer, Physik |
+| `src/rooms.js` | Offene Welt: alle Räume, Kachel-Kollision, Grafik der drei Reiche |
 | `src/gear.js` | Völker, Waffen, Rüstungen, Gewichts-Regeln |
 | `src/rig.js` | Skelett-Animation und Zeichnen aller Figuren |
 | `src/moves.js` | Movesets aller Waffen |
 | `src/player.js` | Spieler, Angriffe, Techniken |
-| `src/enemies.js` | Gegner (Kappa, Oni, Oni-Plünderer, Kommandant Gōzan), Dorfbewohner |
+| `src/enemies.js` | Gegner (Kappa, Oni, Oni-Plünderer, Gōzan, Tianbing, Raijū, Onibi, Gozu/Mezu), Dorfbewohner |
 | `src/combat.js` | Treffer, Kombo-Zähler, Traits, Arena-Wellen |
 | `src/skills.js` | Skill-Trees |
 | `src/save.js` | Spielstand und Einstellungen |
-| `src/story.js` | Tutorial: Ablauf, Hinweise, Dialoge, Checkpoints; danach freies Dorf |
+| `src/story.js` | Tutorial: Ablauf, Hinweise, Dialoge, Checkpoints |
+| `src/explore.js` | Erkunden: Raumwechsel, Schreine, Truhen, Gefahren, Karte |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |
 
 ## Nächste Schritte
-1. Reise in neue Welten (China, Indien, Korea …), Jobs/Quests
+1. Bosse für Himmel und Unterwelt, Jobs/Quests, mehr Räume
 2. Ausrüstung und Upgrades zum Finden und Verbessern, Traits als Belohnungen
 3. Mehr Skill-Trees (Ziel 50) und mehr Stufen
 4. Musik und Soundeffekte

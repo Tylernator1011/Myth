@@ -37,7 +37,7 @@ class Player {
   gainKi(n) { this.ki = Math.min(KI_MAX, this.ki + n * (Skills.has('sonne', 2) ? 1.4 : 1)); }
   reset() {
     Object.assign(this, {
-      x: G.spawnX || 80, y: LEVEL.ground, vx: 0, vy: 0, w: 10, h: 40, facing: 1, forcePose: null,
+      x: G.spawnX || 80, y: LEVEL.ground, vx: 0, vy: 0, w: 10, h: 40, facing: 1, forcePose: null, isPlayer: true,
       rig: clonePose(HERO_POSES.idle),
       onGround: true, plat: null, drop: 0,
       hp: 100, maxHp: 100, state: 'move', st: 0, t: 0,
@@ -164,6 +164,7 @@ class Player {
     FX.num(this.x, this.y - 56, 'PARIERT', '#ffd36b');
     this.gainKi(20); Skills.track('parries'); gameEvent('parry');
     if (src instanceof BossWave) { src.done = true; return; }
+    if (src instanceof EnemyShot) { src.reflect(this.facing); return; }     // Geschoss fliegt zurück
     src.hitDone = true;
     if (src.boss) {                                // Boss: kein Taumeln, aber viel Haltungsschaden und Angriff abgebrochen
       if (!(src.stagger > 0)) {

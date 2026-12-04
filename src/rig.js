@@ -406,6 +406,9 @@ const ONI_V = {
            skin: '#4f6fa8', cloth: '#6b4a2e', mane: '#1a1420', horn: '#efe3c4', iron: '#5a4a3a', club: 13 },
   boss:  { B: { th: 15, sh: 15, torso: 23, shDrop: 4, neck: 1, headH: 11, ua: 13, fa: 13 }, k: 1.3,
            skin: '#3a3f6e', cloth: '#a3282b', mane: '#e8e0d0', horn: '#ffd36b', iron: '#2a2630', club: 34, armor: '#c9a24a', spikes: true },
+  // Höllenwächter: Gozu (Ochsenkopf, dunkelbraun, große Hörner) und Mezu (Pferdegesicht, grau, weiße Mähne)
+  gozu:  { B: ONI_B, k: 1.08, skin: '#5a3a2a', cloth: '#7a1a1a', mane: '#1a1010', horn: '#d8c8a0', iron: '#2a2630', club: 28 },
+  mezu:  { B: ONI_B, k: 1.05, skin: '#8a8a92', cloth: '#3a2a4a', mane: '#e8e0d0', horn: '#6a6a72', iron: '#2a2630', club: 28 },
 };
 function drawOni(ctx, x, y, f, R, o = {}, V = ONI_V.oni) {
   const K = solveRig(R, V.B, o.grounded !== false), S = _S, tint = o.tint;

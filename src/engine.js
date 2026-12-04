@@ -8,11 +8,11 @@ const BUFFER = 9;              // Eingabepuffer in Frames (für flüssige Kombos
 
 const G = {
   frame: 0, hitstop: 0, shake: 0, started: false,
-  mode: 'title',            // title | play | menu (Menü offen, Spiel steht)
+  mode: 'title',            // title | play | menu (Menü offen, Spiel steht) | map (Karte)
   wave: 0, waveT: 0, kills: 0,
   traits: [],
   hasTrait(t) { return this.traits.includes(t); },
-  cam: { x: 0 },
+  cam: { x: 0, y: 0 },
   msg: null, cutscene: false, onDeath: null,
   settings: { shake: true, hints: true, nums: true, full: true },
   enemies: [], effects: [], player: null,
@@ -26,12 +26,12 @@ const DEFAULT_KEYS = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
   jump: ['Space'], light: ['KeyJ', 'Mouse0'], heavy: ['KeyK', 'Mouse2'], grab: ['KeyL'],
   dash: ['ShiftLeft', 'ShiftRight'], parry: ['KeyQ', 'Mouse3'], interact: ['KeyE'],
-  skill1: ['KeyU'], skill2: ['KeyI'], skill3: ['KeyO'],
+  skill1: ['KeyU'], skill2: ['KeyI'], skill3: ['KeyO'], map: ['KeyM', 'Tab'],
 };
 const ACTION_NAMES = {
   left: 'Links', right: 'Rechts', up: 'Hoch / Zielen', down: 'Runter', jump: 'Springen',
   light: 'Schlag', heavy: 'Schwerer Schlag', grab: 'Packen / Werfen', dash: 'Dash', parry: 'Parieren',
-  interact: 'Benutzen', skill1: 'Technik 1', skill2: 'Technik 2', skill3: 'Technik 3',
+  interact: 'Benutzen', skill1: 'Technik 1', skill2: 'Technik 2', skill3: 'Technik 3', map: 'Karte',
 };
 const KEYMAP = { pause: ['Escape'] };
 const ACTION_OF = {};
@@ -111,6 +111,7 @@ const Input = {
       p.parry = b(6);                                   // LT
       p.skill1 = b(4); p.skill2 = b(5); p.skill3 = b(10); // LB, RB, linker Stick drücken
       p.pause = b(9);                                   // Start
+      p.map = b(8);                                     // Select / Back
       p.interact = b(12);                               // Steuerkreuz hoch
     }
     for (const a in p) if (p[a] && !this.padPrev[a]) { this.buf[a] = BUFFER; this.any = true; }
@@ -192,7 +193,7 @@ const FX = {
   update() {
     for (const p of this.parts) {
       p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= 0.96;
-      if (p.y > LEVEL.ground) { p.y = LEVEL.ground; p.vy *= -0.35; p.vx *= 0.6; }
+      if (LEVEL.grid ? solidAt(p.x, p.y) : p.y > LEVEL.ground) { p.y = LEVEL.grid ? p.y - p.vy : LEVEL.ground; p.vy *= -0.35; p.vx *= 0.6; }
       p.life--;
     }
     this.parts = this.parts.filter(p => p.life > 0);

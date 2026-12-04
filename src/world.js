@@ -169,6 +169,7 @@ function buildMountains(cBody, cTop, snow) {
 }
 
 function buildWorld() {
+  if (LEVEL.grid) { buildRoomArt(); return; }
   const gy = LEVEL.ground;
   if (LEVEL.theme === 'shrine') {
     BG.sky = buildSky(['#1d1238', '#2b1647', '#43195a', '#62215f', '#86305f', '#ad445b', '#d0625a', '#e8865f', '#f4a86a'], [276, 108, 30, '#ffe6a8', '#ffc987']);
@@ -339,8 +340,9 @@ function drawFires(ctx, front) {
 
 function drawBackground(ctx) {
   ctx.drawImage(BG.sky, 0, 0);
-  ctx.drawImage(BG.far, -Math.round(G.cam.x * 0.15), 0);
-  ctx.drawImage(BG.mid, -Math.round(G.cam.x * 0.4), 0);
+  const oy = LEVEL.grid ? Math.round((LEVEL.h - VH - (G.cam.y || 0)) * 0.08) : 0;   // leichte Tiefe beim Klettern
+  ctx.drawImage(BG.far, -Math.round(G.cam.x * 0.15), oy);
+  ctx.drawImage(BG.mid, -Math.round(G.cam.x * 0.4), oy * 2);
   if (LEVEL.theme === 'village' && FIRE_LEVEL > 0) {   // rotes Flackern am Horizont
     ctx.fillStyle = `rgba(255,80,30,${(0.06 + Math.sin(G.frame * 0.05) * 0.02) * FIRE_LEVEL})`;
     ctx.fillRect(0, 110, VW, 80);
@@ -359,11 +361,14 @@ function drawWorld(ctx) {
   ctx.globalCompositeOperation = 'source-over';
 }
 // Blütenblätter (Schrein) oder Funken (Dorf)
+const partKind = () => LEVEL.grid ? themeOf().parts : LEVEL.theme === 'village' ? 'embers' : 'petals';
 function updatePetals() {
-  const embers = LEVEL.theme === 'village';
+  const k = partKind(), embers = k === 'embers' || k === 'sparkle';
   for (const p of PETALS) {
     p.p += 0.05;
-    if (embers) {
+    if (k === 'rain') { p.x -= 1.2; p.y += 5 + p.s * 3; if (p.y > VH) { p.y = -6; p.x = Math.random() * (VW + 60); } }
+    else if (k === 'dust') { p.x += Math.sin(p.p) * 0.15; p.y += Math.cos(p.p * 0.7) * 0.1; }
+    else if (embers) {
       p.x += -0.2 + Math.sin(p.p * 1.3) * 0.4; p.y -= 0.3 + p.s * 0.5;
       if (p.y < -4) { p.y = VH + 2; p.x = Math.random() * VW; }
     } else {
@@ -373,7 +378,18 @@ function updatePetals() {
     if (p.x < -4) p.x = VW + 4;
   }
 }
+const PART_COLS = { leaves: ['#8fbf6a', '#5f9a44'], snow: ['#ffffff', '#d8e0f0'], sparkle: ['#fff6c0', '#ffd36b'], rain: ['#8a8ab8', '#6a6a98'], dust: ['#5a5066', '#7a6a8a'], embers: ['#ffd36b', '#ff7a2a'] };
 function drawPetals(ctx) {
+  if (LEVEL.grid) {
+    const k = partKind(), cl = PART_COLS[k] || PART_COLS.leaves;
+    for (const p of PETALS) {
+      if (k === 'sparkle' && (G.frame + (p.p * 10 | 0)) % 20 < 6) continue;
+      ctx.fillStyle = p.s > 0.6 ? cl[0] : cl[1];
+      const x = Math.round(p.x - G.cam.x * 0.1 * p.s) % (VW + 8);
+      ctx.fillRect(x < 0 ? x + VW + 8 : x, Math.round(p.y), k === 'leaves' ? 2 : 1, k === 'rain' ? 4 : 1);
+    }
+    return;
+  }
   const embers = LEVEL.theme === 'village';
   if (embers && FIRE_LEVEL < 0.1) return;
   for (const p of PETALS) {
@@ -386,6 +402,7 @@ function drawPetals(ctx) {
 // ---------- Physik ----------
 // Einbahn-Plattformen (von unten durchspringbar), feste Hindernisse (solids) und Kampf-Sperren (lockL/lockR)
 function moveBody(e) {
+  if (LEVEL.grid) return moveGrid(e);
   const half = e.w / 2, prevX = e.x;
   e.x += e.vx;
   e.wall = 0;

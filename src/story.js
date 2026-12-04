@@ -64,7 +64,7 @@ const Story = {
     this.fade = 1;
     if (BEATS[cp].enter) BEATS[cp].enter(this);
   },
-  stop() { this.active = false; G.onDeath = null; gameEvent = () => {}; G.cutscene = false; Input.block = false; },
+  stop() { this.active = false; Explore.stop(); G.onDeath = null; gameEvent = () => {}; G.cutscene = false; Input.block = false; },
   respawn() {
     G.msg = { text: 'NOCH EINMAL!', t: 90 };
     const keepIntro = this.flags.bossIntro;
@@ -110,6 +110,7 @@ const Story = {
   // ---------- Zeichnen in der Welt ----------
   drawWorld(ctx) {
     if (!this.active) return;
+    if (LEVEL.grid) { for (const v of this.npcs) v.draw(ctx); return; }
     // Fass mit den Waffen der Dorfwache
     const open = this.flags.barrel || Save.data.story.weapon, gy = LEVEL.ground, x = BARREL_X;
     vbox(ctx, x - 9, gy - 22, 18, 22, '#7a5230', 2);
@@ -379,7 +380,7 @@ const BEATS = [
           [ELDER, 'Es gibt viele solcher Siegel in allen Ländern und Zeiten. Ruh dich aus, Held. Deine Reise beginnt erst.']);
       }
       if (S.flags.seal && !S.talking) {
-        Save.data.story.done = true; Save.write();
+        Save.data.story.done = true; Save.write(); S.flags.fromTutorial = true;
         S.setHint('Probier die Sonnenscheibe mit {skill1} an der Strohpuppe aus!', 420);
         return true;                         // Tutorial vorbei: weiter geht es frei im Dorf
       }
@@ -390,13 +391,10 @@ const BEATS = [
   { cp: true, spawn: 2260,
     enter(S) {
       S.checkpoint();
-      if (!S.flags.victory) {                // direkt geladen (Weiterspielen)
-        S.flags.victory = true; FIRE_LEVEL = 0; S.unlock();
-        S.npc(2320, 'wave', { look: { skin: '#d9a477', hair: '#e8e0d0', outfit: '#3a2f4f', accent: '#c9a24a' }, name: ELDER, facing: -1 });
-        for (const x of [380, 820, 1240, 1900, 2190, 2350]) S.npc(x, 'idle', { facing: Math.random() < 0.5 ? -1 : 1 });
-      }
+      if (!S.flags.victory) { S.flags.victory = true; FIRE_LEVEL = 0; S.unlock(); }   // direkt geladen (Weiterspielen)
       S.flags.free = true;
-      G.enemies.push(new Dummy(2440));
+      if (!G.enemies.some(e => e.dummy)) G.enemies.push(new Dummy(2440));
+      Explore.begin(!S.flags.fromTutorial);
     },
     update() { return false; } },
 ];

@@ -34,7 +34,7 @@
   function startArena() {
     if (G.settings.full) UI.enterFull();
     UI.close(); Story.stop(); G.arena = true; G.mode = 'play'; Input.clear();
-    loadLevel('shrine');
+    loadLevel('shrine'); G.cam.y = 0;
     G.spawnX = 80;
     G.enemies = [new Dummy(200)];
     G.effects = []; G.wave = 0; G.waveT = 60;
@@ -44,7 +44,7 @@
   }
   function toTitle() {
     Story.stop(); G.arena = false; G.mode = 'title';
-    loadLevel('village'); G.enemies = []; G.effects = [];
+    loadLevel('village'); G.enemies = []; G.effects = []; G.cam.y = 0;
     if (Save.data && Save.data.story.done) FIRE_LEVEL = 0;   // nach dem Tutorial brennt das Dorf nicht mehr
     UI.openTitle();
   }
@@ -65,6 +65,10 @@
     updatePetals(); updateFires();
     if (G.shake > 0.3) G.shake *= 0.84; else G.shake = 0;
     if (G.mode === 'title') { G.cam.x = (Math.sin(G.frame * 0.002) * 0.5 + 0.5) * (LEVEL.w - VW); Input.decay(); return; }
+    if (G.mode === 'map') {
+      if (Input.take('map') || Input.take('pause') || Input.take('interact')) G.mode = 'play';
+      Input.decay(); return;
+    }
     if (G.mode !== 'play') { Input.decay(); return; }
     if (Input.buf.pause > 0) { Input.buf.pause = 0; pause(); return; }
     if (G.hitstop > 0) { G.hitstop--; return; }     // Eingaben bleiben im Puffer
@@ -76,6 +80,8 @@
     FX.update();
     Combo.tick();
     Story.update();
+    Explore.update();
+    if (G.mode !== 'play') { Input.decay(); return; }
     if (G.arena) updateWaves();
     if (G.msg && --G.msg.t <= 0) G.msg = null;
     const P = G.player;
@@ -83,6 +89,10 @@
     let target = clamp(P.x - VW / 2 + P.facing * 28, lo, Math.max(lo, hi));
     if (G.cutscene && Story.boss) target = clamp((P.x + Story.boss.x) / 2 - VW / 2, lo, Math.max(lo, hi));
     G.cam.x += (target - G.cam.x) * 0.1;
+    if (LEVEL.grid) {                                  // Räume der offenen Welt: Kamera folgt auch nach oben/unten
+      const ty = clamp(P.y - 130, 0, Math.max(0, LEVEL.h - VH));
+      G.cam.y += (ty - G.cam.y) * 0.12;
+    } else G.cam.y = 0;
     Input.decay();
   }
 
@@ -92,10 +102,11 @@
     const sx = sh ? (Math.random() * 2 - 1) * sh : 0, sy = sh ? (Math.random() * 2 - 1) * sh * 0.6 : 0;
     drawBackground(ctx);
     ctx.save();
-    ctx.translate(Math.round(-G.cam.x + sx), Math.round(sy));
+    ctx.translate(Math.round(-G.cam.x + sx), Math.round(-G.cam.y + sy));
     drawWorld(ctx);
     if (G.mode !== 'title') {
       Story.drawWorld(ctx);
+      Explore.drawWorld(ctx);
       for (const f of G.effects) if (f instanceof FoxFire) f.draw(ctx);
       for (const e of G.enemies) e.draw(ctx);
       G.player.draw(ctx);
@@ -105,7 +116,8 @@
     FX.draw(ctx);
     ctx.restore();
     drawPetals(ctx);
-    if (G.mode !== 'title') drawHUD();
+    if (G.mode !== 'title') { drawHUD(); Explore.drawHUD(ctx); }
+    if (G.mode === 'map') Explore.drawMap(ctx);
     else { ctx.fillStyle = 'rgba(14,8,22,0.35)'; ctx.fillRect(0, 0, VW, VH); }
   }
 

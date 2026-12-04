@@ -1,0 +1,339 @@
+'use strict';
+// ============================================================
+//  Erkunden: Raumwechsel, Schreine, Truhen, Gefahren, Karte
+//  Läuft nach dem Tutorial. Kirihara ist der Mittelpunkt der Welt:
+//  links geht es in den Bambushain (und tief hinab nach Yomi),
+//  rechts über den Bergpfad hinauf bis in den Himmel.
+// ============================================================
+
+const ENEMY_MAKERS = {
+  kappa: (x, y) => new Kappa(x, y), gaki: (x, y) => new Gaki(x, y), oni: (x, y) => new Oni(x, y),
+  tianbing: (x, y) => new Tianbing(x, y), raiju: (x, y) => new Raiju(x, y), onibi: (x, y) => new Onibi(x, y),
+  gozu: (x, y) => new Gozu(x, y, false), mezu: (x, y) => new Gozu(x, y, true),
+};
+const OPPOSITE = { L: 'R', R: 'L', U: 'D', D: 'U' };
+const VILLAGE_LOOK_ELDER = { skin: '#d9a477', hair: '#e8e0d0', outfit: '#3a2f4f', accent: '#c9a24a' };
+
+const Explore = {
+  active: false, roomId: null, fade: 0, lastSafe: null, entry: null, restT: 0, hintMap: false,
+
+  world() {
+    const S = Save.data;
+    if (!S.world) S.world = { room: START_ROOM, shrine: START_ROOM, seen: [START_ROOM], chests: [], realms: ['mensch'] };
+    return S.world;
+  },
+
+  // Nach dem Tutorial (Abschnitt 10): Welt öffnen. fresh = direkt geladen (Weiterspielen)
+  begin(fresh) {
+    this.active = true;
+    const W = this.world();
+    G.onDeath = () => this.respawn();
+    if (fresh && W.shrine !== START_ROOM) { this.toShrine(); return; }
+    this.roomId = START_ROOM; W.room = START_ROOM;
+    ROOMS.kirihara.legacy && Object.assign(LEVEL, { room: ROOMS.kirihara, roomId: START_ROOM, grid: null, h: VH, lockL: -30, lockR: LEVEL.w + 30 });
+    if (fresh) this.populateKirihara();
+    this.entry = { x: G.player.x, y: G.player.y }; this.lastSafe = null;
+    if (!W.introDone) {
+      W.introDone = true; Save.write();
+      Story.talk([ELDER, 'Die Welt steht dir offen. Im Westen liegt der Bambushain. Man sagt, tief darunter beginnt Yomi, das Reich der Toten.'],
+        [ELDER, 'Im Osten führt der Bergpfad zum Gipfel. Dort oben, heißt es, öffnet sich ein Tor zum Himmel.'],
+        [ELDER, 'Ruh dich an Schreinen aus. Dort heilst du dich, und dort wachst du wieder auf, wenn du fällst.']);
+      Story.setHint('{map}: Karte. Geh nach links oder rechts aus dem Dorf hinaus!', 600);
+    }
+  },
+  stop() { this.active = false; this.roomId = null; },
+
+  populateKirihara() {
+    const S = Story;
+    S.npcs = [];
+    S.npc(2320, 'wave', { look: VILLAGE_LOOK_ELDER, name: ELDER, facing: -1 });
+    for (const x of [380, 820, 1240, 1900, 2190, 2350]) S.npc(x, 'idle', { facing: Math.random() < 0.5 ? -1 : 1 });
+    if (!G.enemies.some(e => e.dummy)) G.enemies.push(new Dummy(2440));
+  },
+  spawnEnemies() {
+    const R = ROOMS[this.roomId];
+    G.enemies = [];
+    for (const [kind, c, r] of R.ene || []) {
+      const e = ENEMY_MAKERS[kind](c * TILE + 8, r * TILE);
+      e.facing = -1;
+      G.enemies.push(e);
+    }
+  },
+
+  // ---------- Raumwechsel ----------
+  leave(side) {
+    const R = ROOMS[this.roomId];
+    const ex = R.exits.find(e => e.s === side);
+    if (ex) this.go(ex.to, this.roomId, OPPOSITE[side]);
+  },
+  go(id, src, side) {
+    const W = this.world(), P = G.player, T = ROOMS[id];
+    const ex = T.exits.find(e => e.s === side && e.to === src) || T.exits.find(e => e.s === side);
+    this.load(id);
+    if (P.held) { P.held.held = false; P.held = null; }
+    if (P.state === 'hold' || P.state === 'slam') P.setState('move');
+    if (T.legacy) { P.x = side === 'L' ? 6 : LEVEL.w - 6; P.y = LEVEL.ground; }
+    else if (side === 'L') { P.x = 10; P.y = (ex.b + 1) * TILE; }
+    else if (side === 'R') { P.x = LEVEL.w - 10; P.y = (ex.b + 1) * TILE; }
+    else {
+      P.x = (ex.a + ex.b + 1) / 2 * TILE;
+      if (side === 'U') { P.y = P.h + 4; P.vy = Math.max(P.vy, 1); }
+      else { P.y = LEVEL.h - 2; P.vy = -10.5; P.airJumps = P.stats.airJumps; P.airDash = 1; if (P.state !== 'move') P.setState('move'); }
+    }
+    this.entry = { x: P.x, y: side === 'D' ? LEVEL.h - 40 : P.y };
+    this.snapCam();
+    this.announce(T);
+    W.room = id; Save.write();
+  },
+  load(id) {
+    const W = this.world(), T = ROOMS[id];
+    loadRoom(id);
+    this.roomId = id; this.lastSafe = null; this.fade = 1;
+    G.effects = []; FX.parts = [];
+    Story.npcs = [];
+    this.spawnEnemies();
+    if (T.legacy) this.populateKirihara();
+    if (!W.seen.includes(id)) W.seen.push(id);
+  },
+  announce(T) {
+    const W = this.world();
+    if (!W.realms.includes(T.realm)) {
+      W.realms.push(T.realm);
+      const RL = REALMS[T.realm];
+      G.msg = { text: RL.name.toUpperCase(), sub: RL.sub, t: 220 };
+    } else G.msg = { text: T.name.toUpperCase(), t: 90 };
+  },
+  snapCam() {
+    const P = G.player;
+    G.cam.x = clamp(P.x - VW / 2, 0, Math.max(0, LEVEL.w - VW));
+    G.cam.y = LEVEL.grid ? clamp(P.y - 130, 0, Math.max(0, LEVEL.h - VH)) : 0;
+  },
+  shrinePos(id) {
+    const T = ROOMS[id];
+    if (T.legacy) return { x: T.shrineX, y: LEVELS[T.legacy].ground };
+    return { x: T.shrine[0] * TILE + 8, y: T.shrine[1] * TILE };
+  },
+  // Am letzten Schrein aufwachen
+  toShrine() {
+    const W = this.world(), P = G.player;
+    this.load(W.shrine);
+    const s = this.shrinePos(W.shrine);
+    G.spawnX = s.x; P.reset(); P.x = s.x - 14; P.y = s.y; P.facing = 1;
+    this.entry = { x: P.x, y: P.y };
+    W.room = W.shrine;
+    this.snapCam();
+  },
+  respawn() {
+    this.toShrine();
+    Combo.reset();
+    G.msg = { text: 'WIEDERERWACHT', sub: 'AM SCHREIN: ' + ROOMS[this.roomId].name.toUpperCase(), t: 120 };
+  },
+
+  // ---------- jeden Frame ----------
+  update() {
+    if (!this.active || G.mode !== 'play') return;
+    const P = G.player, L = LEVEL, W = this.world();
+    if (this.fade > 0) this.fade = Math.max(0, this.fade - 0.07);
+    if (this.restT > 0) this.restT--;
+    if (Input.take('map')) { G.mode = 'map'; return; }
+    if (P.state === 'dead') return;
+    // Ausgänge
+    if (L.grid) {
+      if (P.x < -2) return this.leave('L');
+      if (P.x > L.w + 2) return this.leave('R');
+      if (P.y - P.h < -2) return this.leave('U');
+      if (P.y - P.h > L.h) return this.leave('D');
+    } else if (L.room) {
+      if (P.x < -10) return this.leave('L');
+      if (P.x > L.w + 10) return this.leave('R');
+    }
+    // Gefahren: Schaden, zurück auf sicheren Boden
+    if (L.grid) {
+      if (touchesHazard(P)) {
+        if (P.state === 'dash') P.setState('move');
+        P.inv = 0;
+        P.hurt(14, 0, -2);
+        if (P.hp > 0) {
+          const s = this.lastSafe || this.entry;
+          P.x = s.x; P.y = s.y; P.vx = 0; P.vy = 0; P.inv = 70;
+          FX.burst(P.x, P.y - 20, ['#ffffff', '#c9b4ff'], 14, 2, 1, 20);
+        }
+      } else if (P.onGround && P.state === 'move' && P.x > 20 && P.x < L.w - 20) this.lastSafe = { x: P.x, y: P.y };
+      for (const e of G.enemies) {
+        if (!e.dead && !e.dying && !e.fly && touchesHazard(e)) { e.hp = 0; e.dying = true; e.hitstun = 1; }
+      }
+    }
+    // Schrein und Truhen
+    const R = L.room;
+    if (!R) return;
+    const near = (x, y, r = 22) => Math.abs(P.x - x) < r && Math.abs(P.y - y) < 26;
+    const press = () => P.onGround && P.state === 'move' && !Story.talking && Input.take('interact');
+    if (R.shrine || R.shrineX) {
+      const s = this.shrinePos(this.roomId);
+      if (near(s.x, s.y, 26) && press()) this.rest();
+    }
+    (R.chests || []).forEach((ch, i) => {
+      const key = this.roomId + ':' + i;
+      if (W.chests.includes(key)) return;
+      if (near(ch[0] * TILE + 8, ch[1] * TILE) && press()) this.openChest(ch[2], key, ch[0] * TILE + 8, ch[1] * TILE);
+    });
+    // Ältester gibt Rat
+    if (R.legacy) {
+      const el = Story.npcs.find(v => v.name === ELDER);
+      if (el && Math.abs(P.x - el.x) < 30 && press()) this.elderTalk();
+    }
+  },
+  rest() {
+    const P = G.player, W = this.world();
+    P.hp = P.maxHp; P.ki = KI_MAX;
+    W.shrine = this.roomId; W.room = this.roomId; Save.write();
+    this.spawnEnemies();
+    if (ROOMS[this.roomId].legacy) this.populateKirihara();
+    this.restT = 90;
+    G.msg = { text: 'GERASTET', sub: 'LEBEN UND KI VOLL · SPIEL GESPEICHERT', t: 120 };
+    FX.burst(P.x, P.y - 20, ['#ffd36b', '#ffffff', '#8ff3ff'], 26, 2.2, 2, 34, -0.02);
+  },
+  openChest(item, key, x, y) {
+    const W = this.world(), P = G.player;
+    W.chests.push(key);
+    let text = '', sub = 'IM PAUSENMENÜ AUSRÜSTEN';
+    if (item.w) {
+      const list = Array.isArray(item.w) ? item.w : [item.w];
+      const id = list.find(w => !Save.has('weapons', w));
+      if (id) { Save.unlock('weapons', id); text = byId(WEAPONS, id).name; }
+    } else if (item.a) {
+      if (!Save.has('armors', item.a)) { Save.unlock('armors', item.a); text = byId(ARMORS, item.a).name; }
+    } else if (item.t) {
+      if (!Save.has('traits', item.t)) { Save.unlock('traits', item.t); const T = TRAITS.find(t => t.id === item.t); text = T.name; sub = 'TRAIT · IM PAUSENMENÜ AUSRÜSTEN'; }
+    }
+    if (!text) { text = 'Heilkraut'; sub = 'LEBEN UND KI VOLL'; P.hp = P.maxHp; P.ki = KI_MAX; }
+    Save.write();
+    G.msg = { text: text.toUpperCase(), sub, t: 180 };
+    G.shake = Math.max(G.shake, 3);
+    FX.burst(x, y - 10, ['#ffd36b', '#ffffff', '#f2c14e'], 30, 2.6, 2, 36, 0.05);
+  },
+  elderTalk() {
+    const W = this.world(), lines = [];
+    if (!W.realms.includes('unterwelt')) lines.push([ELDER, 'Im Bambushain klafft ein Loch im Boden. Wer hinabsteigt, findet das Tor nach Yomi.']);
+    if (!W.realms.includes('himmel')) lines.push([ELDER, 'Über dem Gipfel des Kunlun schweben Wolken wie Stufen. Spring hinauf, dann siehst du das Himmelstor.']);
+    if (!lines.length) lines.push([ELDER, 'Du warst im Himmel und in der Unterwelt? Dann bist du weiter gereist als jeder vor dir.']);
+    const left = Object.keys(ROOMS).reduce((n, id) => n + (ROOMS[id].chests || []).filter((c, i) => !W.chests.includes(id + ':' + i)).length, 0);
+    if (left) lines.push([ELDER, `Es heißt, noch ${left} Schätze liegen verborgen in den drei Reichen.`]);
+    Story.talk(...lines);
+  },
+
+  // ---------- Zeichnen in der Welt ----------
+  drawWorld(ctx) {
+    if (!this.active) return;
+    const R = LEVEL.room, W = this.world(), P = G.player;
+    if (!R) return;
+    const t = G.frame;
+    if (R.shrine) {
+      const s = this.shrinePos(this.roomId);
+      drawHokora(ctx, s.x, s.y, t, W.shrine === this.roomId);
+    }
+    if (R.shrine || R.shrineX) {
+      const s = this.shrinePos(this.roomId);
+      if (Math.abs(P.x - s.x) < 26 && Math.abs(P.y - s.y) < 26) pixelText(ctx, Story.fmt('{interact} RASTEN'), s.x, s.y - 58 - ((t >> 4) % 2), '#ffd36b', 'center');
+    }
+    (R.chests || []).forEach((ch, i) => {
+      const x = ch[0] * TILE + 8, y = ch[1] * TILE, open = W.chests.includes(this.roomId + ':' + i);
+      drawChest(ctx, x, y, open, t);
+      if (!open && Math.abs(P.x - x) < 22 && Math.abs(P.y - y) < 26) pixelText(ctx, Story.fmt('{interact} ÖFFNEN'), x, y - 30 - ((t >> 4) % 2), '#ffd36b', 'center');
+    });
+    if (R.legacy) {
+      const el = Story.npcs.find(v => v.name === ELDER);
+      if (el && Math.abs(P.x - el.x) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} REDEN'), el.x, el.y - 56, '#f3e9dc', 'center');
+    }
+    drawHazardsLive(ctx);
+  },
+  drawHUD(ctx) {
+    if (!this.active) return;
+    if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade})`; ctx.fillRect(0, 0, VW, VH); }
+    if (this.restT > 0) { ctx.fillStyle = `rgba(255,220,140,${this.restT / 90 * 0.25})`; ctx.fillRect(0, 0, VW, VH); }
+  },
+
+  // ---------- Karte ----------
+  drawMap(ctx) {
+    const W = this.world();
+    ctx.fillStyle = 'rgba(10,6,18,0.92)'; ctx.fillRect(0, 0, VW, VH);
+    pixelText(ctx, 'KARTE', VW / 2, 8, '#f2c14e', 'center');
+    const CW = 18, CH = 14, ox = VW / 2 - 3 * CW, oy = 120;     // Kirihara-Mitte etwa in der Bildmitte
+    const known = new Set(W.seen);
+    const ghosts = new Set();
+    for (const id of W.seen) for (const e of ROOMS[id].exits) if (!known.has(e.to)) ghosts.add(e.to);
+    // Verbindungen
+    const centre = id => { const m = ROOMS[id].map; return [ox + (m[0] + m[2] / 2) * CW, oy + (m[1] + m[3] / 2) * CH]; };
+    ctx.fillStyle = '#3a2a4a';
+    for (const id of W.seen) for (const e of ROOMS[id].exits) {
+      const [ax, ay] = centre(id), [bx, by] = centre(e.to);
+      const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) | 0;
+      for (let k = 0; k <= n; k += 3) ctx.fillRect(Math.round(ax + (bx - ax) * k / n), Math.round(ay + (by - ay) * k / n), 1, 1);
+    }
+    for (const id of ghosts) {
+      const m = ROOMS[id].map, x = ox + m[0] * CW, y = oy + m[1] * CH;
+      ctx.fillStyle = '#4a3a5a';
+      for (let k = 0; k < m[2] * CW; k += 4) { ctx.fillRect(x + k, y, 2, 1); ctx.fillRect(x + k, y + m[3] * CH - 1, 2, 1); }
+      for (let k = 0; k < m[3] * CH; k += 4) { ctx.fillRect(x, y + k, 1, 2); ctx.fillRect(x + m[2] * CW - 1, y + k, 1, 2); }
+      pixelText(ctx, '?', x + m[2] * CW / 2, y + m[3] * CH / 2 - 4, '#5a4a6a', 'center');
+    }
+    for (const id of W.seen) {
+      const T = ROOMS[id], m = T.map, x = ox + m[0] * CW, y = oy + m[1] * CH, col = REALMS[T.realm].col;
+      ctx.fillStyle = mixHex(col, -0.62); ctx.fillRect(x + 1, y + 1, m[2] * CW - 2, m[3] * CH - 2);
+      ctx.fillStyle = mixHex(col, -0.2);
+      ctx.fillRect(x + 1, y + 1, m[2] * CW - 2, 1); ctx.fillRect(x + 1, y + m[3] * CH - 2, m[2] * CW - 2, 1);
+      ctx.fillRect(x + 1, y + 1, 1, m[3] * CH - 2); ctx.fillRect(x + m[2] * CW - 2, y + 1, 1, m[3] * CH - 2);
+      if (T.shrine || T.shrineX) { ctx.fillStyle = W.shrine === id ? '#ffd36b' : '#a08a5a'; ctx.fillRect(x + 4, y + 4, 3, 3); }
+      const left = (T.chests || []).some((c, i) => !W.chests.includes(id + ':' + i));
+      if (left) { ctx.fillStyle = '#c9a24a'; ctx.fillRect(x + m[2] * CW - 7, y + 4, 3, 2); }
+    }
+    // Spieler
+    if (this.roomId) {
+      const m = ROOMS[this.roomId].map, P = G.player;
+      const px = ox + m[0] * CW + clamp(P.x / LEVEL.w, 0, 1) * m[2] * CW;
+      const py = oy + m[1] * CH + clamp((P.y - 20) / (LEVEL.grid ? LEVEL.h : VH), 0, 1) * m[3] * CH;
+      if ((G.frame >> 3) % 2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); }
+      pixelText(ctx, ROOMS[this.roomId].name.toUpperCase(), VW / 2, 22, '#f3e9dc', 'center');
+    }
+    // Legende
+    let lx = 14;
+    for (const k of ['mensch', 'himmel', 'unterwelt']) {
+      const on = W.realms.includes(k), RL = REALMS[k];
+      ctx.fillStyle = on ? RL.col : '#3a2a4a'; ctx.fillRect(lx, VH - 14, 6, 6);
+      pixelText(ctx, on ? RL.name.toUpperCase() : '???', lx + 9, VH - 15, on ? '#f3e9dc' : '#5a4a6a');
+      lx += on ? 18 + asc(RL.name).length * 8 : 60;
+    }
+    pixelText(ctx, Story.fmt('{map} ZURÜCK'), VW - 8, VH - 15, '#7a6a8a', 'right');
+  },
+};
+
+// Kleiner Wegschrein (Hokora) mit Laterne
+function drawHokora(ctx, x, gy, t, active) {
+  vbox(ctx, x - 12, gy - 6, 24, 6, '#6e6a66', 2);
+  vbox(ctx, x - 9, gy - 24, 18, 18, '#7a4b33', 2);
+  vbox(ctx, x - 13, gy - 28, 26, 4, '#2a1a22', 2);
+  vbox(ctx, x - 9, gy - 32, 18, 4, '#2a1a22', 2);
+  ctx.fillStyle = '#c8372d'; ctx.fillRect(x - 9, gy - 22, 18, 2);
+  const glow = active ? 0.85 + Math.sin(t * 0.1) * 0.15 : 0.45;
+  ctx.fillStyle = active ? '#ffd36b' : '#a08a5a'; ctx.fillRect(x - 3, gy - 18, 6, 8);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = `rgba(255,200,110,${0.12 * glow})`;
+  ctx.fillRect(x - 22, gy - 44, 44, 44); ctx.fillRect(x - 14, gy - 52, 28, 56);
+  ctx.globalCompositeOperation = 'source-over';
+  if (active && t % 24 === 0) FX.burst(x + (Math.random() - 0.5) * 16, gy - 30, ['#ffd36b'], 1, 0.4, 1, 40, -0.02);
+}
+function drawChest(ctx, x, gy, open, t) {
+  if (open) {
+    vbox(ctx, x - 9, gy - 10, 18, 10, '#5a3a24', 2);
+    vbox(ctx, x - 9, gy - 16, 18, 4, '#6b4a2e', 1);
+    return;
+  }
+  const bob = 0;
+  vbox(ctx, x - 9, gy - 11 + bob, 18, 11, '#8a5a34', 2);
+  vbox(ctx, x - 10, gy - 15 + bob, 20, 5, '#a06a3a', 2);
+  ctx.fillStyle = '#e8b43a'; ctx.fillRect(x - 10, gy - 11, 20, 1); ctx.fillRect(x - 1, gy - 12, 3, 4);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = `rgba(255,210,120,${0.12 + Math.sin(t * 0.08) * 0.06})`;
+  ctx.fillRect(x - 14, gy - 24, 28, 24);
+  ctx.globalCompositeOperation = 'source-over';
+}

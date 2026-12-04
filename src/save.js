@@ -14,6 +14,7 @@ const Save = {
       unlocked: { weapons: ['faust'], armors: ['gewand'], traits: [] },
       traits: [],
       story: { cp: 0, weapon: false, done: false },
+      world: { room: 'kirihara', shrine: 'kirihara', seen: ['kirihara'], chests: [], realms: ['mensch'] },
     };
   },
   load() {
