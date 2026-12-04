@@ -378,7 +378,7 @@ function updatePetals() {
     if (p.x < -4) p.x = VW + 4;
   }
 }
-const PART_COLS = { leaves: ['#8fbf6a', '#5f9a44'], snow: ['#ffffff', '#d8e0f0'], sparkle: ['#fff6c0', '#ffd36b'], rain: ['#8a8ab8', '#6a6a98'], dust: ['#5a5066', '#7a6a8a'], embers: ['#ffd36b', '#ff7a2a'] };
+const PART_COLS = { leaves: ['#8fbf6a', '#5f9a44'], snow: ['#ffffff', '#d8e0f0'], sparkle: ['#fff6c0', '#ffd36b'], rain: ['#8a8ab8', '#6a6a98'], dust: ['#5a5066', '#7a6a8a'], embers: ['#ffd36b', '#ff7a2a'], petals: ['#f9cfdc', '#ee93b0'] };
 function drawPetals(ctx) {
   if (LEVEL.grid) {
     const k = partKind(), cl = PART_COLS[k] || PART_COLS.leaves;
@@ -386,7 +386,7 @@ function drawPetals(ctx) {
       if (k === 'sparkle' && (G.frame + (p.p * 10 | 0)) % 20 < 6) continue;
       ctx.fillStyle = p.s > 0.6 ? cl[0] : cl[1];
       const x = Math.round(p.x - G.cam.x * 0.1 * p.s) % (VW + 8);
-      ctx.fillRect(x < 0 ? x + VW + 8 : x, Math.round(p.y), k === 'leaves' ? 2 : 1, k === 'rain' ? 4 : 1);
+      ctx.fillRect(x < 0 ? x + VW + 8 : x, Math.round(p.y), k === 'leaves' || k === 'petals' ? 2 : 1, k === 'rain' ? 4 : 1);
     }
     return;
   }

@@ -28,10 +28,11 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 
 | Reich | Räume | Gegner |
 |---|---|---|
-| **Menschenwelt** | Kirihara, Bambushain, Kappa-Teich, Fuchswald von Inari, Bergpfad, Reisterrassen, Küste von Ise, Gipfel des Kunlun, Tiefe Höhle | Kappa, Oni-Plünderer, Oni, Raijū |
-| **Himmel** (über dem Gipfel) | Wolkentor, Wolkenmeer, Jadepalast, Donnergipfel, Pfirsichgarten, Sternenbrücke | Himmelssoldaten (Tianbing), Raijū |
-| **Unterwelt / Yomi** (unter dem Bambushain) | Yomi-Tor, Sanzu-Fluss, Knochenfeld, Halle des Enma, Blutteich, Nadelberg | Onibi (Irrlichter), Gaki, Gozu und Mezu |
+| **Menschenwelt** | Kirihara, Bambushain, Kappa-Teich, Fuchswald von Inari, Bergpfad, Reisterrassen, Küste von Ise, Gipfel des Kunlun, Tiefe Höhle, *neu:* Kirschhügel, Kranichsee, Nebelwald, Kranichpass, Perlenbucht, Sturmklippen | Kappa, Oni-Plünderer, Oni, Raijū |
+| **Himmel** (über dem Gipfel) | Wolkentor, Wolkenmeer, Jadepalast, Donnergipfel, Pfirsichgarten, Sternenbrücke, *neu:* Mondtempel, Drachenturm, Thron des Jadekaisers, Sonnenpalast, Jadeterrassen, Wolkenschlucht, Raijins Feste | Himmelssoldaten (Tianbing), Raijū |
+| **Unterwelt / Yomi** (unter dem Bambushain) | Yomi-Tor, Sanzu-Fluss, Knochenfeld, Halle des Enma, Blutteich, Nadelberg, *neu:* Aschefeld, Kettenschlucht, Eishölle Guren, Wurmgruben, Ahnengruft | Onibi (Irrlichter), Gaki, Gozu und Mezu |
 
+- **Große Gebiete:** Die 18 neuen Gebiete sind mehrstöckig (bis zu 10 Kartenfelder breit oder 3 Stockwerke hoch) und werden in `src/worldgen.js` aus festen Bauplänen gebaut. Sie sehen also immer gleich aus. Truhen gibt es dort noch keine.
 - **Schreine:** rasten (Benutzen-Taste) heilt Leben und Ki und speichert. Stirbt man, wacht man am letzten Schrein auf.
 - **Gegner kehren erst nach 5 Minuten Spielzeit zurück**, egal wie oft man den Raum verlässt und wieder betritt. Gegner können auch durch Durchgänge laufen (sie tauchen nach 45 Sekunden wieder auf).
 - **Truhen:** Waffen (Jian, Guandao, fehlende Startwaffen), Rüstungen (Lamellen, Ō-Yoroi), alle vier Traits und Lebens-Upgrades (z. B. Pfirsich der Unsterblichkeit) sind in der Welt versteckt.
@@ -96,6 +97,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/engine.js` | Eingabe (frei belegbar), Voxel-Zeichnen, Partikel |
 | `src/world.js` | Level (Dorf, Arena), Hintergründe, Feuer, Physik |
 | `src/rooms.js` | Offene Welt: alle Räume, Kachel-Kollision, Grafik der drei Reiche |
+| `src/worldgen.js` | Baumeister für die großen, mehrstöckigen Gebiete (Baupläne mit festem Seed) |
 | `src/gear.js` | Völker, Waffen, Rüstungen, Gewichts-Regeln |
 | `src/rig.js` | Skelett-Animation und Zeichnen aller Figuren |
 | `src/moves.js` | Movesets aller Waffen |

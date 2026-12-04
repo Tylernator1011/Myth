@@ -81,7 +81,11 @@ const Explore = {
   // ---------- Raumwechsel ----------
   leave(side) {
     const R = ROOMS[this.roomId];
-    const ex = R.exits.find(e => e.s === side);
+    const P = G.player, all = R.exits.filter(e => e.s === side);
+    // bei mehreren Durchgängen auf einer Seite den nächstgelegenen nehmen
+    const pos = side === 'L' || side === 'R' ? Math.floor((P.y - 1) / TILE) : Math.floor(P.x / TILE);
+    const dist = e => pos < e.a ? e.a - pos : pos > e.b ? pos - e.b : 0;
+    const ex = all.sort((a, b) => dist(a) - dist(b))[0];
     if (ex) this.go(ex.to, this.roomId, OPPOSITE[side]);
   },
   go(id, src, side) {

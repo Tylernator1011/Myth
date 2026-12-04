@@ -39,10 +39,11 @@ const ROOMS = {
 
   bambus: { name: 'Bambushain', realm: 'mensch', theme: 'forest', cols: 48, rows: 28, map: [-2, -1, 2, 2],
     solid: [[0, 26, 20, 2], [24, 26, 24, 2]],
-    plat: [[4, 22, 6], [18, 22, 7], [12, 19, 6], [4, 16, 6], [14, 13, 8], [26, 15, 6], [34, 12, 8], [40, 8, 6]],
+    plat: [[4, 22, 6], [18, 22, 7], [12, 19, 6], [4, 16, 6], [14, 13, 8], [26, 15, 6], [34, 12, 8], [40, 8, 6], [0, 12, 4], [40, 4, 4]],
     ene: [['gaki', 8, 26], ['gaki', 32, 26], ['oni', 38, 26], ['gaki', 17, 13], ['kappa', 36, 12]],
     chests: [[44, 8, { t: 'kitsune' }]],
-    exits: [{ s: 'L', a: 23, b: 25, to: 'kappateich' }, { s: 'R', a: 23, b: 25, to: 'kirihara' }, { s: 'D', a: 20, b: 23, to: 'hoehle' }],
+    exits: [{ s: 'L', a: 23, b: 25, to: 'kappateich' }, { s: 'R', a: 23, b: 25, to: 'kirihara' }, { s: 'D', a: 20, b: 23, to: 'hoehle' },
+      { s: 'L', a: 9, b: 11, to: 'kirschhuegel' }, { s: 'U', a: 40, b: 43, to: 'nebelwald' }],
     deco: [['sign', 18, 26]] },
 
   bergpfad: { name: 'Bergpfad', realm: 'mensch', theme: 'mountain', cols: 48, rows: 42, map: [7, -2, 2, 3],
@@ -59,7 +60,7 @@ const ROOMS = {
     ene: [['raiju', 40, 3]],
     shrine: [20, 12],
     chests: [[45, 7, { a: 'lamellen' }]],
-    exits: [{ s: 'D', a: 30, b: 33, to: 'bergpfad' }, { s: 'U', a: 12, b: 15, to: 'wolkentor', need: 'feder' }],
+    exits: [{ s: 'D', a: 30, b: 33, to: 'bergpfad' }, { s: 'U', a: 12, b: 15, to: 'wolkentor', need: 'feder' }, { s: 'L', a: 9, b: 11, to: 'kranichpass' }],
     deco: [['torii', 15, 4, 46, '#e8b43a']] },
 
   // ================= HIMMEL =================
@@ -93,7 +94,7 @@ const ROOMS = {
     haz: [[14, 25, 6, 1], [30, 25, 6, 1]],
     ene: [['raiju', 20, 10], ['raiju', 36, 18], ['tianbing', 40, 26]],
     chests: [[43, 8, { t: 'leigong' }]],
-    exits: [{ s: 'L', a: 9, b: 11, to: 'wolkentor' }],
+    exits: [{ s: 'L', a: 9, b: 11, to: 'wolkentor' }, { s: 'R', a: 23, b: 25, to: 'wolkenschlucht' }],
     deco: [['drum', 44, 26], ['drum', 8, 26]] },
 
   // ================= UNTERWELT =================
@@ -135,17 +136,17 @@ const ROOMS = {
     plat: [[20, 8, 8], [44, 8, 8]],
     ene: [['gozu', 40, 12], ['mezu', 52, 12], ['onibi', 30, 5], ['gaki', 22, 12]],
     chests: [[66, 12, { w: 'guandao' }]],
-    exits: [{ s: 'L', a: 9, b: 11, to: 'knochenfeld' }],
+    exits: [{ s: 'L', a: 9, b: 11, to: 'knochenfeld' }, { s: 'R', a: 9, b: 11, to: 'aschefeld' }],
     deco: [['throne', 60, 12], ['ghostlamp', 10, 12], ['ghostlamp', 34, 12], ['ghostlamp', 58, 12]] },
 
   // ================= NEU: MENSCHENWELT =================
   fuchswald: { name: 'Fuchswald von Inari', realm: 'mensch', theme: 'forest', cols: 48, rows: 28, map: [-7, -1, 2, 2],
     solid: [[0, 26, 48, 2], [0, 0, 4, 26], [4, 12, 14, 1]],
-    plat: [[36, 22, 6], [30, 22, 4], [28, 19, 6], [20, 16, 6], [26, 13, 4], [32, 10, 6]],
+    plat: [[36, 22, 6], [30, 22, 4], [28, 19, 6], [20, 16, 6], [26, 13, 4], [32, 10, 6], [42, 12, 6]],
     ene: [['gaki', 30, 26], ['kappa', 14, 26], ['gaki', 22, 16], ['oni', 38, 26], ['oni', 24, 26], ['gozu', 44, 26], ['raiju', 34, 6], ['onibi', 12, 18]],
     shrine: [8, 12],
     chests: [[34, 10, { hp: 15, n: 'Fuchsperle' }], [45, 26, { key: 'laterne', guard: true }]],
-    exits: [{ s: 'R', a: 23, b: 25, to: 'kappateich' }],
+    exits: [{ s: 'R', a: 23, b: 25, to: 'kappateich' }, { s: 'R', a: 9, b: 11, to: 'kirschhuegel' }],
     deco: [['torii', 10, 26, 50, '#d8402a'], ['torii', 18, 26, 50, '#d8402a'], ['torii', 26, 26, 50, '#d8402a'], ['fox', 14, 12], ['fox', 4, 12], ['lantern', 34, 26]] },
 
   reisfelder: { name: 'Reisterrassen', realm: 'mensch', theme: 'rice', cols: 72, rows: 14, map: [9, 0, 3, 1],
@@ -164,16 +165,16 @@ const ROOMS = {
     ene: [['kappa', 20, 12], ['oni', 26, 12], ['kappa', 44, 12], ['gozu', 48, 12], ['tianbing', 52, 12], ['raiju', 58, 4], ['raiju', 66, 3]],
     shrine: [8, 12],
     chests: [[63, 8, { hp: 15, n: 'Meeresperle' }], [69, 9, { key: 'feder', guard: true }]],
-    exits: [{ s: 'L', a: 9, b: 11, to: 'reisfelder' }],
+    exits: [{ s: 'L', a: 9, b: 11, to: 'reisfelder' }, { s: 'R', a: 6, b: 8, to: 'perlenbucht' }],
     deco: [['torii', 66, 9, 40, '#d8402a'], ['rope', 64, 8], ['lantern', 14, 12]] },
 
   // ================= NEU: HIMMEL =================
   himmelsgarten: { name: 'Pfirsichgarten', realm: 'himmel', theme: 'heaven', cols: 48, rows: 28, map: [7, -7, 2, 2],
     solid: [[0, 26, 22, 2], [26, 26, 22, 2], [0, 12, 14, 1]],
-    plat: [[20, 22, 8], [12, 22, 6], [6, 18, 6], [14, 15, 6], [30, 22, 6], [36, 19, 6], [40, 15, 6], [34, 11, 6], [40, 7, 6]],
+    plat: [[20, 22, 8], [12, 22, 6], [6, 18, 6], [14, 15, 6], [30, 22, 6], [36, 19, 6], [40, 15, 6], [34, 11, 6], [40, 7, 6], [40, 3, 4]],
     ene: [['tianbing', 8, 26], ['tianbing', 40, 26], ['raiju', 24, 8], ['raiju', 44, 4]],
     chests: [[42, 7, { hp: 20, n: 'Pfirsich der Unsterblichkeit' }]],
-    exits: [{ s: 'D', a: 22, b: 25, to: 'wolkentor' }, { s: 'L', a: 9, b: 11, to: 'sternenbruecke' }],
+    exits: [{ s: 'D', a: 22, b: 25, to: 'wolkentor' }, { s: 'L', a: 9, b: 11, to: 'sternenbruecke' }, { s: 'U', a: 40, b: 43, to: 'jadeterrassen' }],
     deco: [['peach', 6, 26], ['peach', 32, 26], ['peach', 44, 26], ['peach', 8, 12], ['lamp', 16, 26], ['lamp', 28, 26]] },
 
   sternenbruecke: { name: 'Sternenbrücke', realm: 'himmel', theme: 'stars', cols: 144, rows: 14, map: [1, -7, 6, 1],
@@ -183,7 +184,7 @@ const ROOMS = {
     haz: [[0, 13, 28, 1], [32, 13, 112, 1]],
     ene: [['raiju', 18, 5], ['tianbing', 36, 12], ['raiju', 66, 5], ['tianbing', 84, 12], ['raiju', 100, 5], ['raiju', 120, 5], ['tianbing', 132, 12]],
     chests: [[61, 6, { hp: 15, n: 'Sternensplitter' }]],
-    exits: [{ s: 'R', a: 9, b: 11, to: 'himmelsgarten' }, { s: 'D', a: 28, b: 31, to: 'jadepalast' }],
+    exits: [{ s: 'R', a: 9, b: 11, to: 'himmelsgarten' }, { s: 'D', a: 28, b: 31, to: 'jadepalast' }, { s: 'L', a: 9, b: 11, to: 'mondtempel' }],
     deco: [['lamp', 4, 12], ['lamp', 136, 12], ['lamp', 58, 12], ['lamp', 106, 12], ['torii', 84, 12, 50, '#e8b43a']] },
 
   // ================= NEU: UNTERWELT =================
@@ -203,7 +204,7 @@ const ROOMS = {
     ene: [['gaki', 32, 16], ['gaki', 24, 19], ['onibi', 20, 10], ['onibi', 40, 18], ['gaki', 8, 26]],
     shrine: [4, 26],
     chests: [[2, 9, { hp: 20, n: 'Herz des Berges' }]],
-    exits: [{ s: 'R', a: 9, b: 11, to: 'blutsee' }],
+    exits: [{ s: 'R', a: 9, b: 11, to: 'blutsee' }, { s: 'L', a: 23, b: 25, to: 'wurmgruben' }],
     deco: [['torii', 44, 12, 46, '#3a1a1a'], ['bones', 30, 16]] },
 };
 const START_ROOM = 'kirihara';
@@ -351,6 +352,20 @@ THEMES.blood = Object.assign({}, THEMES.hell, { bg: 'hell', top: '#7a1a2a', hi: 
   liq: ['#4a0612', '#8a0a1e', '#d8203a', '#ff8a9a'] });
 THEMES.needle = Object.assign({}, THEMES.hell, { bg: 'hell', haz: 'spikes', body: '#3a2a34', body2: '#34242e', top: '#5a4a5a', hi: '#8a7a8a',
   sky: ['#0a0610', '#100818', '#160a20', '#1c0c28', '#220e30', '#281038', '#2e1240', '#341448', '#3a1650'], sun: [90, 40, 12, '#c8b8d8', '#8a7a9a'] });
+THEMES.sakura = Object.assign({}, THEMES.forest, { top: '#7ab04a', hi: '#f6b3c8', plat: '#8a4a3a', parts: 'petals',
+  sky: ['#2a2040', '#3a2a50', '#5a3a62', '#7a4a6a', '#9a5a72', '#c0707a', '#e08a82', '#f0a890', '#f8c8a8'], sun: [280, 90, 20, '#fff0e0', '#ffd0c0'],
+  far: ['#5a3a5a', '#7a4a6a', '#f0d0e0'], mid: '#3a2238' });
+THEMES.lake = Object.assign({}, THEMES.coast, { body: '#4a5a4a', body2: '#425242', top: '#6a9a5a', hi: '#9ac87a', plat: '#7a5a34', parts: 'leaves',
+  sky: ['#1a2a4a', '#22345a', '#2a3e66', '#344a72', '#3e567c', '#4a6486', '#587490', '#688498', '#7a92a0'], sun: [300, 44, 12, '#f8f0ff', '#d8d8f0'] });
+THEMES.mist = Object.assign({}, THEMES.forest, { bg: 'forest', body: '#34302e', body2: '#2e2a28', top: '#5a7a5a', hi: '#8aa88a', parts: 'dust',
+  sky: ['#3a4a4a', '#425252', '#4a5a5a', '#526262', '#5a6a6a', '#627272', '#6a7a7a', '#728282', '#7a8a8a'], sun: null, mid: '#2a3434' });
+THEMES.ice = Object.assign({}, THEMES.mountain, { body: '#3a4a6a', body2: '#34425e', top: '#c8e8ff', hi: '#ffffff', plat: '#8ab8d8', trim: '#5a7a9a', parts: 'snow',
+  sky: ['#04060e', '#060a16', '#0a0e1e', '#0e1426', '#121a2e', '#162036', '#1a263e', '#1e2c46', '#22324e'], sun: [90, 50, 14, '#c8e8ff', '#8ab8d8'],
+  far: ['#1a2a44', '#24385a', '#a8c8e8'], mid: '#101a2c' });
+THEMES.ash = Object.assign({}, THEMES.hell, { bg: 'hell', body: '#3a3434', body2: '#342e2e', top: '#6a6262', hi: '#9a8a8a', parts: 'dust',
+  sky: ['#0a0808', '#100c0c', '#161010', '#1c1414', '#221818', '#2a1c1a', '#32201c', '#3a241e', '#422820'] });
+THEMES.tomb = Object.assign({}, THEMES.cave, { bg: 'cave', body: '#423a34', body2: '#3a332d', top: '#7a6e5e', hi: '#a09078', plat: '#7a6448', trim: '#4a3a2a', parts: 'dust',
+  sky: ['#100c0a', '#14100c', '#18130e', '#1c1610', '#201912', '#241c14', '#281f16', '#2c2218', '#30251a'] });
 const themeOf = () => THEMES[LEVEL.theme] || THEMES.forest;
 
 function buildRoomArt() {
@@ -422,6 +437,7 @@ function buildRoomArt() {
       else if (th === 'hell') { if (v < 0.1) drawBones(c, x + 8, gy); else if (v < 0.16) { c.fillStyle = '#3a1418'; c.fillRect(x + 6, gy - 9, 2, 9); } }
       else if (th === 'storm') { if (v < 0.12) vbox(c, x + 2, gy - 8, 11, 8, '#5a5a78', 2); }
       else if (th === 'rice') { if (v < 0.55) { c.fillStyle = v < 0.3 ? '#9ac850' : '#d8c060'; c.fillRect(x + 3, gy - 6, 1, 6); c.fillRect(x + 7, gy - 8, 1, 8); c.fillRect(x + 11, gy - 5, 1, 5); c.fillRect(x + 6, gy - 9, 3, 1); } }
+      else if (th === 'sakura') { if (v < 0.1) drawSakura(c, x + 8, gy, R, 0.7); else if (v < 0.3) { c.fillStyle = '#f6b3c8'; c.fillRect(x + 5, gy - 1, 2, 1); c.fillRect(x + 10, gy - 1, 1, 1); } }
       else if (th === 'sea') { if (v < 0.08) { c.fillStyle = '#f0d0c0'; c.fillRect(x + 6, gy - 2, 3, 2); } else if (v < 0.16) { c.fillStyle = '#5a8a4a'; c.fillRect(x + 4, gy - 7, 1, 7); c.fillRect(x + 6, gy - 5, 1, 5); } }
     }
     // Tropfsteine unter Decken
