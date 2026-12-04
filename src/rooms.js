@@ -34,7 +34,7 @@ const ROOMS = {
     haz: [[20, 13, 8, 1]],
     ene: [['kappa', 10, 12], ['kappa', 34, 12], ['kappa', 40, 12], ['gaki', 47, 9], ['kappa', 64, 12]],
     chests: [[64, 7, { w: 'jian' }]],
-    exits: [{ s: 'R', a: 9, b: 11, to: 'bambus' }],
+    exits: [{ s: 'R', a: 9, b: 11, to: 'bambus' }, { s: 'L', a: 9, b: 11, to: 'fuchswald' }],
     deco: [['lantern', 6, 12], ['lantern', 31, 12]] },
 
   bambus: { name: 'Bambushain', realm: 'mensch', theme: 'forest', cols: 48, rows: 28, map: [-2, -1, 2, 2],
@@ -46,11 +46,11 @@ const ROOMS = {
     deco: [['sign', 18, 26]] },
 
   bergpfad: { name: 'Bergpfad', realm: 'mensch', theme: 'mountain', cols: 48, rows: 42, map: [7, -2, 2, 3],
-    solid: [[0, 40, 48, 2], [0, 0, 6, 34], [42, 0, 6, 40], [6, 0, 24, 2], [34, 0, 8, 2],
+    solid: [[0, 40, 48, 2], [0, 0, 6, 34], [42, 0, 6, 37], [6, 0, 24, 2], [34, 0, 8, 2],
       [20, 33, 8, 1], [30, 30, 8, 1], [10, 24, 8, 1], [6, 21, 6, 1], [26, 15, 8, 1], [36, 12, 6, 1]],
     plat: [[10, 36, 8], [22, 27, 6], [14, 18, 8], [26, 9, 6], [27, 6, 9]],
     ene: [['oni', 24, 40], ['gaki', 24, 33], ['kappa', 12, 24], ['gaki', 29, 15], ['raiju', 20, 12]],
-    exits: [{ s: 'L', a: 37, b: 39, to: 'kirihara' }, { s: 'U', a: 30, b: 33, to: 'gipfel' }],
+    exits: [{ s: 'L', a: 37, b: 39, to: 'kirihara' }, { s: 'U', a: 30, b: 33, to: 'gipfel' }, { s: 'R', a: 37, b: 39, to: 'reisfelder' }],
     deco: [['lantern', 34, 40]] },
 
   gipfel: { name: 'Gipfel des Kunlun', realm: 'mensch', theme: 'mountain', cols: 48, rows: 14, map: [7, -3, 2, 1],
@@ -65,10 +65,10 @@ const ROOMS = {
   // ================= HIMMEL =================
   wolkentor: { name: 'Wolkentor', realm: 'himmel', theme: 'heaven', cols: 48, rows: 28, map: [7, -5, 2, 2],
     solid: [[0, 26, 10, 2], [14, 26, 34, 2], [0, 12, 16, 1], [32, 12, 16, 1]],
-    plat: [[8, 22, 8], [17, 19, 6], [25, 16, 6], [16, 12, 16]],
+    plat: [[8, 22, 8], [17, 19, 6], [25, 16, 6], [16, 12, 16], [20, 8, 6], [22, 4, 4]],
     shrine: [6, 12],
-    exits: [{ s: 'D', a: 10, b: 13, to: 'gipfel' }, { s: 'L', a: 9, b: 11, to: 'wolkenmeer' }, { s: 'R', a: 9, b: 11, to: 'donnergipfel' }],
-    deco: [['torii', 24, 12, 64, '#e8b43a'], ['lamp', 36, 12], ['lamp', 44, 12], ['lamp', 30, 26]] },
+    exits: [{ s: 'D', a: 10, b: 13, to: 'gipfel' }, { s: 'L', a: 9, b: 11, to: 'wolkenmeer' }, { s: 'R', a: 9, b: 11, to: 'donnergipfel' }, { s: 'U', a: 22, b: 25, to: 'himmelsgarten' }],
+    deco: [['torii', 40, 12, 64, '#e8b43a'], ['lamp', 33, 12], ['lamp', 46, 12], ['lamp', 30, 26]] },
 
   wolkenmeer: { name: 'Wolkenmeer', realm: 'himmel', theme: 'heaven', cols: 96, rows: 14, map: [3, -5, 4, 1],
     solid: [[0, 12, 12, 1], [18, 12, 8, 1], [32, 10, 6, 1], [44, 12, 10, 1], [60, 11, 6, 1], [72, 12, 8, 1], [86, 12, 10, 1]],
@@ -80,12 +80,12 @@ const ROOMS = {
     deco: [['lamp', 4, 12], ['lamp', 90, 12]] },
 
   jadepalast: { name: 'Jadepalast', realm: 'himmel', theme: 'palace', cols: 72, rows: 28, map: [0, -6, 3, 2],
-    solid: [[0, 26, 72, 2], [0, 0, 72, 2], [6, 16, 30, 1], [44, 16, 22, 1]],
-    plat: [[36, 22, 6], [40, 19, 4], [26, 12, 10]],
+    solid: [[0, 26, 72, 2], [0, 0, 52, 2], [56, 0, 16, 2], [6, 16, 30, 1], [44, 16, 22, 1]],
+    plat: [[36, 22, 6], [40, 19, 4], [26, 12, 10], [49, 12, 4], [54, 8, 4], [51, 4, 4]],
     ene: [['tianbing', 14, 26], ['tianbing', 50, 26], ['tianbing', 20, 16], ['tianbing', 54, 16], ['raiju', 34, 7]],
     chests: [[29, 12, { a: 'panzer' }]],
-    exits: [{ s: 'R', a: 23, b: 25, to: 'wolkenmeer' }],
-    deco: [['throne', 58, 16], ['lamp', 8, 26], ['lamp', 64, 26]] },
+    exits: [{ s: 'R', a: 23, b: 25, to: 'wolkenmeer' }, { s: 'U', a: 52, b: 55, to: 'sternenbruecke' }],
+    deco: [['throne', 62, 16], ['lamp', 8, 26], ['lamp', 64, 26]] },
 
   donnergipfel: { name: 'Donnergipfel', realm: 'himmel', theme: 'storm', cols: 48, rows: 28, map: [9, -5, 2, 2],
     solid: [[0, 12, 8, 1], [0, 26, 48, 2], [22, 22, 4, 4]],
@@ -123,11 +123,11 @@ const ROOMS = {
     deco: [['bones', 6, 12], ['bones', 80, 12], ['ghostlamp', 26, 12], ['ghostlamp', 64, 12]] },
 
   knochenfeld: { name: 'Knochenfeld', realm: 'unterwelt', theme: 'hell', cols: 48, rows: 28, map: [4, 3, 2, 2],
-    solid: [[0, 12, 10, 1], [0, 26, 48, 2], [14, 17, 8, 1], [28, 22, 8, 1]],
-    plat: [[22, 20, 4], [8, 15, 4]],
+    solid: [[0, 12, 10, 1], [0, 26, 40, 2], [44, 26, 4, 2], [14, 17, 8, 1], [28, 22, 8, 1]],
+    plat: [[22, 20, 4], [8, 15, 4], [39, 22, 6]],
     haz: [[36, 25, 3, 1]],
-    ene: [['gozu', 20, 26], ['gaki', 32, 26], ['onibi', 24, 8], ['mezu', 42, 26]],
-    exits: [{ s: 'L', a: 9, b: 11, to: 'sanzu' }, { s: 'R', a: 23, b: 25, to: 'enma' }],
+    ene: [['gozu', 20, 26], ['gaki', 32, 26], ['onibi', 24, 8], ['mezu', 10, 26]],
+    exits: [{ s: 'L', a: 9, b: 11, to: 'sanzu' }, { s: 'R', a: 23, b: 25, to: 'enma' }, { s: 'D', a: 40, b: 43, to: 'blutsee' }],
     deco: [['bones', 6, 26], ['bones', 14, 26], ['bones', 30, 26], ['torii', 12, 26, 48, '#3a1a1a']] },
 
   enma: { name: 'Halle des Enma', realm: 'unterwelt', theme: 'hell', cols: 72, rows: 14, map: [6, 4, 3, 1],
@@ -137,6 +137,74 @@ const ROOMS = {
     chests: [[66, 12, { w: 'guandao' }]],
     exits: [{ s: 'L', a: 9, b: 11, to: 'knochenfeld' }],
     deco: [['throne', 60, 12], ['ghostlamp', 10, 12], ['ghostlamp', 34, 12], ['ghostlamp', 58, 12]] },
+
+  // ================= NEU: MENSCHENWELT =================
+  fuchswald: { name: 'Fuchswald von Inari', realm: 'mensch', theme: 'forest', cols: 48, rows: 28, map: [-7, -1, 2, 2],
+    solid: [[0, 26, 48, 2], [0, 0, 4, 26], [4, 12, 14, 1]],
+    plat: [[36, 22, 6], [30, 22, 4], [28, 19, 6], [20, 16, 6], [26, 13, 4], [32, 10, 6]],
+    ene: [['gaki', 30, 26], ['kappa', 14, 26], ['gaki', 22, 16], ['oni', 40, 26], ['raiju', 34, 6]],
+    shrine: [8, 12],
+    chests: [[34, 10, { hp: 15, n: 'Fuchsperle' }]],
+    exits: [{ s: 'R', a: 23, b: 25, to: 'kappateich' }],
+    deco: [['torii', 10, 26, 50, '#d8402a'], ['torii', 18, 26, 50, '#d8402a'], ['torii', 26, 26, 50, '#d8402a'], ['fox', 14, 12], ['fox', 4, 12], ['lantern', 34, 26]] },
+
+  reisfelder: { name: 'Reisterrassen', realm: 'mensch', theme: 'rice', cols: 72, rows: 14, map: [9, 0, 3, 1],
+    solid: [[0, 12, 16, 2], [16, 10, 12, 4], [28, 8, 12, 6], [40, 10, 10, 4], [50, 12, 22, 2]],
+    plat: [[31, 4, 6]],
+    haz: [[56, 11, 3, 1]],
+    ene: [['kappa', 10, 12], ['gaki', 22, 10], ['oni', 44, 10], ['kappa', 62, 12]],
+    chests: [[33, 4, { hp: 15, n: 'Goldenes Reiskorn' }]],
+    exits: [{ s: 'L', a: 9, b: 11, to: 'bergpfad' }, { s: 'R', a: 9, b: 11, to: 'kueste' }],
+    deco: [['scarecrow', 20, 10], ['scarecrow', 46, 10], ['lantern', 66, 12]] },
+
+  kueste: { name: 'Küste von Ise', realm: 'mensch', theme: 'coast', cols: 72, rows: 14, map: [12, 0, 3, 1],
+    solid: [[0, 12, 30, 2], [40, 12, 14, 2], [62, 8, 4, 6], [68, 9, 4, 5]],
+    plat: [[33, 9, 4], [55, 10, 5]],
+    haz: [[30, 13, 10, 1], [54, 13, 8, 1], [66, 13, 2, 1]],
+    ene: [['kappa', 20, 12], ['kappa', 44, 12], ['kappa', 50, 12], ['raiju', 58, 4]],
+    shrine: [8, 12],
+    chests: [[63, 8, { hp: 15, n: 'Meeresperle' }]],
+    exits: [{ s: 'L', a: 9, b: 11, to: 'reisfelder' }],
+    deco: [['torii', 66, 9, 40, '#d8402a'], ['rope', 64, 8], ['lantern', 14, 12]] },
+
+  // ================= NEU: HIMMEL =================
+  himmelsgarten: { name: 'Pfirsichgarten', realm: 'himmel', theme: 'heaven', cols: 48, rows: 28, map: [7, -7, 2, 2],
+    solid: [[0, 26, 22, 2], [26, 26, 22, 2], [0, 12, 14, 1]],
+    plat: [[20, 22, 8], [12, 22, 6], [6, 18, 6], [14, 15, 6], [30, 22, 6], [36, 19, 6], [40, 15, 6], [34, 11, 6], [40, 7, 6]],
+    ene: [['tianbing', 8, 26], ['tianbing', 40, 26], ['raiju', 24, 8], ['raiju', 44, 4]],
+    chests: [[42, 7, { hp: 20, n: 'Pfirsich der Unsterblichkeit' }]],
+    exits: [{ s: 'D', a: 22, b: 25, to: 'wolkentor' }, { s: 'L', a: 9, b: 11, to: 'sternenbruecke' }],
+    deco: [['peach', 6, 26], ['peach', 32, 26], ['peach', 44, 26], ['peach', 8, 12], ['lamp', 16, 26], ['lamp', 28, 26]] },
+
+  sternenbruecke: { name: 'Sternenbrücke', realm: 'himmel', theme: 'stars', cols: 144, rows: 14, map: [1, -7, 6, 1],
+    solid: [[0, 12, 8, 1], [20, 12, 8, 1], [32, 12, 8, 1], [56, 12, 6, 1], [80, 12, 8, 1], [104, 12, 6, 1], [128, 12, 16, 1]],
+    plat: [[8, 10, 5], [14, 9, 5], [27, 9, 6], [40, 10, 5], [46, 9, 5], [51, 10, 4], [62, 10, 5], [68, 9, 5], [74, 10, 5],
+      [88, 10, 5], [94, 9, 5], [99, 10, 4], [110, 10, 5], [116, 9, 5], [122, 10, 5], [60, 6, 4]],
+    haz: [[0, 13, 28, 1], [32, 13, 112, 1]],
+    ene: [['raiju', 18, 5], ['tianbing', 36, 12], ['raiju', 66, 5], ['tianbing', 84, 12], ['raiju', 100, 5], ['raiju', 120, 5], ['tianbing', 132, 12]],
+    chests: [[61, 6, { hp: 15, n: 'Sternensplitter' }]],
+    exits: [{ s: 'R', a: 9, b: 11, to: 'himmelsgarten' }, { s: 'D', a: 28, b: 31, to: 'jadepalast' }],
+    deco: [['lamp', 4, 12], ['lamp', 136, 12], ['lamp', 58, 12], ['lamp', 106, 12], ['torii', 84, 12, 50, '#e8b43a']] },
+
+  // ================= NEU: UNTERWELT =================
+  blutsee: { name: 'Blutteich', realm: 'unterwelt', theme: 'blood', cols: 72, rows: 14, map: [3, 5, 3, 1],
+    solid: [[0, 12, 8, 2], [14, 12, 6, 2], [26, 12, 6, 2], [38, 12, 8, 2], [52, 12, 20, 2]],
+    plat: [[9, 9, 4], [21, 9, 4], [33, 9, 4], [47, 9, 4], [60, 8, 4], [64, 4, 4]],
+    haz: [[8, 13, 6, 1], [20, 13, 6, 1], [32, 13, 6, 1], [46, 13, 6, 1]],
+    ene: [['onibi', 18, 6], ['onibi', 42, 5], ['gaki', 28, 12], ['gaki', 40, 12], ['gozu', 56, 12]],
+    chests: [[55, 12, { hp: 15, n: 'Seelenstein' }]],
+    exits: [{ s: 'U', a: 64, b: 67, to: 'knochenfeld' }, { s: 'L', a: 9, b: 11, to: 'nadelberg' }],
+    deco: [['ghostlamp', 4, 12], ['bones', 16, 12], ['ghostlamp', 42, 12], ['bones', 68, 12]] },
+
+  nadelberg: { name: 'Nadelberg', realm: 'unterwelt', theme: 'needle', cols: 48, rows: 28, map: [1, 5, 2, 2],
+    solid: [[0, 26, 48, 2], [38, 12, 10, 1], [30, 16, 6, 1], [22, 19, 5, 1], [14, 22, 5, 1], [0, 9, 8, 1]],
+    plat: [[14, 15, 4], [9, 12, 4], [4, 22, 6]],
+    haz: [[10, 25, 38, 1]],
+    ene: [['gaki', 32, 16], ['gaki', 24, 19], ['onibi', 20, 10], ['onibi', 40, 18], ['gaki', 8, 26]],
+    shrine: [4, 26],
+    chests: [[2, 9, { hp: 20, n: 'Herz des Berges' }]],
+    exits: [{ s: 'R', a: 9, b: 11, to: 'blutsee' }],
+    deco: [['torii', 44, 12, 46, '#3a1a1a'], ['bones', 30, 16]] },
 };
 const START_ROOM = 'kirihara';
 
@@ -266,23 +334,41 @@ const THEMES = {
               far: ['#141018', '#1a1520'], mid: '#0e0b12' },
   hell:     { body: '#4a2228', body2: '#402026', top: '#8a3024', hi: '#d8603a', plat: '#d8c8a8', trim: '#8a7a6a', haz: 'lava', parts: 'embers',
               sky: ['#0a0406', '#120608', '#1a080a', '#24090c', '#300b0e', '#3e0d10', '#4e1010', '#601410', '#741a10'], sun: [80, 46, 16, '#c8372d', '#8a1a1a'],
-              far: ['#1a0608', '#240a0c'], mid: '#140406' },
+              far: ['#1a0608', '#240a0c'], mid: '#140406', liq: ['#8a1a0a', '#c8372d', '#ff7a2a', '#ffd36b'] },
+  rice:     { body: '#5a4030', body2: '#523a2c', top: '#7ab040', hi: '#a8d860', plat: '#8a6038', trim: '#5a3a24', haz: 'thorns', parts: 'leaves',
+              sky: ['#2a3a5a', '#3a4a6a', '#5a5a78', '#8a6a7a', '#b87a6a', '#d8906a', '#e8a868', '#f0c070', '#f8d888'], sun: [250, 118, 22, '#fff0c0', '#ffd890'],
+              far: ['#5a5a7a', '#6a6a8a', '#e8e0f0'], mid: '#4a4a5a' },
+  coast:    { bg: 'sea', body: '#c8b088', body2: '#bca47c', top: '#e8d8a8', hi: '#fff0c8', plat: '#8a6038', trim: '#5a3a24', haz: 'water', parts: 'sparkle',
+              sky: ['#4a8ad0', '#5a96d6', '#6aa2dc', '#7aaee2', '#8abae8', '#9ac6ee', '#aad2f2', '#bad8f4', '#cadef6'], sun: [300, 40, 16, '#fffbe8', '#fff0c0'],
+              far: ['#2a6aa8', '#5a9ad0', '#7a8aa0'], mid: '#2a5a88', liq: ['#1a3a6a', '#2a5a98', '#5a9ad0', '#e8f4ff'] },
+  stars:    { bg: 'heaven', body: '#3a3a6a', body2: '#34345e', top: '#c8d0ff', hi: '#ffffff', plat: '#e8e8ff', trim: '#9aa0d8', haz: 'void', parts: 'sparkle', cloud: true,
+              sky: ['#060818', '#0a0c22', '#0e102c', '#121436', '#161840', '#1a1c4a', '#1e2054', '#22245e', '#262868'], sun: [300, 50, 14, '#fffbe8', '#dcdcff'],
+              far: ['#1a1c40', '#24264e'], mid: '#141634', starry: true },
 };
+THEMES.blood = Object.assign({}, THEMES.hell, { bg: 'hell', top: '#7a1a2a', hi: '#c8304a', parts: 'embers',
+  sky: ['#08020a', '#10040e', '#180614', '#22081a', '#2e0a20', '#3a0c26', '#480e2c', '#561032', '#641238'], sun: [300, 50, 18, '#e0203a', '#8a0a1e'],
+  liq: ['#4a0612', '#8a0a1e', '#d8203a', '#ff8a9a'] });
+THEMES.needle = Object.assign({}, THEMES.hell, { bg: 'hell', haz: 'spikes', body: '#3a2a34', body2: '#34242e', top: '#5a4a5a', hi: '#8a7a8a',
+  sky: ['#0a0610', '#100818', '#160a20', '#1c0c28', '#220e30', '#281038', '#2e1240', '#341448', '#3a1650'], sun: [90, 40, 12, '#c8b8d8', '#8a7a9a'] });
 const themeOf = () => THEMES[LEVEL.theme] || THEMES.forest;
 
 function buildRoomArt() {
-  const T = themeOf(), L = LEVEL, R = rng(L.cols * 31 + L.rows * 7 + L.name.length);
+  const T = themeOf(), L = LEVEL, R = rng(L.cols * 31 + L.rows * 7 + L.name.length), th = T.bg || L.theme;
   // ---- Hintergrund: Himmel, ferne und nahe Ebene ----
   BG.sky = buildSky(T.sky, T.sun);
+  if (T.starry) { const x = BG.sky.getContext('2d'); for (let i = 0; i < 90; i++) { x.fillStyle = R() < 0.2 ? '#ffe8a0' : '#e8ecff'; x.fillRect((R() * VW) | 0, (R() * 170) | 0, 1, 1); } }
   const wFar = Math.ceil(VW + (L.w - VW) * 0.15) + 8, wMid = Math.ceil(VW + (L.w - VW) * 0.4) + 8;
   BG.far = makeLayer(wFar, VH, (c, w) => {
-    const th = L.theme;
     if (th === 'heaven' || th === 'storm') {                 // Wolkenbänke
       for (let x = -20; x < w; x += 26 + ((R() * 20) | 0)) {
         const y = 120 + R() * 50, s = 18 + R() * 26;
         c.fillStyle = T.far[0]; c.fillRect(x, y, s * 2, VH - y);
         c.fillStyle = T.far[1]; c.fillRect(x + 4, y - s * 0.4, s * 1.4, s * 0.6); c.fillRect(x + s * 0.5, y - s * 0.8, s * 0.8, s * 0.6);
       }
+    } else if (th === 'sea') {                                // ferne Inseln und Meer
+      for (let x = 0; x < w; x += 2) { const h = Math.max(0, 26 * Math.sin(x * 0.011) + 10 * Math.sin(x * 0.03)); if (h > 2) { c.fillStyle = T.far[2]; c.fillRect(x, 150 - h, 2, h); } }
+      c.fillStyle = T.far[0]; c.fillRect(0, 150, w, VH - 150);
+      c.fillStyle = T.far[1]; for (let y = 154; y < VH; y += 7) for (let x = (y * 7) % 23; x < w; x += 23 + (y % 5)) c.fillRect(x, y, 8, 1);
     } else if (th === 'hell') {                               // schwarze Felsnadeln
       for (let x = 0; x < w; x += 4) {
         const h = 50 + Math.abs(Math.sin(x * 0.021)) * 60 + Math.sin(x * 0.09) * 8;
@@ -302,13 +388,12 @@ function buildRoomArt() {
     }
   });
   BG.mid = makeLayer(wMid, VH, (c, w) => {
-    const th = L.theme;
     for (let x = 0; x < w; x += 2) {
       const h = 22 + Math.sin(x * 0.019) * 8 + Math.sin(x * 0.051 + 2) * 5;
       if (th === 'forest') { if (x % 14 === 0) { c.fillStyle = T.mid; c.fillRect(x, 0, 3, VH); for (let y = 10; y < VH; y += 22) c.fillRect(x - 1, y, 5, 2); } continue; }
       if (th === 'heaven') { if (x % 160 === 40) drawPagoda(c, x, 176, '#e8b43a', '#c8372d', '#fff6c0'); continue; }
       if (th === 'palace') { if (x % 64 === 0) { vbox(c, x, 0, 10, VH, '#3a1014', 0); c.fillStyle = '#c9a24a'; c.fillRect(x, 30, 10, 2); } continue; }
-      if (th === 'cave' || th === 'storm') continue;
+      if (th === 'cave' || th === 'storm' || th === 'sea') continue;
       const top = Math.round(196 - h);
       c.fillStyle = T.mid; c.fillRect(x, top, 2, VH - top);
     }
@@ -317,6 +402,8 @@ function buildRoomArt() {
       c.fillStyle = 'rgba(255,140,40,0.18)'; c.fillRect(0, 186, w, 30);
     }
     if (th === 'mountain') for (let x = 10; x < w; x += 34 + ((R() * 30) | 0)) drawPine(c, x, 190, '#1e1430', null);
+    if (th === 'sea') for (let x = 30; x < w; x += 90 + ((R() * 60) | 0)) { vbox(c, x, 168, 18, 48, '#2a4a68', 2); vbox(c, x + 22, 176, 12, 40, '#2a4a68', 2); c.fillStyle = '#e8e0d0'; c.fillRect(x + 6, 172, 22, 1); }
+    if (th === 'rice') for (let y = 170; y < VH; y += 9) { c.fillStyle = y % 2 ? '#5a7a4a' : '#6a8a50'; c.fillRect(0, y, w, 3); c.fillStyle = 'rgba(255,220,160,0.25)'; c.fillRect(0, y + 3, w, 1); }
   });
   // ---- Weltebene: Deko hinten, dann Kacheln ----
   BG.world = makeLayer(L.w, L.h, c => {
@@ -327,15 +414,17 @@ function buildRoomArt() {
     for (let r = 1; r < L.rows; r++) for (let cc = 0; cc < L.cols; cc++) {
       if (!isSolid(cc, r) || isSolid(cc, r - 1) || tileAt(cc, r - 1, false) !== 0) continue;
       const x = cc * TILE, gy = r * TILE, v = R();
-      if (L.theme === 'forest') { if (v < 0.22) drawBamboo(c, x + 8, gy, 40 + R() * 70, R); else if (v < 0.4) { c.fillStyle = '#5f9a44'; c.fillRect(x + 4, gy - 5, 1, 5); c.fillRect(x + 9, gy - 7, 1, 7); } }
-      else if (L.theme === 'mountain') { if (v < 0.1) drawPine(c, x + 8, gy, '#2a3a2e', '#e8ecf4'); else if (v < 0.2) vbox(c, x + 3, gy - 6, 10, 6, '#5a5262', 2); }
-      else if (L.theme === 'heaven') { if (v < 0.12) { c.fillStyle = '#ffffff'; c.fillRect(x, gy - 6, 14, 6); c.fillRect(x + 3, gy - 9, 8, 3); } }
-      else if (L.theme === 'cave') { if (v < 0.15) drawCrystal(c, x + 8, gy, R() < 0.5 ? '#7af0ff' : '#c08aff'); }
-      else if (L.theme === 'hell') { if (v < 0.1) drawBones(c, x + 8, gy); else if (v < 0.16) { c.fillStyle = '#3a1418'; c.fillRect(x + 6, gy - 9, 2, 9); } }
-      else if (L.theme === 'storm') { if (v < 0.12) vbox(c, x + 2, gy - 8, 11, 8, '#5a5a78', 2); }
+      if (th === 'forest') { if (v < 0.22) drawBamboo(c, x + 8, gy, 40 + R() * 70, R); else if (v < 0.4) { c.fillStyle = '#5f9a44'; c.fillRect(x + 4, gy - 5, 1, 5); c.fillRect(x + 9, gy - 7, 1, 7); } }
+      else if (th === 'mountain') { if (v < 0.1) drawPine(c, x + 8, gy, '#2a3a2e', '#e8ecf4'); else if (v < 0.2) vbox(c, x + 3, gy - 6, 10, 6, '#5a5262', 2); }
+      else if (th === 'heaven') { if (v < 0.12) { c.fillStyle = '#ffffff'; c.fillRect(x, gy - 6, 14, 6); c.fillRect(x + 3, gy - 9, 8, 3); } }
+      else if (th === 'cave') { if (v < 0.15) drawCrystal(c, x + 8, gy, R() < 0.5 ? '#7af0ff' : '#c08aff'); }
+      else if (th === 'hell') { if (v < 0.1) drawBones(c, x + 8, gy); else if (v < 0.16) { c.fillStyle = '#3a1418'; c.fillRect(x + 6, gy - 9, 2, 9); } }
+      else if (th === 'storm') { if (v < 0.12) vbox(c, x + 2, gy - 8, 11, 8, '#5a5a78', 2); }
+      else if (th === 'rice') { if (v < 0.55) { c.fillStyle = v < 0.3 ? '#9ac850' : '#d8c060'; c.fillRect(x + 3, gy - 6, 1, 6); c.fillRect(x + 7, gy - 8, 1, 8); c.fillRect(x + 11, gy - 5, 1, 5); c.fillRect(x + 6, gy - 9, 3, 1); } }
+      else if (th === 'sea') { if (v < 0.08) { c.fillStyle = '#f0d0c0'; c.fillRect(x + 6, gy - 2, 3, 2); } else if (v < 0.16) { c.fillStyle = '#5a8a4a'; c.fillRect(x + 4, gy - 7, 1, 7); c.fillRect(x + 6, gy - 5, 1, 5); } }
     }
     // Tropfsteine unter Decken
-    if (L.theme === 'cave' || L.theme === 'hell') {
+    if (th === 'cave' || th === 'hell') {
       for (let r = 0; r < L.rows - 1; r++) for (let cc = 0; cc < L.cols; cc++) {
         if (isSolid(cc, r) && tileAt(cc, r + 1, false) === 0 && R() < 0.3) {
           const h = 4 + R() * 12, x = cc * TILE + 4 + R() * 8;
@@ -391,7 +480,7 @@ function drawPlatTile(c, x, y, T, cc, r) {
   }
   vbox(c, x, y, TILE, 5, T.plat, 1);
   c.fillStyle = T.trim; c.fillRect(x, y + 4, TILE, 1);
-  if (LEVEL.theme === 'hell') { c.fillStyle = '#8a7a6a'; c.fillRect(x + 3, y + 1, 1, 2); c.fillRect(x + 10, y + 2, 2, 1); }   // Knochenbrücke
+  if ((T.bg || LEVEL.theme) === 'hell') { c.fillStyle = '#8a7a6a'; c.fillRect(x + 3, y + 1, 1, 2); c.fillRect(x + 10, y + 2, 2, 1); }   // Knochenbrücke
   // Stützen an den Enden
   if (!isP(cc - 1) && !T.indoor) vbox(c, x + 2, y + 5, 2, 6, mixHex(T.plat, -0.3), 0);
   if (!isP(cc + 1) && !T.indoor) vbox(c, x + TILE - 4, y + 5, 2, 6, mixHex(T.plat, -0.3), 0);
@@ -406,9 +495,9 @@ function drawHazTile(c, x, y, T, R) {
       c.fillStyle = col; c.fillRect(sx, y + 6, 2, 6); c.fillRect(sx + 0.5, y + 3, 1, 3);
       c.fillStyle = tip; c.fillRect(sx, y + 2, 1, 1);
     }
-  } else if (T.haz === 'lava') {
-    c.fillStyle = '#8a1a0a'; c.fillRect(x, y + 3, TILE, TILE - 3);
-    c.fillStyle = '#c8372d'; c.fillRect(x, y + 5, TILE, 3);
+  } else if (T.haz === 'lava' || T.haz === 'water') {
+    c.fillStyle = T.liq[0]; c.fillRect(x, y + 3, TILE, TILE - 3);
+    c.fillStyle = T.liq[1]; c.fillRect(x, y + 5, TILE, 3);
   } else if (T.haz === 'void') {
     for (let k = 0; k < 4; k++) { c.fillStyle = `rgba(255,255,255,${0.25 - k * 0.05})`; c.fillRect(x, y + k * 4, TILE, 4); }
   } else if (T.haz === 'lightning') {
@@ -419,20 +508,21 @@ function drawHazTile(c, x, y, T, R) {
 // Bewegte Gefahren (Lava, Blitze) jeden Frame darüber
 function drawHazardsLive(ctx) {
   if (!LEVEL.grid) return;
-  const T = themeOf(); if (T.haz !== 'lava' && T.haz !== 'lightning') return;
+  const T = themeOf(); if (T.haz !== 'lava' && T.haz !== 'water' && T.haz !== 'lightning') return;
   const L = LEVEL, c0 = Math.max(0, Math.floor(G.cam.x / TILE) - 1), c1 = Math.min(L.cols - 1, Math.floor((G.cam.x + VW) / TILE) + 1);
   const r0 = Math.max(0, Math.floor(G.cam.y / TILE) - 1), r1 = Math.min(L.rows - 1, Math.floor((G.cam.y + VH) / TILE) + 1);
   for (let r = r0; r <= r1; r++) for (let cc = c0; cc <= c1; cc++) {
     if (L.grid[r * L.cols + cc] !== 3) continue;
     const x = cc * TILE, y = r * TILE, t = G.frame;
-    if (T.haz === 'lava') {
+    if (T.haz === 'lava' || T.haz === 'water') {
       const w = Math.sin(t * 0.08 + cc * 0.9) * 1.5;
-      ctx.fillStyle = '#ff7a2a'; ctx.fillRect(x, y + 2 + w, TILE, 3);
-      ctx.fillStyle = '#ffd36b'; ctx.fillRect(x + ((t * 0.3 + cc * 5) % TILE), y + 3 + w, 3, 1);
+      ctx.fillStyle = T.liq[2]; ctx.fillRect(x, y + 2 + w, TILE, 3);
+      ctx.fillStyle = T.liq[3]; ctx.fillRect(x + ((t * 0.3 + cc * 5) % TILE), y + 3 + w, 3, 1);
+      if (T.haz === 'water') continue;
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = 'rgba(255,90,30,0.10)'; ctx.fillRect(x - 4, y - 18, TILE + 8, 22);
       ctx.globalCompositeOperation = 'source-over';
-      if ((t + cc * 13) % 90 === 0) FX.burst(x + 8, y + 2, ['#ffd36b', '#ff7a2a'], 3, 1.2, 1, 20);
+      if ((t + cc * 13) % 90 === 0) FX.burst(x + 8, y + 2, [T.liq[3], T.liq[2]], 3, 1.2, 1, 20);
     } else if ((t + cc * 7) % 50 < 6) {                       // Blitz zuckt
       ctx.fillStyle = '#fff6a0';
       let px = x + 8;
@@ -482,6 +572,23 @@ function drawDeco(c, d, T) {
     case 'sign':
       vbox(c, x - 1, gy - 18, 2, 18, '#5a3a24', 0); vbox(c, x - 10, gy - 22, 20, 8, '#8a6038', 1);
       c.fillStyle = '#2a1a14'; c.fillRect(x - 7, gy - 19, 14, 1); c.fillRect(x - 6, gy - 17, 10, 1); break;
+    case 'fox':                                             // Inari-Fuchsstatue
+      vbox(c, x - 6, gy - 4, 12, 4, '#8d8a86', 1); vbox(c, x - 4, gy - 14, 8, 10, '#f0ece4', 1); vbox(c, x - 3, gy - 19, 6, 5, '#f0ece4', 1);
+      c.fillStyle = '#f0ece4'; c.fillRect(x - 3, gy - 21, 1, 2); c.fillRect(x + 2, gy - 21, 1, 2);
+      c.fillStyle = '#c8372d'; c.fillRect(x - 4, gy - 13, 8, 2); break;
+    case 'scarecrow':
+      vbox(c, x - 1, gy - 26, 2, 26, '#6b4a2e', 0); vbox(c, x - 10, gy - 20, 20, 2, '#6b4a2e', 0);
+      vbox(c, x - 5, gy - 20, 10, 10, '#a08a5a', 1); vbox(c, x - 8, gy - 30, 16, 4, '#c9a860', 1); vbox(c, x - 3, gy - 27, 6, 6, '#d8c8a8', 1); break;
+    case 'rope':                                            // Shimenawa zwischen den Felsen
+      c.fillStyle = '#e8d8a8'; for (let k = 0; k < 7; k++) c.fillRect(x + k * 6, gy + 6 + Math.round(Math.sin(k / 6 * Math.PI) * 4), 6, 2);
+      c.fillStyle = '#ffffff'; for (let k = 1; k < 7; k += 2) c.fillRect(x + k * 6 + 2, gy + 9 + Math.round(Math.sin(k / 6 * Math.PI) * 4), 2, 5); break;
+    case 'peach': {                                         // Pfirsichbaum der Xiwangmu
+      vbox(c, x - 2, gy - 34, 5, 34, '#6a4430', 2); vbox(c, x - 12, gy - 32, 12, 3, '#6a4430', 1);
+      const R2 = rng(cc * 13 + r);
+      for (let i = 0; i < 40; i++) { const a = R2() * 6.28, rr = Math.sqrt(R2()); vbox(c, x + Math.cos(a) * 24 * rr - 2, gy - 44 + Math.sin(a) * 12 * rr, 5, 4, R2() < 0.5 ? '#f6c8d8' : '#ffffff', 1); }
+      for (let i = 0; i < 6; i++) { c.fillStyle = '#ff9a6a'; c.fillRect(x - 16 + ((R2() * 32) | 0), gy - 44 + ((R2() * 18) | 0), 3, 3); }
+      break;
+    }
     case 'throne': {
       const gold = '#c9a24a', red = T.haz === 'lava' ? '#5a1010' : '#8a2a24';
       vbox(c, x - 16, gy - 10, 32, 10, red, 2); vbox(c, x - 14, gy - 36, 28, 26, red, 2);

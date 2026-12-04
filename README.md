@@ -25,14 +25,15 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 
 | Reich | Räume | Gegner |
 |---|---|---|
-| **Menschenwelt** | Kirihara, Bambushain, Kappa-Teich, Bergpfad, Gipfel des Kunlun, Tiefe Höhle | Kappa, Oni-Plünderer, Oni, Raijū |
-| **Himmel** (über dem Gipfel) | Wolkentor, Wolkenmeer, Jadepalast, Donnergipfel | Himmelssoldaten (Tianbing), Raijū |
-| **Unterwelt / Yomi** (unter dem Bambushain) | Yomi-Tor, Sanzu-Fluss, Knochenfeld, Halle des Enma | Onibi (Irrlichter), Gaki, Gozu und Mezu |
+| **Menschenwelt** | Kirihara, Bambushain, Kappa-Teich, Fuchswald von Inari, Bergpfad, Reisterrassen, Küste von Ise, Gipfel des Kunlun, Tiefe Höhle | Kappa, Oni-Plünderer, Oni, Raijū |
+| **Himmel** (über dem Gipfel) | Wolkentor, Wolkenmeer, Jadepalast, Donnergipfel, Pfirsichgarten, Sternenbrücke | Himmelssoldaten (Tianbing), Raijū |
+| **Unterwelt / Yomi** (unter dem Bambushain) | Yomi-Tor, Sanzu-Fluss, Knochenfeld, Halle des Enma, Blutteich, Nadelberg | Onibi (Irrlichter), Gaki, Gozu und Mezu |
 
 - **Schreine:** rasten (Benutzen-Taste) heilt Leben und Ki, speichert und belebt die Gegner im Raum neu. Stirbt man, wacht man am letzten Schrein auf.
-- **Truhen:** Waffen (Jian, Guandao, fehlende Startwaffen), Rüstungen (Lamellen, Ō-Yoroi) und alle vier Traits sind in der Welt versteckt.
+- **Truhen:** Waffen (Jian, Guandao, fehlende Startwaffen), Rüstungen (Lamellen, Ō-Yoroi), alle vier Traits und Lebens-Upgrades (z. B. Pfirsich der Unsterblichkeit) sind in der Welt versteckt.
+- **Rundwege:** Himmel und Unterwelt haben Schleifen (Wolkentor → Pfirsichgarten → Sternenbrücke → Jadepalast → Wolkenmeer).
 - **Gefahren:** Dornen, Lava, Blitze und der Sturz durch die Wolken kosten Leben und setzen dich auf sicheren Boden zurück. Gegner, die man hineinwirft, sterben.
-- **Karte** (M, Tab oder Select am Gamepad): besuchte Räume in der Farbe ihres Reichs, Schreine, offene Truhen und unerforschte Nachbarräume (?).
+- **Karte** (M, Tab oder Select am Gamepad): zeigt nur Orte, an denen man schon war, in der Farbe ihres Reichs, mit Schreinen und noch vollen Truhen. Sie zoomt mit, je mehr man entdeckt.
 - **Onibi-Feuerbälle** kann man mit einer Parade zurückschleudern.
 
 ## Pause-Menü (Esc)

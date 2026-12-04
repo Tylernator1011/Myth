@@ -206,6 +206,11 @@ const Explore = {
     } else if (item.t) {
       if (!Save.has('traits', item.t)) { Save.unlock('traits', item.t); const T = TRAITS.find(t => t.id === item.t); text = T.name; sub = 'TRAIT · IM PAUSENMENÜ AUSRÜSTEN'; }
     }
+    else if (item.hp) {
+      W.bonusHp = (W.bonusHp || 0) + item.hp;
+      P.maxHp += item.hp; P.hp = P.maxHp;
+      text = item.n || 'Lebensperle'; sub = '+' + item.hp + ' MAXIMALES LEBEN';
+    }
     if (!text) { text = 'Heilkraut'; sub = 'LEBEN UND KI VOLL'; P.hp = P.maxHp; P.ki = KI_MAX; }
     Save.write();
     G.msg = { text: text.toUpperCase(), sub, t: 180 };
@@ -258,34 +263,31 @@ const Explore = {
     const W = this.world();
     ctx.fillStyle = 'rgba(10,6,18,0.92)'; ctx.fillRect(0, 0, VW, VH);
     pixelText(ctx, 'KARTE', VW / 2, 8, '#f2c14e', 'center');
-    const CW = 18, CH = 14, ox = VW / 2 - 3 * CW, oy = 120;     // Kirihara-Mitte etwa in der Bildmitte
-    const known = new Set(W.seen);
-    const ghosts = new Set();
-    for (const id of W.seen) for (const e of ROOMS[id].exits) if (!known.has(e.to)) ghosts.add(e.to);
-    // Verbindungen
+    // Nur besuchte Orte. Die Karte zoomt so, dass alles Bekannte ins Bild passt.
+    const seen = W.seen.filter(id => ROOMS[id]), known = new Set(seen);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const id of seen) { const m = ROOMS[id].map; x0 = Math.min(x0, m[0]); y0 = Math.min(y0, m[1]); x1 = Math.max(x1, m[0] + m[2]); y1 = Math.max(y1, m[1] + m[3]); }
+    const sc = Math.min(1, 352 / ((x1 - x0) * 18), 148 / ((y1 - y0) * 14));
+    const CW = 18 * sc, CH = 14 * sc;
+    const ox = Math.round(VW / 2 - (x0 + x1) / 2 * CW), oy = Math.round(112 - (y0 + y1) / 2 * CH);
+    // Verbindungen zwischen bekannten Orten
     const centre = id => { const m = ROOMS[id].map; return [ox + (m[0] + m[2] / 2) * CW, oy + (m[1] + m[3] / 2) * CH]; };
-    ctx.fillStyle = '#3a2a4a';
-    for (const id of W.seen) for (const e of ROOMS[id].exits) {
+    ctx.fillStyle = '#4a3a5a';
+    for (const id of seen) for (const e of ROOMS[id].exits) {
+      if (!known.has(e.to)) continue;
       const [ax, ay] = centre(id), [bx, by] = centre(e.to);
       const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) | 0;
       for (let k = 0; k <= n; k += 3) ctx.fillRect(Math.round(ax + (bx - ax) * k / n), Math.round(ay + (by - ay) * k / n), 1, 1);
     }
-    for (const id of ghosts) {
-      const m = ROOMS[id].map, x = ox + m[0] * CW, y = oy + m[1] * CH;
-      ctx.fillStyle = '#4a3a5a';
-      for (let k = 0; k < m[2] * CW; k += 4) { ctx.fillRect(x + k, y, 2, 1); ctx.fillRect(x + k, y + m[3] * CH - 1, 2, 1); }
-      for (let k = 0; k < m[3] * CH; k += 4) { ctx.fillRect(x, y + k, 1, 2); ctx.fillRect(x + m[2] * CW - 1, y + k, 1, 2); }
-      pixelText(ctx, '?', x + m[2] * CW / 2, y + m[3] * CH / 2 - 4, '#5a4a6a', 'center');
-    }
-    for (const id of W.seen) {
-      const T = ROOMS[id], m = T.map, x = ox + m[0] * CW, y = oy + m[1] * CH, col = REALMS[T.realm].col;
+    for (const id of seen) {
+      const T = ROOMS[id], m = T.map, x = Math.round(ox + m[0] * CW), y = Math.round(oy + m[1] * CH), col = REALMS[T.realm].col;
       ctx.fillStyle = mixHex(col, -0.62); ctx.fillRect(x + 1, y + 1, m[2] * CW - 2, m[3] * CH - 2);
       ctx.fillStyle = mixHex(col, -0.2);
       ctx.fillRect(x + 1, y + 1, m[2] * CW - 2, 1); ctx.fillRect(x + 1, y + m[3] * CH - 2, m[2] * CW - 2, 1);
       ctx.fillRect(x + 1, y + 1, 1, m[3] * CH - 2); ctx.fillRect(x + m[2] * CW - 2, y + 1, 1, m[3] * CH - 2);
-      if (T.shrine || T.shrineX) { ctx.fillStyle = W.shrine === id ? '#ffd36b' : '#a08a5a'; ctx.fillRect(x + 4, y + 4, 3, 3); }
+      if (T.shrine || T.shrineX) { ctx.fillStyle = W.shrine === id ? '#ffd36b' : '#a08a5a'; ctx.fillRect(x + 3, y + 3, 3, 3); }
       const left = (T.chests || []).some((c, i) => !W.chests.includes(id + ':' + i));
-      if (left) { ctx.fillStyle = '#c9a24a'; ctx.fillRect(x + m[2] * CW - 7, y + 4, 3, 2); }
+      if (left) { ctx.fillStyle = '#c9a24a'; ctx.fillRect(Math.round(x + m[2] * CW - 6), y + 3, 3, 2); }
     }
     // Spieler
     if (this.roomId) {
@@ -294,6 +296,7 @@ const Explore = {
       const py = oy + m[1] * CH + clamp((P.y - 20) / (LEVEL.grid ? LEVEL.h : VH), 0, 1) * m[3] * CH;
       if ((G.frame >> 3) % 2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); }
       pixelText(ctx, ROOMS[this.roomId].name.toUpperCase(), VW / 2, 22, '#f3e9dc', 'center');
+      pixelText(ctx, seen.length + ' ORTE ENTDECKT', VW - 8, 8, '#7a6a8a', 'right');
     }
     // Legende
     let lx = 14;
