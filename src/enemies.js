@@ -74,7 +74,11 @@ class Enemy {
   die() {
     this.dead = true; G.kills++;
     if (this.spawnKey && typeof Explore !== 'undefined') Explore.gone(this, RESPAWN.kill);   // bleibt eine Weile tot
-    if (!this.dummy) { Skills.track('kills'); if (this.kind) Skills.track(this.kind); if (!G.arena) Skills.gainXP(ENEMY_XP[this.kind] || 10); }
+    if (!this.dummy) {
+      Skills.track('kills'); if (this.kind) Skills.track(this.kind); if (!G.arena) Skills.gainXP(ENEMY_XP[this.kind] || 10);
+      const P = G.player;                              // Passiv Gier (Fengxi): Siege heilen
+      if (P && P.hp > 0 && Skills.rank('fengxi', 'gier')) { P.hp = Math.min(P.maxHp, P.hp + 3); FX.num(P.x, P.y - 52, '+3', '#7dff9a'); }
+    }
     G.shake = Math.max(G.shake, 6);
     FX.burst(this.x, this.y - this.h / 2, this.colors, 30, 3, 2, 40);
     FX.burst(this.x, this.y - this.h / 2, ['#ffffff', '#ffe27a'], 14, 3.5, 1, 16, 0);

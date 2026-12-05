@@ -379,6 +379,7 @@ const WANDEL_FN = {
 // ---------- Echte Verwandlungen: ein paar Sekunden lang selbst steuern ----------
 //  form: true  → der Spieler wechselt in den Zustand 'form' (siehe Player.startForm). update(p, lv, m, t, dir)
 //  steuert das Tier selbst; gibt es true zurück, endet die Verwandlung früher. Dieselbe Taste nochmal = zurückverwandeln.
+const wDur = () => Skills.rank('wandel', 'meister') ? 1.5 : 1, wHaut = () => Skills.rank('wandel', 'haut') ? 0.5 : 1;
 function fFly(p, dir, sp, acc) {
   p.vx += (dir * sp - p.vx) * acc; if (dir) p.facing = dir;
   const up = Input.held('up') || Input.held('jump'), dn = Input.held('down');
@@ -424,7 +425,7 @@ function drawStoneMonkey(ctx, x, y, f, t, glow) {
   if (glow) { ctx.globalAlpha = 0.5; boxF(ctx, x, y, f, -6, -18, 12, 14, '#ffe29a', 0); ctx.globalAlpha = 1; }
 }
 Object.assign(WANDEL_FN, {
-  falke: { ki: 25, hide: true, form: true, size: [10, 12], dur: lv => lv >= 2 ? 480 : 300,
+  falke: { ki: 25, hide: true, form: true, wandel: true, durMul: wDur, armor: wHaut, size: [10, 12], dur: lv => lv >= 2 ? 480 : 300,
     start(p, lv, m) { wStart(p, m, 0); p.vy = -2; p.onGround = false; m.cd = 0; m.dive = 0; },
     update(p, lv, m, t, dir) {
       if (m.cd > 0) m.cd--;
@@ -443,7 +444,7 @@ Object.assign(WANDEL_FN, {
     },
     draw(ctx, p, lv, m, t) { drawFalcon(ctx, p.x, p.y - 2, p.facing, m.dive > 0 ? 0 : t); },
     pose: () => 'jump' },
-  muecke: { ki: 20, hide: true, form: true, noHurt: true, size: [4, 4], dur: lv => lv >= 2 ? 420 : 240,
+  muecke: { ki: 20, hide: true, form: true, wandel: true, durMul: wDur, noHurt: true, size: [4, 4], dur: lv => lv >= 2 ? 420 : 240,
     start(p, lv, m) { wStart(p, m, 0); p.vy = -1; p.onGround = false; },
     update(p, lv, m, t, dir) {
       fFly(p, dir, 2.4, 0.25); p.vy += Math.sin(t * 0.6) * 0.15;
@@ -451,7 +452,7 @@ Object.assign(WANDEL_FN, {
     },
     draw(ctx, p, lv, m, t) { drawMosquito(ctx, p.x, p.y, p.facing, t); },
     pose: () => 'idle' },
-  wolf: { ki: 30, hide: true, form: true, size: [16, 16], dur: lv => lv >= 2 ? 540 : 360,
+  wolf: { ki: 30, hide: true, form: true, wandel: true, durMul: wDur, armor: wHaut, size: [16, 16], dur: lv => lv >= 2 ? 540 : 360,
     start(p, lv, m) { wStart(p, m, 0); Object.assign(m, { atk: 0, combo: 0, comboT: 0, cd: 0, lunge: 0 }); },
     update(p, lv, m, t, dir) {
       if (m.cd > 0) m.cd--;
@@ -482,7 +483,7 @@ Object.assign(WANDEL_FN, {
     },
     draw(ctx, p, lv, m, t) { drawWolf(ctx, p.x, p.y, p.facing, Math.abs(p.vx) > 0.5 ? t : 0, m.atk > 3 || m.lunge > 0); },
     pose: () => 'run' },
-  stein: { ki: 30, hide: true, form: true, noHurt: true, size: [12, 26], dur: lv => lv >= 2 ? 210 : 150,
+  stein: { ki: 30, hide: true, form: true, wandel: true, durMul: wDur, noHurt: true, size: [12, 26], dur: lv => lv >= 2 ? 210 : 150,
     start(p, lv, m) { wStart(p, m, 0); p.vx *= 0.3; m.fall = 0; },
     update(p, lv, m, t) {
       p.vx *= 0.6; p.gravity(2);                                   // schwer: fällt wie ein Stein
@@ -522,6 +523,145 @@ SKILL_TREES.push({ id: 'wandel', name: '72 Verwandlungen', short: '72 VERWANDLUN
       text: ['Alle Verwandlungen machen 50 % mehr Schaden und halten 50 % länger.'] },
   ] });
 SKILL_BY_ID.wandel = SKILL_TREES[SKILL_TREES.length - 1];
+// ---------- Tree: Fengxi (Belohnung für den Boss im Maulbeerhain) ----------
+const F_HIT = (p, e, h) => {
+  if (Skills.rank('fengxi', 'raserei') && p.state === 'form') h = Object.assign({}, h, { dmg: Math.round(h.dmg * 1.5) });
+  techHit(p, e, h);
+  // Raserei: jeder Treffer in der Gestalt verlängert sie (höchstens 4 s)
+  if (p.form && Skills.rank('fengxi', 'raserei') && p.form.ext < 240) { p.form.dur += 30; p.form.ext += 30; }
+};
+function fengGhost(ctx, p, t, o) {               // durchscheinender Keiler über dem Helden
+  ctx.globalAlpha = 0.32; drawFengxi(ctx, p.x - p.facing * 8, p.y, p.facing, Object.assign({ t }, o)); ctx.globalAlpha = 1;
+}
+const FENG_FN = {
+  ansturm: { ki: 25,
+    start(p, lv, m) { m.hit = new Set(); },
+    update(p, lv, m, t) {
+      if (t < 6) { p.vx *= 0.6; p.gravity(); return false; }
+      if (t < 26) {
+        p.vx = p.facing * (lv >= 2 ? 7 : 6); p.gravity();
+        if (t % 3 === 0) FX.dust(p.x - p.facing * 10, p.y, 2);
+        for (const e of enemiesIn(p.x + (p.facing > 0 ? -6 : -20), p.y - 36, 26, 36)) {
+          if (m.hit.has(e)) continue;
+          m.hit.add(e);
+          F_HIT(p, e, { dmg: p.dmg(lv >= 2 ? 9 : 7), kx: p.facing * 3.2, ky: -4.2, stun: 44, stop: 5, name: 'Keilerstoss', launch: true });
+        }
+        return false;
+      }
+      p.vx *= 0.7; p.gravity();
+      return t >= 34;
+    },
+    draw(ctx, p, lv, m, t) { if (t >= 6 && t < 26) fengGhost(ctx, p, t, { low: true }); },
+    pose: t => t < 6 ? 'windup' : t < 26 ? 'dash' : 'land' },
+  schlund: { ki: 30,
+    start(p, lv, m) { m.hit = new Set(); },
+    update(p, lv, m, t) {
+      techPhys(p);
+      if (t < 40) {                                              // ansaugen (Bosse sind zu schwer)
+        for (const e of G.enemies) {
+          if (e.dead || e.held || e.boss) continue;
+          const d = (e.x - p.x) * p.facing;
+          if (d > 8 && d < 150 && Math.abs(e.y - p.y) < 50) e.x -= p.facing * 1.6;
+        }
+        if (t % 3 === 0) FX.burst(p.x + p.facing * (60 + Math.random() * 60), p.y - 10 - Math.random() * 30, ['#c8f0e0', '#ffffff'], 1, 0.6, 1, 12, 0);
+        return false;
+      }
+      if (t === 40) {
+        G.shake = Math.max(G.shake, 5);
+        let n = 0;
+        for (const e of enemiesIn(p.x + (p.facing > 0 ? 0 : -44), p.y - 40, 44, 40)) {
+          F_HIT(p, e, { dmg: p.dmg(lv >= 2 ? 12 : 9), kx: p.facing * 2, ky: -2.6, stun: 40, stop: 6, name: 'Gieriger Schlund' }); n++;
+        }
+        if (n) { const heal = n * (lv >= 2 ? 6 : 4); p.hp = Math.min(p.maxHp, p.hp + heal); FX.num(p.x, p.y - 52, '+' + heal, '#7dff9a'); }
+      }
+      return t >= 52;
+    },
+    draw(ctx, p, lv, m, t) { fengGhost(ctx, p, t, { open: t < 44 }); },
+    pose: t => t < 40 ? 'guard' : 'palm' },
+  stampfer: { ki: 30,
+    start(p, lv, m) { if (p.onGround) { p.vy = -3.6; p.onGround = false; } },
+    update(p, lv, m, t) {
+      if (!m.done) {
+        p.vx *= 0.8; p.gravity(t > 8 ? 2.2 : 1);
+        if (t > 8 && p.onGround) {
+          m.done = t; G.shake = 8; G.hitstop = Math.max(G.hitstop, 4);
+          FX.burst(p.x, p.y, ['#8fd0b0', '#2f6a52', '#c9b9a6'], 22, 3, 2, 26);
+          G.effects.push(new Shockwave(p.x, p.y, 1), new Shockwave(p.x, p.y, -1));
+          if (lv >= 2) G.effects.push(new Shockwave(p.x + 20, p.y, 1), new Shockwave(p.x - 20, p.y, -1));
+          for (const e of enemiesIn(p.x - 34, p.y - 30, 68, 32))
+            F_HIT(p, e, { dmg: p.dmg(lv >= 2 ? 10 : 7), kx: (Math.sign(e.x - p.x) || 1) * 2, ky: -4.6, stun: 44, stop: 4, name: 'Erdstampfer', launch: true });
+        }
+        return t > 90;
+      }
+      p.vx *= 0.7; p.gravity();
+      return t >= m.done + 14;
+    },
+    draw(ctx, p, lv, m, t) { if (!m.done || t < m.done + 8) fengGhost(ctx, p, t, { rear: !m.done }); },
+    pose: (t, lv, m) => m.done ? 'slam' : 'slamUp' },
+  gestalt: { ki: 50, hide: true, form: true, heavy: true, size: [40, 40], dur: lv => lv >= 2 ? 540 : 360, armor: () => 0.5,
+    start(p, lv, m) {
+      Object.assign(m, { tusk: 0, charge: 0, cd: 0, air: !p.onGround, hit: new Set() });
+      G.shake = Math.max(G.shake, 6);
+      FX.burst(p.x, p.y - 24, ['#8fd0b0', '#2f6a52', '#ff7a2a', '#ffffff'], 30, 2.6, 2, 26, -0.02);
+    },
+    update(p, lv, m, t, dir) {
+      if (m.cd > 0) m.cd--;
+      const mul = lv >= 2 ? 1.25 : 1;
+      if (m.charge > 0) {                                        // Ansturm
+        m.charge--; p.vx = p.facing * 6.5; p.gravity();
+        if (t % 3 === 0) FX.dust(p.x - p.facing * 20, p.y, 3);
+        for (const e of enemiesIn(p.x + (p.facing > 0 ? 0 : -36), p.y - 40, 36, 40)) {
+          if (m.hit.has(e)) continue;
+          m.hit.add(e);
+          F_HIT(p, e, { dmg: p.dmg(12 * mul), kx: p.facing * 4, ky: -4.4, stun: 50, stop: 6, name: 'Fengxi-Ansturm', launch: true });
+        }
+        if (p.wall === p.facing) { m.charge = 0; G.shake = 6; p.vx = -p.facing * 1.5; FX.burst(p.x + p.facing * 22, p.y - 20, ['#ffffff', '#c9b9a6'], 12, 2, 2, 16); }
+        return;
+      }
+      if (m.tusk > 0) {                                          // Hauerhieb
+        m.tusk--; p.vx *= 0.8; p.gravity();
+        if (m.tusk === 8) {
+          G.shake = Math.max(G.shake, 3);
+          for (const e of enemiesIn(p.x + (p.facing > 0 ? 4 : -54), p.y - 48, 50, 48))
+            F_HIT(p, e, { dmg: p.dmg(10 * mul), kx: p.facing * 2.4, ky: -6, stun: 46, stop: 5, name: 'Hauerhieb', launch: true });
+        }
+        return;
+      }
+      p.vx += (dir * p.stats.run * 1.1 - p.vx) * (p.onGround ? 0.3 : 0.15); if (dir) p.facing = dir;
+      if (p.onGround && Input.take('jump')) { p.vy = -6; p.onGround = false; m.air = true; }
+      p.gravity(1.1);
+      if (m.air && p.onGround) {                                 // Landung: Bodenwellen
+        m.air = false; G.shake = Math.max(G.shake, 6); FX.dust(p.x, p.y, 10);
+        G.effects.push(new Shockwave(p.x, p.y, 1), new Shockwave(p.x, p.y, -1));
+      }
+      if (!p.onGround) m.air = true;
+      if (m.cd <= 0 && Input.take('light')) { m.tusk = 14; m.cd = 18; }
+      else if (m.cd <= 0 && Input.take('heavy')) { m.charge = 30; m.cd = 50; m.hit = new Set(); }
+    },
+    draw(ctx, p, lv, m, t) {
+      drawFengxi(ctx, p.x, p.y, p.facing, { t: Math.abs(p.vx) > 0.4 || m.charge ? t : 0, low: m.charge > 0, open: m.tusk > 4, rage: !!Skills.rank('fengxi', 'raserei') });
+    },
+    pose: () => 'idle' },
+};
+SKILL_TREES.push({ id: 'fengxi', name: 'Fengxi', short: 'FENGXI', col: '#4fbf8f', ki: 25,
+  unlock: { boss: 'fengxi', text: 'Besiege Fengxi im Maulbeerhain' },
+  nodes: [
+    { id: 'ansturm', type: 'skill', name: 'Keilerstoß', max: 2, cost: [1, 2], req: [], x: 1, y: 0, ki: 25, fn: FENG_FN.ansturm,
+      text: ['Angriff: Du stürmst wie ein Keiler nach vorn und schleuderst alles auf dem Weg hoch.', 'Schneller und mehr Schaden.'] },
+    { id: 'schlund', type: 'skill', name: 'Gieriger Schlund', max: 2, cost: [2, 2], req: [['ansturm', 1]], x: 0, y: 1, ki: 30, fn: FENG_FN.schlund,
+      text: ['Angriff: Saugt Gegner vor dir heran und beißt zu. Jeder Gebissene heilt dich um 4.', 'Mehr Schaden, heilt 6 pro Gegner.'] },
+    { id: 'schwarte', type: 'passive', name: 'Dicke Schwarte', max: 1, cost: [2], req: [['ansturm', 1]], x: 2, y: 1,
+      text: ['Du nimmst 15 % weniger Schaden.'] },
+    { id: 'stampfer', type: 'skill', name: 'Erdstampfer', max: 2, cost: [2, 2], req: [['schlund', 1]], x: 0, y: 2, ki: 30, fn: FENG_FN.stampfer,
+      text: ['Angriff: Du springst hoch und stampfst auf. Bodenwellen in beide Richtungen, Gegner in der Nähe fliegen hoch.', 'Doppelte Bodenwellen, mehr Schaden.'] },
+    { id: 'gier', type: 'passive', name: 'Gier', max: 1, cost: [2], req: [['schwarte', 1]], x: 2, y: 2,
+      text: ['Jeder besiegte Gegner heilt dich um 3.'] },
+    { id: 'gestalt', type: 'skill', name: 'Fengxi-Gestalt', max: 2, cost: [4, 3], req: [['stampfer', 1], ['gier', 1]], x: 1, y: 3, ki: 50, fn: FENG_FN.gestalt, form: true,
+      text: ['Verwandlung (6 s): Du wirst selbst zum Riesenkeiler. Halber Schaden, kein Rückstoß. Leichter Angriff: Hauerhieb, schwerer Angriff: Ansturm, Sprung: Landung mit Bodenwellen.', 'Hält 9 s, 25 % mehr Schaden.'] },
+    { id: 'raserei', type: 'passive', name: 'Raserei', max: 1, cost: [3], req: [['gestalt', 1]], x: 1, y: 4,
+      text: ['In der Fengxi-Gestalt: dunkler Rauch, 50 % mehr Schaden, und jeder Treffer verlängert die Gestalt (bis zu 4 s).'] },
+  ] });
+SKILL_BY_ID.fengxi = SKILL_TREES[SKILL_TREES.length - 1];
 for (const T of SKILL_TREES) for (const n of T.nodes) { n.tree = T.id; n.key = T.id + ':' + n.id; }
 const NODE_BY_KEY = Object.fromEntries(SKILL_TREES.flatMap(T => T.nodes.map(n => [n.key, n])));
 
@@ -531,7 +671,7 @@ const NODE_BY_KEY = Object.fromEntries(SKILL_TREES.flatMap(T => T.nodes.map(n =>
 const LEVEL_MAX = 99;
 // Gesamt: Level 10 ≈ 1.300 EP, 30 ≈ 15.000, 50 ≈ 50.000 (einige Stunden), 99 ≈ 257.000
 const xpNeed = L => Math.round(10 * Math.pow(L, 1.4) + 40);
-const ENEMY_XP = { gaki: 8, kappa: 10, onibi: 10, raiju: 12, tianbing: 18, oni: 20, gozu: 28, mezu: 28, boss: 300 };
+const ENEMY_XP = { gaki: 8, kappa: 10, onibi: 10, raiju: 12, tianbing: 18, oni: 20, gozu: 28, mezu: 28, boss: 300, fengxi: 600 };
 const XP_ROOM = 40, XP_CHEST = 30;
 
 // ---------- Geschosse und Effekte der Techniken ----------

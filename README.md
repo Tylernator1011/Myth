@@ -79,6 +79,12 @@ Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
   selbst steuert (Zeitbalken über dem Tier, dieselbe Taste verwandelt zurück): Falke (fliegen, Sturzflug),
   Mücke (winzig, nicht zu treffen, durch enge Lücken), Wolf (schnell, Bisse und Sprungbiss), Steinaffe (Statue,
   unverwundbar, zerspringt mit Wucht). Dazu Wandelhaut, Affengeist und Meister der Wandlung (+50 % Schaden und Dauer).
+- **Fengxi (Boss-Tree):** Im Maulbeerhain (links vom Fuchswald) wartet Fengxi, der gierige Riesenkeiler. Er stürmt
+  (gegen die Wand: betäubt), schlägt mit den Hauern, stampft Bodenwellen, springt, schleudert Feuer aus der Mähne und
+  saugt dich mit seinem Schlund an (der Biss heilt ihn). Unter 50 % verfällt er in Raserei: dunkler Rauch, schneller,
+  doppelter Ansturm, Rauchsäulen. Wer ihn besiegt, bekommt den Tree „Fengxi“ mit Keilerstoß, Gierigem Schlund,
+  Erdstampfer, Dicker Schwarte, Gier, Raserei und der Fengxi-Gestalt (selbst kurz zum Riesenkeiler werden).
+  Verlernt man den Tree, ist Fengxi wieder da.
 - Alte Spielstände werden übernommen: gelernte Trees bleiben, das Level ergibt sich aus den bisherigen Siegen.
 
 ## Starten
@@ -127,6 +133,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/enemies.js` | Gegner (Kappa, Oni, Oni-Plünderer, Gōzan, Tianbing, Raijū, Onibi, Gozu/Mezu), Dorfbewohner |
 | `src/combat.js` | Treffer, Kombo-Zähler, Traits, Arena-Wellen |
 | `src/skills.js` | Skill-Trees, Knoten, Spielerlevel, Verwandlungen |
+| `src/fengxi.js` | Boss Fengxi (Riesenkeiler) mit Bodenwellen, Feuer und Rauchsäulen |
 | `src/save.js` | Spielstand und Einstellungen |
 | `src/story.js` | Tutorial: Ablauf, Hinweise, Dialoge, Checkpoints |
 | `src/explore.js` | Erkunden: Raumwechsel, Schreine, Truhen, Gefahren, Karte |

@@ -141,12 +141,12 @@ const ROOMS = {
 
   // ================= NEU: MENSCHENWELT =================
   fuchswald: { name: 'Fuchswald von Inari', realm: 'mensch', theme: 'forest', cols: 48, rows: 28, map: [-7, -1, 2, 2],
-    solid: [[0, 26, 48, 2], [0, 0, 4, 26], [4, 12, 14, 1]],
+    solid: [[0, 26, 48, 2], [0, 0, 4, 23], [4, 12, 14, 1]],
     plat: [[36, 22, 6], [30, 22, 4], [28, 19, 6], [20, 16, 6], [26, 13, 4], [32, 10, 6], [42, 12, 6]],
     ene: [['gaki', 30, 26], ['kappa', 14, 26], ['gaki', 22, 16], ['oni', 38, 26], ['oni', 24, 26], ['gozu', 44, 26], ['raiju', 34, 6], ['onibi', 12, 18]],
     shrine: [8, 12],
     chests: [[34, 10, { hp: 15, n: 'Fuchsperle' }], [45, 26, { key: 'laterne', guard: true }]],
-    exits: [{ s: 'R', a: 23, b: 25, to: 'kappateich' }, { s: 'R', a: 9, b: 11, to: 'kirschhuegel' }],
+    exits: [{ s: 'R', a: 23, b: 25, to: 'kappateich' }, { s: 'R', a: 9, b: 11, to: 'kirschhuegel' }, { s: 'L', a: 23, b: 25, to: 'maulbeerhain' }],
     deco: [['torii', 10, 26, 50, '#d8402a'], ['torii', 18, 26, 50, '#d8402a'], ['torii', 26, 26, 50, '#d8402a'], ['fox', 14, 12], ['fox', 4, 12], ['lantern', 34, 26]] },
 
   reisfelder: { name: 'Reisterrassen', realm: 'mensch', theme: 'rice', cols: 72, rows: 14, map: [9, 0, 3, 1],
@@ -207,6 +207,14 @@ const ROOMS = {
     exits: [{ s: 'R', a: 9, b: 11, to: 'blutsee' }, { s: 'L', a: 23, b: 25, to: 'wurmgruben' }],
     deco: [['torii', 44, 12, 46, '#3a1a1a'], ['bones', 30, 16]] },
 };
+// Bossarena: Fengxi, der gierige Keiler (links vom Fuchswald)
+ROOMS.maulbeerhain = { name: 'Maulbeerhain', realm: 'mensch', theme: 'forest', cols: 48, rows: 14, map: [-9, 0, 2, 1],
+  solid: [[0, 12, 48, 2], [0, 0, 2, 12]],
+  plat: [[8, 8, 5], [35, 8, 5], [21, 5, 6]],
+  boss: 'fengxi', bossPos: [30, 12],
+  exits: [{ s: 'R', a: 9, b: 11, to: 'fuchswald', bossLock: true }],
+  deco: [['lantern', 44, 12], ['lantern', 5, 12]] };
+
 const START_ROOM = 'kirihara';
 
 // ---------- Raum aufbauen ----------
@@ -250,6 +258,7 @@ function tileAt(c, r, mover) {
   if (!mover) return 1;
   for (const e of L.room.exits) {
     if (e.need && !(typeof Explore !== 'undefined' && Explore.hasKey(e.need))) continue;   // versiegelt
+    if (e.bossLock && typeof Explore !== 'undefined' && Explore.bossFight()) continue;   // im Bosskampf zu
     if (e.s === 'L' && c < 0 && r >= e.a && r <= e.b) return 0;
     if (e.s === 'R' && c >= L.cols && r >= e.a && r <= e.b) return 0;
     if (e.s === 'U' && r < 0 && c >= e.a && c <= e.b) return 0;

@@ -67,7 +67,12 @@ const Explore = {
   spawnEnemies() {
     const R = ROOMS[this.roomId];
     const W = this.world();
-    G.enemies = [];
+    G.enemies = []; this.boss = null;
+    // Boss: ist da, solange man seinen Skill-Tree nicht hat (nach dem Verlernen kommt er wieder)
+    if (R.boss === 'fengxi' && !Skills.unlocked('fengxi')) {
+      this.boss = new FengxiBoss(R.bossPos[0] * TILE + 8, R.bossPos[1] * TILE); this.boss.facing = -1;
+      G.enemies.push(this.boss);
+    }
     (R.ene || []).forEach(([kind, c, r], i) => {
       const key = this.roomId + ':' + i;
       if (W.dead[key] > W.time) return;          // noch nicht wieder da
@@ -320,8 +325,10 @@ const Explore = {
     for (const ex of R.exits || []) if (ex.need && !this.hasKey(ex.need) && ex.a !== undefined) drawSeal(ctx, this.exitRect(ex), KEYS[ex.need].col, t);
     drawHazardsLive(ctx);
   },
+  bossFight() { const b = this.boss; return !!(b && b.active && !b.dead && !b.dying); },
   drawHUD(ctx) {
     if (!this.active) return;
+    if (this.boss && this.boss.active && !this.boss.dead) drawBossBar(ctx, this.boss, 'FENGXI');
     if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade})`; ctx.fillRect(0, 0, VW, VH); }
     if (this.restT > 0) { ctx.fillStyle = `rgba(255,220,140,${this.restT / 90 * 0.25})`; ctx.fillRect(0, 0, VW, VH); }
   },

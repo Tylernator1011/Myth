@@ -167,6 +167,7 @@ class Player {
     this.gainKi(20); Skills.track('parries'); gameEvent('parry');
     if (src instanceof BossWave) { src.done = true; return; }
     if (src instanceof EnemyShot) { src.reflect(this.facing); return; }     // Geschoss fliegt zurück
+    if (src.onParry) { src.onParry(this); return; }                         // Bodenwellen, Feuer, Rauch
     src.hitDone = true;
     if (src.boss) {                                // Boss: kein Taumeln, aber viel Haltungsschaden und Angriff abgebrochen
       if (!(src.stagger > 0)) {
@@ -200,7 +201,7 @@ class Player {
     this.ki -= s.ki;
     const d = this.dirX(); if (d) this.facing = d;
     this.tech = { T: s.fn, lv: s.lv, m: {}, name: s.name.toUpperCase(), col: s.col };
-    if (s.fn.form) { this.startForm(s, slot); return true; }
+    if (s.fn.form) { if (this.startForm(s, slot)) return true; this.ki += s.ki; return false; }
     this.setState('tech');
     this.hitLanded = false; this.tips = []; this.techLabel = 45;
     if (s.fn.start) s.fn.start(this, this.tech.lv, this.tech.m);
@@ -217,13 +218,17 @@ class Player {
   // ---------- Verwandlungen (72 Verwandlungen): das Tier ein paar Sekunden selbst steuern ----------
   //  Dieselbe Taste nochmal verwandelt zurück. Andere Techniken, Ausweichen und Parieren gibt es solange nicht.
   startForm(s, slot) {
-    const F = s.fn, lv = this.tech.lv;
+    const F = s.fn, lv = this.tech.lv, [w, h] = F.size;
+    // große Gestalten brauchen Platz: nicht in Wänden verwandeln
+    if (LEVEL.grid) for (let yy = this.y - h + 2; yy < this.y - 1; yy += 8) for (let xx = this.x - w / 2 + 1; xx < this.x + w / 2; xx += 8)
+      if (tileAtPx(xx, yy, false) === 1) { FX.num(this.x, this.y - 52, 'KEIN PLATZ', '#8fa3c0'); return false; }
     if (this.held) { this.held.held = false; this.held.hitstun = 10; this.held = null; }
-    this.form = { F, lv, slot, m: {}, w0: this.w, h0: this.h, dur: Math.round(F.dur(lv) * (Skills.rank('wandel', 'meister') ? 1.5 : 1)) };
+    this.form = { F, lv, slot, m: {}, w0: this.w, h0: this.h, ext: 0, dur: Math.round(F.dur(lv) * (F.durMul ? F.durMul() : 1)) };
     [this.w, this.h] = F.size;
     this.setState('form');
     this.hitLanded = false; this.tips = []; this.techLabel = 45;
     F.start(this, lv, this.form.m);
+    return true;
   }
   updForm(dir) {
     const f = this.form;
@@ -237,15 +242,18 @@ class Player {
     this.form = null; this.w = f.w0; this.h = f.h0;
     if (!dead) {
       if (f.F.end) f.F.end(this, f.lv, f.m);
-      wEnd(this, true);
+      if (f.F.wandel) wEnd(this, true); else FX.burst(this.x, this.y - 20, ['#ffffff', '#8fd0b0'], 14, 1.8, 2, 18, -0.02);
       this.setState('move'); this.inv = Math.max(this.inv, 20);
     }
   }
   hurtForm(dmg, kx, ky) {
     if (this.form.F.noHurt) return false;                       // Mücke, Steinaffe: nicht zu treffen
-    if (Skills.rank('wandel', 'haut')) dmg *= 0.5;              // Wandelhaut
+    const F = this.form.F;
+    if (F.armor) dmg *= F.armor();                               // Wandelhaut, Fengxi-Gestalt
+    if (Skills.rank('fengxi', 'schwarte')) dmg *= 0.85;
     dmg = Math.max(1, Math.round(dmg * (1 - this.stats.def)));
-    this.hp -= dmg; this.vx = kx * 0.6; this.vy = Math.min(this.vy, ky * 0.5);
+    this.hp -= dmg;
+    if (!F.heavy) { this.vx = kx * 0.6; this.vy = Math.min(this.vy, ky * 0.5); }
     this.inv = 50; G.shake = 5; G.hitstop = Math.max(G.hitstop, 4);
     FX.burst(this.x, this.y - 8, ['#ff5a5a', '#ffffff'], 10, 2, 1, 14, 0);
     FX.num(this.x, this.y - 30, dmg, '#ff6b6b');
@@ -424,6 +432,7 @@ class Player {
     if (this.state === 'parry' && this.parried) return true;          // nach gelungener Parade kurz unantastbar
     if (this.inv > 0 || this.state === 'dead' || (this.state === 'dash' && this.st < 8)) return false;
     if (this.state === 'form') return this.hurtForm(dmg, kx, ky);
+    if (Skills.rank('fengxi', 'schwarte')) dmg *= 0.85;          // Dicke Schwarte
     dmg = Math.max(1, Math.round(dmg * (1 - this.stats.def)));
     // Rüstungsbrecher-Angriffe (armor): Schaden ja, aber kein Unterbrechen
     if (this.state === 'attack' && this.mv(this.atk).armor && this.st < this.fd.s + this.fd.a) {
