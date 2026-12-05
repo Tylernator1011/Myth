@@ -243,20 +243,23 @@ const Traits = {
     Sg.cards = cards; Save.write();
     return true;
   },
-  choose(id) {
-    const Sg = this.sage();
-    if (!Sg.cards || !Sg.cards.includes(id)) return;
+  // Sind alle Plätze voll, muss ein angelegtes Trait (out) dem neuen weichen; es bleibt in der Sammlung.
+  choose(id, out) {
+    const Sg = this.sage(), S = Save.data;
+    if (!Sg.cards || !Sg.cards.includes(id)) return false;
+    const full = S.traits.length >= TRAIT_SLOTS_N;
+    if (full && !S.traits.includes(out)) return false;
     Save.unlock('traits', id); Sg.cards = null;
-    const S = Save.data;
-    if (S.traits.length < TRAIT_SLOTS_N) { S.traits.push(id); this.apply(); }
-    Save.write();
+    if (full) S.traits[S.traits.indexOf(out)] = id; else S.traits.push(id);
+    this.apply();
+    return true;
   },
 };
 
 // ---------- Fenster beim Weisen und Trait-Plätze im Charakter-Tab ----------
 Object.assign(UI, {
   openSage() {
-    G.mode = 'menu';
+    G.mode = 'menu'; this.sagePick = null;
     this.show('pause board sage', () => this.renderSage(), () => this.resume());
   },
   traitCard(T, cls = 'tcard') {
@@ -271,12 +274,32 @@ Object.assign(UI, {
     const purse = this.el('p', 'note bnote');
     purse.textContent = `Du hast ${mon} Mon · ${Traits.owned().length} von ${TRAITS.length} Traits gefunden · noch ${left} beim Weisen`;
     b.append(purse);
-    if (Sg.cards) {
+    const full = Save.data.traits.length >= TRAIT_SLOTS_N;
+    if (Sg.cards && this.sagePick && Sg.cards.includes(this.sagePick) && full) {
+      // alle 3 Plätze belegt: eines muss dem neuen Trait weichen
+      const N = TRAITS.find(t => t.id === this.sagePick);
+      b.append(this.el('p', 'sagesay', '„Deine Hände sind voll. Was legst du ab, um ' + N.name + ' zu tragen?“'));
+      const nw = this.el('div', 'tcards one'); nw.append(this.traitCard(N, 'tcard big pick')); b.append(nw);
+      b.append(this.el('p', 'note bnote', 'Wähle das Trait, das ersetzt wird. Es bleibt in deiner Sammlung und kann im Menü unter Charakter wieder angelegt werden.'));
+      const row = this.el('div', 'tcards');
+      for (const id of Save.data.traits) {
+        const T = TRAITS.find(t => t.id === id), c = this.traitCard(T, 'tcard big out');
+        c.append(this.btn('Hierfür ersetzen', () => { Traits.choose(this.sagePick, id); this.sagePick = null; this.renderSage(); }, 'btn big'));
+        row.append(c);
+      }
+      b.append(row);
+      const back = this.el('div', 'row'); back.append(this.btn('Andere Karte ansehen', () => { this.sagePick = null; this.renderSage(); }, 'btn')); b.append(back);
+    } else if (Sg.cards) {
+      this.sagePick = null;
       b.append(this.el('p', 'sagesay', '„Drei Wege liegen vor dir. Nur einen kannst du gehen.“'));
+      if (full) b.append(this.el('p', 'note bnote', 'Alle 3 Plätze sind belegt: Wenn du eine Karte nimmst, ersetzt sie eines deiner Traits.'));
       const row = this.el('div', 'tcards');
       for (const id of Sg.cards) {
         const T = TRAITS.find(t => t.id === id), c = this.traitCard(T, 'tcard big');
-        const bt = this.btn('Diese Karte nehmen', () => { Traits.choose(id); this.renderSage(); }, 'btn big');
+        const bt = this.btn(full ? 'Nehmen und ersetzen …' : 'Diese Karte nehmen', () => {
+          if (full) this.sagePick = id; else Traits.choose(id);
+          this.renderSage();
+        }, 'btn big');
         c.append(bt); row.append(c);
       }
       b.append(row);

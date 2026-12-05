@@ -60,7 +60,7 @@ Ziele: Gegner besiegen (bestimmte Art und/oder Ort), Ort besuchen, am Schrein ra
 
 ## Traits und Mon
 - **Mon** ist das Geld. Es fällt von besiegten Gegnern (stärkere geben mehr), liegt in jeder Truhe und gibt es für jede Quest. Oben links neben den Traits steht, wie viel du hast.
-- **Weiser Sōen** in Kirihara (links vom Questbrett, ! = er kann dir Karten legen): Für Mon legt er **3 Karten** mit Traits hin, eine davon nimmst du. Jedes Legen wird teurer (80 Mon, dann +40). Die Karten bleiben liegen, bis du gewählt hast.
+- **Weiser Sōen** in Kirihara (links vom Questbrett, ! = er kann dir Karten legen): Für Mon legt er **3 Karten** mit Traits hin, eine davon nimmst du. Jedes Legen wird teurer (80 Mon, dann +40). Die Karten bleiben liegen, bis du gewählt hast. Sind alle 3 Plätze belegt, musst du beim Nehmen eines deiner Traits ersetzen (das alte bleibt in der Sammlung).
 - **75 Traits**, 3 davon gleichzeitig aktiv:
 
 | Seltenheit | Anzahl | Beispiele |
