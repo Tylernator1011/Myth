@@ -404,3 +404,36 @@ kbd{display:inline-block;font:11px "Press Start 2P",monospace;background:#3b2452
 .ui.sage .swap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(10px,2vw,26px)}
 .ui.sage .swap .tcards{display:flex;flex-wrap:wrap;justify-content:center;padding:0}
 .ui.sage .swaparrow{font:700 34px "Pixelify Sans",sans-serif;color:var(--g2);text-shadow:0 0 10px var(--gl),0 2px 2px #000}
+/* Gegenstände */
+.gicon{--tc:#f2c14e;width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--tc) 30%,transparent),transparent 70%);border:1px solid color-mix(in srgb,var(--tc) 55%,transparent)}
+.gicon span{font:700 26px/1 "Yu Mincho","MS Mincho","Noto Serif JP",serif;color:var(--tc);text-shadow:0 0 8px var(--tc)}
+.gicon.sm{width:34px;height:34px}.gicon.sm span{font-size:18px}
+.eqslot .gicon{width:40px;height:40px}.invitem .gicon{width:40px;height:40px;margin:0 auto}
+.srcline{font-size:12px;color:#a88c4e;margin:6px 0 0}
+.cd.bonus{color:#7dff9a}
+.ui.shop .shead{text-align:center;margin:10px 0 4px}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.scard{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 10px;align-items:center;padding:8px 10px;background:#070604;border:1px solid #2a2414}
+.scard.owned{opacity:.55}
+.scard .pv.icon{width:48px;height:48px}
+.sinfo{display:grid;gap:2px}
+.sinfo b{color:#f0e4c4;font:700 15px "Pixelify Sans",sans-serif}
+.skind{font:700 10px "Pixelify Sans",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#a88c4e}
+.sdesc{font-size:12px;color:#c8b890}
+.sbuy{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sbuy .btn{padding:4px 12px;min-height:30px;font-size:13px;margin-left:auto}
+.sbuy .btn[disabled]{opacity:.4;cursor:not-allowed}
+.sown{color:#7dff9a;font-size:13px}
+.smats{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px}
+.smats li{color:#c8b890}.smats li::before{content:"◆ ";color:var(--mc,#c9a24a)}
+.smats li.no{color:#8a5a5a}.smats li.ok{color:#bfe8c0}
+.invcols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;min-height:0;overflow:auto}
+.ivcol{display:grid;gap:12px;align-content:start}
+.ivgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+.ivitem{--tc:#f2c14e;display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid #2a2414;box-shadow:inset 3px 0 0 var(--tc);background:#070604;margin-bottom:6px}
+.ivitem.none{opacity:.4}
+.ivtext{display:grid;flex:1;min-width:0}.ivtext b{color:#f0e4c4;font-size:14px}.ivtext span{font-size:12px;color:#9a8a70}
+.ivn{font:700 15px "Pixelify Sans",sans-serif;color:var(--g2)}
+.ivitem .btn{padding:3px 10px;min-height:28px;font-size:12px}
+.ivitem .btn[disabled]{opacity:.4}
+@media(max-width:700px){.invcols{grid-template-columns:minmax(0,1fr)}}

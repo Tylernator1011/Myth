@@ -100,6 +100,15 @@ const QUESTS = {
     intro: [[null, 'Am Schrein wird es kalt. Aus dem Nebelwald zieht ein Hunger herüber, der nicht von dieser Welt ist.']],
     outro: [[null, 'Der Hunger ist verschwunden. Irgendwo am Kirschhügel öffnen sich die ersten Blüten wieder.']] },
 
+  // ---------- Der Älteste: Gōzans Relikt ----------
+  gozan1: { from: 'npc', name: 'Das Erbe des Kommandanten',
+    desc: 'Gōzan ist besiegt, aber seine Oni ziehen noch durchs Land. Der Älteste verwahrt Gōzans Kriegshorn und gibt es dem, der seine Krieger vertreibt.',
+    goals: [{ t: 'kill', kind: 'oni', n: 10 }, { t: 'talk', npc: 'elder' }],
+    reward: { xp: 600, it: 'r_gozan' },
+    intro: [[ELDER, 'Als du Gōzan besiegt hast, ist sein Kriegshorn im Dorf liegen geblieben. Es hat eine seltsame Kraft.'],
+      [ELDER, 'Seine Oni streifen noch immer durchs Land. Besiege zehn von ihnen, dann gehört das Horn dir.']],
+    outro: [[ELDER, 'Zehn Oni! Kirihara ist dir zweimal etwas schuldig. Nimm das Horn. Wenn du es bläst, bebt die Erde.']] },
+
   // ---------- Einzelne Ereignisse ----------
   e_keiler: { from: 'event', name: 'Spuren eines Riesen',
     desc: 'Im Maulbeerhain sind die Bäume umgerissen, die Erde ist aufgewühlt. Was immer das war, es ist noch hier.',
@@ -223,6 +232,7 @@ const Quests = {
     const out = [], P = G.player;
     if (R.xp) { Skills.gainXP(R.xp); out.push('+' + R.xp + ' EP'); }
     if (R.mon) { Traits.addMon(R.mon); out.push('+' + R.mon + ' MON'); }
+    if (R.it) { const it = Items.give(R.it, true); if (it) out.push(it.name); }
     if (R.pts) { Skills.data.bonus += R.pts; Skills.save && Skills.save(); out.push('+' + R.pts + ' SKILLPUNKT' + (R.pts > 1 ? 'E' : '')); }
     if (R.hp) {
       const W = Explore.world(); W.bonusHp = (W.bonusHp || 0) + R.hp;
@@ -240,6 +250,7 @@ const Quests = {
     if (R.hp) out.push('+' + R.hp + ' max. Leben');
     if (R.w) out.push('eine Waffe');
     if (R.a) out.push('eine Rüstung');
+    if (R.it) { const g = gearOf(R.it); if (g) out.push(g.it.name); }
     return out.join(' · ');
   },
 

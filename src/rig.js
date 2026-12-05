@@ -166,24 +166,28 @@ function heroPose(name, t) {
 }
 
 // Waffe in der vorderen Hand, ausgerichtet am Unterarm
-function weaponStamps(S, e, h, id, tint) {
+// P = Aussehen einer Variante: h Griff/Schaft, g Beschlag, b Klinge, len Länge
+function weaponStamps(S, e, h, id, tint, P = {}) {
   const dx = h[0] - e[0], dy = h[1] - e[1], l = Math.hypot(dx, dy) || 1, d = [dx / l, dy / l];
-  const at = k => [h[0] + d[0] * k, h[1] + d[1] * k], c = col => tint || col;
+  const L = P.len || 1, at = k => [h[0] + d[0] * k * (k > 0 ? L : 1), h[1] + d[1] * k * (k > 0 ? L : 1)], c = col => tint || col;
   switch (id) {
+    case 'faust':
+      if (P.b) { S.seg(at(-3), at(0.5), 3, 3, c(P.b)); if (P.g) S.seg(at(-0.5), at(0.5), 3, 3, c(P.g)); } break;
     case 'tanto':
-      S.seg(at(-2), at(1), 2, 2, c('#3a2418')); S.seg(at(1.5), at(2), 3, 3, c('#c9a24a'));
-      S.seg(at(2.5), at(8), 2, 1, c('#dfe6ee')); break;
+      S.seg(at(-2), at(1), 2, 2, c(P.h || '#3a2418')); S.seg(at(1.5), at(2), 3, 3, c(P.g || '#c9a24a'));
+      S.seg(at(2.5), at(8), 2, 1, c(P.b || '#dfe6ee')); break;
     case 'bo':
-      S.seg(at(-12), at(20), 2, 2, c('#8a5a34'));
-      S.seg(at(19), at(21), 2, 2, c('#c9a24a')); S.seg(at(-13), at(-11), 2, 2, c('#c9a24a')); break;
+      S.seg(at(-12), at(20), 2, 2, c(P.h || '#8a5a34'));
+      S.seg(at(19), at(21), 2, 2, c(P.g || '#c9a24a')); S.seg(at(-13), at(-11), 2, 2, c(P.g || '#c9a24a')); break;
     case 'jian':
-      S.seg(at(-3), at(1), 2, 2, c('#3a2418')); S.seg(at(1.5), at(2), 4, 4, c('#c9a24a'));
-      S.seg(at(3), at(18), 2, 1, c('#dfe6ee')); break;
+      S.seg(at(-3), at(1), 2, 2, c(P.h || '#3a2418')); S.seg(at(1.5), at(2), 4, 4, c(P.g || '#c9a24a'));
+      S.seg(at(3), at(18), 2, 1, c(P.b || '#dfe6ee')); break;
     case 'kanabo':
-      S.seg(at(-3), at(21), 2, 5, c('#46404f')); break;
+      S.seg(at(-3), at(21), 2, 5, c(P.h || '#46404f'));
+      if (P.g) for (const k of [8, 13, 18]) S.seg(at(k), at(k + 0.5), 6, 6, c(P.g)); break;
     case 'guandao':
-      S.seg(at(-14), at(19), 2, 2, c('#6b3a22')); S.seg(at(18), at(19), 3, 3, c('#c8372d'));
-      S.seg(at(19), at(29), 4, 2, c('#dfe6ee')); break;
+      S.seg(at(-14), at(19), 2, 2, c(P.h || '#6b3a22')); S.seg(at(18), at(19), 3, 3, c(P.g || '#c8372d'));
+      S.seg(at(19), at(29), 4, 2, c(P.b || '#dfe6ee')); break;
   }
   return at({ tanto: 8, bo: 20, jian: 18, kanabo: 21, guandao: 29 }[id] || 1);
 }
@@ -206,10 +210,11 @@ function drawSlash(ctx, pts, col) {
 
 function drawHero(ctx, x, y, f, R, L, o = {}) {
   const race = byId(RACES, L.race), B = BUILDS[race.build];
-  const armor = byId(ARMORS, L.armor).id, weapon = byId(WEAPONS, L.weapon).id;
+  const AR = byId(ARMORS, L.armor), WP = byId(WEAPONS, L.weapon), AP = AR.pal || {};
+  const armor = AR.base || AR.id, weapon = WP.base || WP.id;
   const K = solveRig(R, B, o.grounded !== false), S = _S, tint = o.tint, add = K.add;
   const pants = '#2b2533', wrap = '#d6ccb4', boot = '#1e1a22', ivory = '#efe3c4';
-  const iron = '#3d4250', gold = '#c9a24a', leather = '#7a5236', leather2 = '#a27a4a';
+  const iron = AP.iron || '#3d4250', gold = AP.gold || '#c9a24a', leather = AP.leather || '#7a5236', leather2 = AP.leather2 || '#a27a4a';
   const dk = c => tint || mixHex(c, -0.3);
   const T = o.t || 0, hx = K.head[0], hy = K.head[1], hw = B.headW;
   const back = [-Math.cos(R.t * DEG), -Math.sin(R.t * DEG)];     // Richtung Rücken
@@ -282,7 +287,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   S.rect(K.fF[0] - 1, K.fF[1] - 1, B.shinW + 2, 2, STY.foot);
   if (STY.claw) S.rect(K.fF[0] + B.shinW, K.fF[1], 1, 1, STY.claw);
   // Oberkörper: Gewand, bei Fell-/Tiervölkern mit offener Brust
-  S.seg(K.hip, K.neck, B.waist, B.chest, L.outfit);
+  S.seg(K.hip, K.neck, B.waist, B.chest, AP.cloth || L.outfit);
   if (armor === 'gewand' && (rid === 'vanara' || rid === 'oniblut' || rid === 'rakshasa')) {
     S.seg(add(K.hip, K.td, 5), K.neck, 2, B.chest - 2, sk);                // offene Weste, Brust sichtbar
     if (rid === 'rakshasa') for (const d of [7, 10, 13]) { const p = add(K.hip, K.td, d); S.rect(p[0] - 1, p[1], 3, 1, STY.stripe); }
@@ -376,7 +381,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   stripes(K.sh, K.eF, 1, B.arm + 1); stripes(K.eF, K.hF, 1, B.arm + 1);
   if (STY.band) S.rect(K.hF[0] - 2, K.hF[1] - 3, B.arm + 2, 2, STY.band);                  // Eisenreif am Handgelenk
   if (rid === 'vanara' || rid === 'rakshasa') S.rect(K.eF[0] - 1, K.eF[1] - 3, B.arm + 1, 1, gold);   // goldener Armreif
-  const tip = weaponStamps(S, K.eF, K.hF, weapon, tint);
+  const tip = weaponStamps(S, K.eF, K.hF, weapon, tint, WP.pal);
   o.tip = [f > 0 ? x + tip[0] : x - tip[0], y + tip[1]];
   S.rect(K.hF[0] - 1, K.hF[1] - 1, B.arm + 1, B.arm + 1, sk);
   if (STY.claw) S.rect(K.hF[0] + B.arm, K.hF[1], 1, 1, STY.claw);

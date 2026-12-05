@@ -44,7 +44,8 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 
 ## Menü (Esc)
 Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
-- **Charakter:** füllt den ganzen Bildschirm. Links die Ausrüstungs-Slots (Waffe, Rüstung, zwei Plätze für später) und darunter das Inventar: Slot anklicken, dann ein Teil im Inventar anklicken, um es auszurüsten. Beim Drüberfahren zeigt die Beschreibung Werte und Vergleich, und die große Figur in der Mitte trägt das Teil schon. Rechts alle Werte und darunter die 3 Trait-Plätze: „Ablegen“ macht einen Platz frei, ein Klick auf ein gefundenes Trait legt es an (Drüberfahren zeigt die Wirkung).
+- **Charakter:** füllt den ganzen Bildschirm. Links die 4 Ausrüstungs-Slots (Waffe, Rüstung, Talisman, Relikt) und darunter das Inventar: Slot anklicken, dann ein Teil im Inventar anklicken, um es auszurüsten. Beim Drüberfahren zeigt die Beschreibung Werte und Vergleich, und die große Figur in der Mitte trägt das Teil schon. Rechts alle Werte und darunter die 3 Trait-Plätze: „Ablegen“ macht einen Platz frei, ein Klick auf ein gefundenes Trait legt es an (Drüberfahren zeigt die Wirkung).
+- **Inventar:** alle Materialien (unbekannte stehen als ???), Verbrauchsgüter mit „Benutzen“ und eine Übersicht, wie viel Ausrüstung du schon hast.
 - **Quests:** laufende Quests mit Teil, Zielen (erledigt, aktuell, noch geheim) und Belohnung. „Verfolgen“ zeigt eine Quest oben rechts im Spiel, Brett-Aufträge kann man aufgeben. Rechts alles Erledigte, nach Questlines sortiert.
 - **Skill-Baum:** bis zu 3 gelernte Trees nebeneinander, jeder mit verbundenen Knoten (Techniken und Passive), die mit
   Skillpunkten gelernt und verbessert werden. Rechts stehen die Details, unten die 5 Tasten. Siehe „Skill-System“.
@@ -70,9 +71,20 @@ Ziele: Gegner besiegen (bestimmte Art und/oder Ort), Ort besuchen, am Schrein ra
 | Episch | 8 | Wolkenläufer (+1 Luftsprung), Phönixfeder (einmal pro Rast wieder aufstehen), Drachenblut, Unerschöpflich, Geisterkörper, Vampirzahn, Titanenkraft, Waffenmeister |
 | Legendär | 4 | Garuda-Schwingen, Oni-Beben, Kitsune-Schritt, Leigongs Funke (nur aus Truhen) |
 
+## Ausrüstung, Läden und Schmied
+Jedes Teil gibt es **nur auf einem Weg**: kaufen, schmieden, finden oder als seltene Beute. Was man finden muss, kann man nicht kaufen oder schmieden.
+- **Waffen (26):** neben den 6 Grundwaffen viele Varianten derselben Art (z. B. Bambusstab, Eisenstab, Ruyi-Stab, Mähnenstab als Bō). Sie kämpfen wie ihre Grundwaffe, sehen aber anders aus und haben eigene Werte und Boni.
+- **Rüstungen (13):** leicht, mittel, schwer, jede mit eigenem Aussehen.
+- **Talismane (15):** nur passive Wirkungen (mehr Leben, mehr Mon, Krits, Ausweichen, schneller laufen …).
+- **Relikte:** eines pro Boss. *Kriegshorn des Gōzan* (Quest beim Ältesten: „Das Erbe des Kommandanten“, jeder 10. Treffer einer Kombo schickt zwei Schockwellen los). *Herz des Keilers* (aus Fengxis Material geschmiedet: unter 35 % Leben heilt es dich und du machst kurz mehr Schaden).
+- **Händlerin Ume** (Kirihara): Vorräte (Onigiri, Heiltrank, Ki-Tee, Eisenerz) und Ausrüstung für Mon.
+- **Schmied Tetsu** (Kirihara): Rezepte aus Materialien plus Mon. Materialien lassen Gegner fallen (Kappa-Schuppen, Gaki-Asche, Oni-Hörner, Raijū-Fell …).
+- **Fundstücke:** 8 besondere Truhen in den Gebieten (z. B. Donnerfäuste im Reisfeld, Ruyi-Stab am Kranichpass).
+- **Fengxi** ist wiederholbar: 5 Minuten nach seinem Sieg kehrt er zurück. Er lässt Hauer, Mähne, Schwarte und manchmal ein Glutherz fallen. Daraus schmiedet man Hauerklinge, Keilerkeule, Mähnenstab, Mähnenmantel, Schwartenpanzer, den Hauer-Talisman und sein Relikt. Nur von ihm selbst und sehr selten (4 %): **Fengxis Zorn** (Guandao) und die **Rüstung des Keilerkönigs**.
+
 ### Admin-Menü (nur für den eigenen Spielstand)
 Im offenen Menü „mythadmin“ tippen: Ein Tab „Admin“ erscheint (Heilen, Unverwundbar, 10x Schaden, unendlich Ki,
-Level und Skillpunkte, Trees direkt lernen/maximieren, alle Waffen und Schlüssel, +1000 Mon, alle Traits, Karte aufdecken, Himmel & Unterwelt öffnen, Teleport).
+Level und Skillpunkte, Trees direkt lernen/maximieren, alle Waffen und Schlüssel, +1000 Mon, alle Traits, alle Ausrüstung, +10 Materialien, Karte aufdecken, Himmel & Unterwelt öffnen, Teleport).
 Die Freischaltung gilt nur für diesen Browser bzw. diese App; nochmal tippen schaltet sie aus.
 
 ## Kampfsystem
@@ -167,6 +179,8 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/story.js` | Tutorial: Ablauf, Hinweise, Dialoge, Checkpoints |
 | `src/explore.js` | Erkunden: Raumwechsel, Schreine, Truhen, Gefahren, Karte |
 | `src/traits.js` | Traits (75), Mon, der Weise mit den 3 Karten, Trait-Plätze |
+| `src/items.js` | Alle Waffen-Varianten, Rüstungen, Talismane, Relikte, Materialien, Verbrauchsgüter und woher sie kommen |
+| `src/shop.js` | Inventar, Beute, Händlerin, Schmied, Fundtruhen, Relikt-Wirkungen, Inventar-Tab |
 | `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |
@@ -177,7 +191,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 
 ## Nächste Schritte
 1. Bosse für Himmel und Unterwelt (dann öffnen sich die Reiche), mehr Quests und Räume
-2. Ausrüstung und Upgrades zum Finden und Verbessern, Läden für Mon
+2. Ausrüstung verbessern (Stufen), mehr Bosse mit eigenen Relikten
 3. Mehr Skill-Trees (Ziel 50) und mehr Stufen
 4. Musik und Soundeffekte
 5. Desktop-Version (z. B. mit Electron) für Steam

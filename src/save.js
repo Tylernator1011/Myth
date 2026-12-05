@@ -11,7 +11,7 @@ const Save = {
   fresh(look) {
     return {
       v: 2, look,
-      unlocked: { weapons: ['faust'], armors: ['gewand'], traits: [] },
+      unlocked: { weapons: ['faust'], armors: ['gewand'], traits: [], talismans: [], relics: [] }, items: {},
       traits: [], mon: 0,
       story: { cp: 0, weapon: false, done: false },
       world: { room: 'kirihara', shrine: 'kirihara', seen: ['kirihara'], chests: [], realms: ['mensch'] },
@@ -20,6 +20,11 @@ const Save = {
   load() {
     try { this.data = JSON.parse(localStorage.getItem('mythenriss.save') || 'null'); } catch (e) { this.data = null; }
     if (this.data && this.data.v !== 2) this.data = null;
+    if (this.data) {                                       // ältere Spielstände ergänzen
+      const U = this.data.unlocked;
+      for (const k of ['weapons', 'armors', 'traits', 'talismans', 'relics']) if (!U[k]) U[k] = [];
+      if (!this.data.items) this.data.items = {};
+    }
     return this.data;
   },
   write() { try { if (this.data) localStorage.setItem('mythenriss.save', JSON.stringify(this.data)); } catch (e) { /* egal */ } },

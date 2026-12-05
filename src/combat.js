@@ -82,6 +82,10 @@ function hitEnemy(e, h, noProc) {
     }
   }
   if (!noProc && G.hasTrait('leigong') && Combo.count % 5 === 0) G.effects.push(new Lightning(e));
+  if (!noProc && Traits.get('relic.gozan') && Combo.count % 10 === 0 && !e.dummy) {    // Kriegshorn des Gōzan
+    G.effects.push(new Shockwave(e.x, e.y, 1), new Shockwave(e.x, e.y, -1));
+    FX.num(e.x, e.y - e.h - 24, 'KRIEGSHORN', '#c9a24a'); G.shake = Math.max(G.shake, 4);
+  }
 }
 
 // ---------- Trait-Effekte ----------

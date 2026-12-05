@@ -23,11 +23,12 @@ class Player {
   constructor(look) { this.look = look; this.reset(); }
   // Werte aus Volk + Waffe + Rüstung neu berechnen
   refreshStats() {
+    if (typeof Traits !== 'undefined') Traits.refresh(this.look);
     this.stats = computeStats(this.look);
     this.h = BUILDS[this.stats.race.build].h;
     const bonus = Save.data && Save.data.world && !G.arena ? Save.data.world.bonusHp || 0 : 0;   // Lebens-Upgrades aus der Welt
     this.maxHp = this.stats.maxHp + bonus; this.hp = this.maxHp;
-    this.moves = MOVESETS[this.stats.weapon.id] || MOVESETS.faust;
+    this.moves = MOVESETS[this.stats.weapon.base || this.stats.weapon.id] || MOVESETS.faust;
   }
   mv(id) { return this.moves[id] || SHARED_MOVES[id] || MOVESETS.faust[id]; }
   dmg(v) {

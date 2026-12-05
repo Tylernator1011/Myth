@@ -411,6 +411,7 @@ class FengxiBoss extends Enemy {
     G.effects = G.effects.filter(e => !(e instanceof FengWave || e instanceof FengFire || e instanceof SmokePillar));
     G.effects.push(new FengFall(this));
     if (!Skills.unlocked('fengxi')) Skills.discover('fengxi');
+    if (Explore.active) Items.fengxiLoot(this);
     Quests.on('boss', { id: 'fengxi' });
   }
   drawBody(ctx, x, white) {

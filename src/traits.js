@@ -103,11 +103,14 @@ const Traits = {
   m: {}, reviveReady: true,
   get(k) { return this.m[k] || 0; },
   // nach jeder Änderung der ausgerüsteten Traits
-  refresh() {
-    const m = {};
-    for (const id of G.traits) {
-      const T = TRAITS.find(t => t.id === id);
-      if (T && T.m) for (const k in T.m) m[k] = (m[k] || 0) + T.m[k];
+  // Traits + Werte der Ausrüstung (Waffe, Rüstung, Talisman, Relikt)
+  refresh(look) {
+    const m = {}, add = o => { if (o && o.m) for (const k in o.m) m[k] = (m[k] || 0) + o.m[k]; };
+    for (const id of G.traits) add(TRAITS.find(t => t.id === id));
+    const L = look || (G.player && G.player.look);
+    if (L && typeof WEAPONS !== 'undefined') {
+      add(WEAPONS.find(x => x.id === L.weapon)); add(ARMORS.find(x => x.id === L.armor));
+      if (typeof TALISMANS !== 'undefined') { add(TALISMANS.find(x => x.id === L.talisman)); add(RELICS.find(x => x.id === L.relic)); }
     }
     this.m = m;
   },
@@ -143,8 +146,8 @@ const Traits = {
   // Schaden eines Treffers anpassen (alle Treffer des Spielers laufen durch hitEnemy)
   hit(e, h) {
     const P = G.player; if (!P) return h;
-    const g = k => this.get(k), wpn = P.look.weapon;
-    let pct = g('dmg') + g('wd.' + wpn);
+    const g = k => this.get(k), wpn = wBase(P.look.weapon);
+    let pct = g('dmg') + g('wd.' + wpn) + (Items.rageT > 0 ? 25 : 0);
     if (!P.onGround) pct += g('air');
     if (h.launch) pct += g('launch');
     if (h.name === 'Downslam' || h.name === 'Sturz') pct += g('slam');
@@ -168,12 +171,12 @@ const Traits = {
   },
   afterHit(e, h) {
     const P = G.player, g = k => this.get(k);
-    if (h.launch && P.look.weapon === 'bo' && g('sp.bo')) e.float = Math.max(e.float || 0, 50);
+    if (h.launch && wBase(P.look.weapon) === 'bo' && g('sp.bo')) e.float = Math.max(e.float || 0, 50);
     if (g('leech') && P.hp > 0 && P.hp < P.maxHp && Math.random() * 100 < g('leech')) { P.hp = Math.min(P.maxHp, P.hp + 1); FX.num(P.x, P.y - 52, '+1', '#7dff9a'); }
     if (h.crit) FX.num(e.x, e.y - e.h - 18, 'KRITISCH', '#ffd54a');
   },
-  poiseMul() { return 1 + this.get('poise') / 100 + (G.player.look.weapon === 'kanabo' && this.get('sp.kanabo') ? 1 : 0); },
-  kiHitMul() { return 1 + this.get('ki') / 100 + (G.player.look.weapon === 'faust' && this.get('sp.faust') ? 0.5 : 0); },
+  poiseMul() { return 1 + this.get('poise') / 100 + (wBase(G.player.look.weapon) === 'kanabo' && this.get('sp.kanabo') ? 1 : 0); },
+  kiHitMul() { return 1 + this.get('ki') / 100 + (wBase(G.player.look.weapon) === 'faust' && this.get('sp.faust') ? 0.5 : 0); },
   onKill(e) {
     const P = G.player; if (!P || P.hp <= 0 || e.dummy) return;
     if (this.get('heal')) { P.hp = Math.min(P.maxHp, P.hp + this.get('heal')); }
@@ -193,6 +196,7 @@ const Traits = {
     if (this.get('thorns') && src && src instanceof Enemy && !src.dead && !src.dying && !src.held)
       hitEnemy(src, { dmg: this.get('thorns'), kx: Math.sign(src.x - P.x) * 1.5, ky: -1.5, stun: 14, stop: 1, name: 'Dornen' }, true);
     if (this.get('iframes')) P.inv += this.get('iframes');
+    Items.relicHurt(P);
   },
   tryRevive(P) {
     if (!this.get('revive') || !this.reviveReady) return false;
@@ -203,6 +207,7 @@ const Traits = {
     return true;
   },
   tick(P) {
+    Items.tick();
     if (this.get('regen') && P.hp > 0 && P.hp < P.maxHp && G.frame % 180 === 0) P.hp = Math.min(P.maxHp, P.hp + this.get('regen'));
   },
   // Werte in computeStats
@@ -215,7 +220,7 @@ const Traits = {
     s.def = Math.min(0.8, s.def + g('def') / 100);
     s.maxHp = Math.round(s.maxHp * (1 + g('hpPct') / 100)) + g('hp');
     s.kb *= 1 - Math.min(80, g('kbIn')) / 100;
-    if (s.weapon.id === 'guandao' && g('sp.guandao')) s.reach += 8;
+    if ((s.weapon.base || s.weapon.id) === 'guandao' && g('sp.guandao')) s.reach += 8;
     return s;
   },
 

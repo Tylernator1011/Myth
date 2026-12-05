@@ -73,15 +73,17 @@ const Explore = {
     for (const x of [380, 820, 1240, 1900, 2190, 2350]) S.npc(x, 'idle', { facing: Math.random() < 0.5 ? -1 : 1 });
     S.npc(HANA_X, 'idle', { look: HANA_LOOK, name: HANA, facing: -1 });
     S.npc(SAGE_X, 'idle', { look: SAGE_LOOK, name: SAGE, facing: 1 });
+    S.npc(MERCHANT_X, 'idle', { look: MERCHANT_LOOK, name: MERCHANT, facing: 1 });
+    S.npc(SMITH_X, 'idle', { look: SMITH_LOOK, name: SMITH, facing: -1 });
     if (!G.enemies.some(e => e.dummy)) G.enemies.push(new Dummy(2440));
   },
   spawnEnemies() {
     const R = ROOMS[this.roomId];
     const W = this.world();
     G.enemies = []; this.boss = null;
-    // Boss: ist da, solange man seinen Skill-Tree nicht hat (nach dem Verlernen kommt er wieder)
-    if (R.boss === 'fengxi' && !Skills.unlocked('fengxi')) {
-      this.boss = new FengxiBoss(R.bossPos[0] * TILE + 8, R.bossPos[1] * TILE); this.boss.facing = -1;
+    // Boss: kommt 5 Minuten Spielzeit nach seinem Sieg wieder (für Materialien und seltene Beute)
+    if (R.boss === 'fengxi' && !(W.dead['boss:fengxi'] > W.time)) {
+      this.boss = new FengxiBoss(R.bossPos[0] * TILE + 8, R.bossPos[1] * TILE); this.boss.facing = -1; this.boss.spawnKey = 'boss:fengxi';
       G.enemies.push(this.boss);
     }
     (R.ene || []).forEach(([kind, c, r], i) => {
@@ -250,7 +252,9 @@ const Explore = {
     // Ältester gibt Rat
     if (R.legacy) {
       const el = Story.npcs.find(v => v.name === ELDER);
-      if (el && Math.abs(P.x - el.x) < 30 && press()) { if (!Quests.talkTo('elder')) this.elderTalk(); }
+      if (el && Math.abs(P.x - el.x) < 30 && press()) { if (!Quests.talkTo('elder')) { if (!Quests.known('gozan1')) Quests.start('gozan1'); else this.elderTalk(); } }
+      if (Math.abs(P.x - MERCHANT_X) < 30 && press()) UI.openShop('shop');
+      if (Math.abs(P.x - SMITH_X) < 30 && press()) UI.openShop('smith');
       const hana = Story.npcs.find(v => v.name === HANA);
       if (hana && Math.abs(P.x - hana.x) < 30 && press()) { hana.facing = P.x < hana.x ? -1 : 1; Quests.talkTo('hana'); }
       if (Math.abs(P.x - BOARD_X) < 26 && press()) UI.openBoard();
@@ -285,6 +289,9 @@ const Explore = {
       const list = Array.isArray(item.w) ? item.w : [item.w];
       const id = list.find(w => !Save.has('weapons', w));
       if (id) { Save.unlock('weapons', id); text = byId(WEAPONS, id).name; }
+    } else if (item.it) {
+      const got = Items.give(item.it, true), g = gearOf(item.it);
+      if (got) { text = got.name; sub = { weapons: 'WAFFE', armors: 'RÜSTUNG', talismans: 'TALISMAN', relics: 'RELIKT' }[g.kind] + ' · IM MENÜ UNTER CHARAKTER AUSRÜSTEN'; }
     } else if (item.a) {
       if (!Save.has('armors', item.a)) { Save.unlock('armors', item.a); text = byId(ARMORS, item.a).name; }
     } else if (item.t) {
@@ -348,6 +355,10 @@ const Explore = {
       if (hana && Math.abs(P.x - hana.x) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} REDEN'), hana.x, hana.y - 56, '#f3e9dc', 'center');
       else if (hana && mark) pixelText(ctx, mark, hana.x, hana.y - 62 - ((t >> 4) % 2) * 2, '#7fd6c8', 'center', 16);
       const gy = LEVEL.ground;
+      drawStall(ctx, MERCHANT_X + 26, gy); drawAnvil(ctx, SMITH_X - 24, gy, t);
+      for (const [nx, label, col] of [[MERCHANT_X, 'HANDELN', '#ffd36b'], [SMITH_X, 'SCHMIEDEN', '#ff9d5c']])
+        if (Math.abs(P.x - nx) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} ' + label), nx, gy - 56, col, 'center');
+      if (el && !Quests.known('gozan1') && Skills.data.level >= 1 && !(el && Math.abs(P.x - el.x) < 30)) pixelText(ctx, '!', el.x, el.y - 70 - ((t >> 4) % 2) * 2, '#ffd36b', 'center', 16);
       if (Math.abs(P.x - SAGE_X) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} KARTEN'), SAGE_X, gy - 56, '#c98aff', 'center');
       else drawSageMark(ctx, SAGE_X, gy, t);
       drawQuestBoard(ctx, BOARD_X, gy, t, Quests.boardCount() < BOARD_MAX && Quests.boardList().length > 0 && Math.abs(P.x - BOARD_X) >= 26);
@@ -364,7 +375,7 @@ const Explore = {
   drawHUD(ctx) {
     if (!this.active) return;
     if (this.boss && this.boss.active && !this.boss.dead) drawBossBar(ctx, this.boss, 'FENGXI');
-    Quests.drawHUD(ctx);
+    Quests.drawHUD(ctx); Items.drawHUD(ctx);
     if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade})`; ctx.fillRect(0, 0, VW, VH); }
     if (this.restT > 0) { ctx.fillStyle = `rgba(255,220,140,${this.restT / 90 * 0.25})`; ctx.fillRect(0, 0, VW, VH); }
   },

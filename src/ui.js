@@ -206,7 +206,7 @@ const UI = {
 
   // ---------- Pause-Menü (schwarz mit Gold) ----------
   //  Tabs: Charakter · Quests · Skill-Baum · System. Q / E wechseln die Tabs.
-  PAUSE_TABS: [['char', 'Charakter'], ['quests', 'Quests'], ['skills', 'Skill-Baum'], ['system', 'System']],
+  PAUSE_TABS: [['char', 'Charakter'], ['inv', 'Inventar'], ['quests', 'Quests'], ['skills', 'Skill-Baum'], ['system', 'System']],
   tabList() { return typeof Admin !== 'undefined' && Admin.on ? this.PAUSE_TABS.concat([['admin', 'Admin']]) : this.PAUSE_TABS; },
   openPause(tab = 'char', fromTitle = false) {
     const old = { gear: 'char', keys: 'system', opts: 'system' };
@@ -242,6 +242,7 @@ const UI = {
     const body = this.el('div', 'tbody t-' + this.tab);
     if (this.tab === 'char') this.charTab(body);
     else if (this.tab === 'quests') this.questTab(body);
+    else if (this.tab === 'inv') this.invTab(body);
     else if (this.tab === 'skills') this.skillTab(body);
     else if (this.tab === 'admin') this.adminTab(body);
     else this.systemTab(body);
@@ -259,37 +260,34 @@ const UI = {
   //  Mitte: große Figur. Rechts: alle Werte.
   charTab(body) {
     const P = G.player, S = Save.data;
-    if (!['weapon', 'armor'].includes(this.slotSel)) this.slotSel = 'weapon';
-    const key = this.slotSel, isW = key === 'weapon';
+    const SLOTS = [['weapon', 'Waffe', 'weapons', WEAPONS], ['armor', 'Rüstung', 'armors', ARMORS], ['talisman', 'Talisman', 'talismans', TALISMANS], ['relic', 'Relikt', 'relics', RELICS]];
+    if (!SLOTS.some(x => x[0] === this.slotSel)) this.slotSel = 'weapon';
+    const key = this.slotSel, SL = SLOTS.find(x => x[0] === key), isGear = key === 'weapon' || key === 'armor';
 
-    // ----- links: Slots, Inventar, Details, Traits -----
+    // ----- links: Slots, Inventar, Details -----
     const left = this.el('div', 'eqcol');
     left.append(this.el('h3', null, 'Ausrüstung'));
     const slots = this.el('div', 'eqslots');
-    for (const [k, label] of [['weapon', 'Waffe'], ['armor', 'Rüstung']]) {
-      const it = byId(k === 'weapon' ? WEAPONS : ARMORS, P.look[k]);
+    for (const [k, label, , L] of SLOTS) {
+      const it = L.find(x => x.id === P.look[k]);
       const s = this.btn('', () => { this.slotSel = k; this.detail = null; this.renderPause(); }, 'eqslot');
       s.setAttribute('aria-pressed', key === k);
-      s.setAttribute('aria-label', `${label}: ${it.name}. Inventar öffnen`);
-      s.append(this.itemIcon(k, it.id), this.el('small', null, label));
-      slots.append(s);
-    }
-    for (const label of ['Talisman', 'Relikt']) {           // Plätze für später
-      const s = this.el('div', 'eqslot locked'); s.title = 'Kommt bald';
-      s.append(this.el('span', 'lock', '?'), this.el('small', null, label));
+      s.setAttribute('aria-label', `${label}: ${it ? it.name : 'leer'}. Inventar öffnen`);
+      if (it) s.append(this.itemIcon(k, it.id)); else s.append(this.el('span', 'lock', '–'));
+      s.append(this.el('small', null, label));
       slots.append(s);
     }
     left.append(slots);
 
-    left.append(this.el('h4', null, 'Inventar · ' + (isW ? 'Waffen' : 'Rüstungen')));
+    left.append(this.el('h4', null, 'Inventar · ' + { weapon: 'Waffen', armor: 'Rüstungen', talisman: 'Talismane (nur passiv)', relic: 'Relikte (eines pro Boss)' }[key]));
     const inv = this.el('div', 'inv');
-    const list = (isW ? WEAPONS : ARMORS).filter(x => S.unlocked[isW ? 'weapons' : 'armors'].includes(x.id));
+    const list = SL[3].filter(x => S.unlocked[SL[2]].includes(x.id));
     const det = this.el('div', 'detail');
     for (const it of list) {
       const on = P.look[key] === it.id;
       const c = this.btn('', () => {
-        if (P.look[key] === it.id) return;
-        P.look[key] = it.id; S.look = P.look; Save.write();
+        if (on && isGear) return;
+        P.look[key] = on ? null : it.id; S.look = P.look; Save.write();   // Talisman/Relikt: nochmal klicken legt ab
         const hp = P.hp; P.refreshStats(); P.hp = Math.min(hp, P.maxHp);
         this.detail = { key, id: it.id }; this.renderPause();
         const f = this.box.querySelector(`.invitem[data-id="${it.id}"]`); if (f) f.focus();
@@ -297,7 +295,8 @@ const UI = {
       c.dataset.id = it.id;
       c.setAttribute('aria-pressed', on);
       c.setAttribute('aria-label', it.name + (on ? ', ausgerüstet' : ', ausrüsten'));
-      c.append(this.itemIcon(key, it.id), this.el('span', 'iname', it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
+      c.append(this.itemIcon(key, it.id), this.el('span', 'iname', it.name));
+      if (isGear) c.append(this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
       if (on) c.append(this.el('span', 'eqmark', 'E'));
       const show = () => { this.drawDetail(det, { key, id: it.id }); };
       c.addEventListener('mouseenter', show); c.addEventListener('focus', show);
@@ -305,6 +304,9 @@ const UI = {
       inv.append(c);
     }
     for (let i = list.length; i < 8; i++) inv.append(this.el('div', 'invitem empty'));   // leere Fächer
+    if (!list.length && !isGear) det.append(this.el('p', 'note', key === 'talisman'
+      ? 'Noch keine Talismane. Es gibt sie bei der Händlerin, beim Schmied und in Truhen.'
+      : 'Noch keine Relikte. Jeder Boss hat eines: Gōzans gibt der Älteste für eine Aufgabe, Fengxis schmiedet Tetsu aus seinen Resten.'));
     left.append(inv, det);
 
     const tr = this.el('div', 'trow');
@@ -351,13 +353,17 @@ const UI = {
   },
   // Inventar-Symbol: die Figur im Kleinen mit genau diesem Teil
   itemIcon(key, id) {
+    if (key === 'talisman' || key === 'relic') {
+      const it = (key === 'talisman' ? TALISMANS : RELICS).find(x => x.id === id);
+      const d = this.el('div', 'gicon'); d.style.setProperty('--tc', it ? it.col : '#888'); d.append(this.el('span', null, it ? it.k : '?')); return d;
+    }
     const look = Object.assign({}, G.player.look, { [key]: id });
     const c = this.preview(look, key === 'weapon' ? this.weaponPoses(id).slice(0, 1) : ['idle'], 48, 1, 'transparent');
     c.className = 'pv icon';
     return c;
   },
   weaponPoses(id) {
-    const M = MOVESETS[id]; if (!M) return ['jab'];
+    const M = MOVESETS[wBase(id)]; if (!M) return ['jab'];
     return [...M.l1.poses, ...(M.heavy.poses === 'spin' ? ['spin'] : M.heavy.poses)];
   },
   bar(label, v, max, col) {
@@ -369,6 +375,16 @@ const UI = {
   },
   drawDetail(det, D) {
     const P = G.player, isW = D.key === 'weapon';
+    if (D.key === 'talisman' || D.key === 'relic') {
+      const it = (D.key === 'talisman' ? TALISMANS : RELICS).find(x => x.id === D.id);
+      if (!it) return; det.innerHTML = '';
+      const h = this.el('div', 'dhead'); h.append(this.el('b', null, it.name));
+      h.append(P.look[D.key] === D.id ? this.el('span', 'eq', 'ausgerüstet · klicken zum Ablegen') : this.el('span', 'eqhint', 'Klicken zum Ausrüsten'));
+      det.append(h, this.el('p', 'cd', it.desc));
+      if (it.boss) det.append(this.el('p', 'cd', 'Relikt von ' + it.boss + '.'));
+      det.append(this.el('p', 'srcline', 'Herkunft: ' + Items.srcText(it)));
+      return;
+    }
     const it = byId(isW ? WEAPONS : ARMORS, D.id), cur = computeStats(P.look);
     if (!it) { det.innerHTML = ''; return; }
     const look = Object.assign({}, P.look, { [D.key]: D.id }), st = computeStats(look);
@@ -377,6 +393,8 @@ const UI = {
     h.append(this.el('b', null, it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
     h.append(P.look[D.key] === D.id ? this.el('span', 'eq', 'ausgerüstet') : this.el('span', 'eqhint', 'Klicken zum Ausrüsten'));
     det.append(h, this.el('p', 'cd', it.desc));
+    if (it.m) det.append(this.el('p', 'cd bonus', 'Bonus: ' + gearBonusText(it.m)));
+    det.append(this.el('p', 'srcline', 'Herkunft: ' + Items.srcText(it)));
     const diff = (a, b) => { const x = Math.round((a - b) * 100); return x ? this.el('span', x > 0 ? 'up' : 'down', ` ${x > 0 ? '▲' : '▼'} ${Math.abs(x)} %`) : ''; };
     const dl = this.el('dl', 'statlist');
     const add = (k, v, d) => { const dd = this.el('dd', null, v); if (d) dd.append(d); dl.append(this.el('dt', null, k), dd); };
@@ -384,7 +402,7 @@ const UI = {
       add('Schaden', Math.round(st.dmg * 100) + ' %', diff(st.dmg, cur.dmg));
       add('Tempo', it.tempo);
       add('Reichweite', it.reach ? '+' + it.reach + ' px' : 'kurz');
-      const M = MOVESETS[it.id];
+      const M = MOVESETS[it.base || it.id];
       if (M) add('Angriffe', [M.l1.name, M.heavy.name, M.upper.name].join(', '));
     } else add('Schutz', Math.round(it.def * 100) + ' %', diff(st.def, cur.def));
     det.append(dl);
@@ -578,7 +596,7 @@ const UI = {
       });
       return d;
     };
-    const W = MOVESETS[G.player.look.weapon] || MOVESETS.faust, wn = byId(WEAPONS, G.player.look.weapon);
+    const W = MOVESETS[wBase(G.player.look.weapon)] || MOVESETS.faust, wn = byId(WEAPONS, G.player.look.weapon);
     const chain = []; for (let id = 'l1'; id && W[id]; id = W[id].next) chain.push(W[id].name);
     const air = []; for (let id = 'a1'; id && W[id]; id = W[id].next) air.push(W[id].name);
     const groups = [
