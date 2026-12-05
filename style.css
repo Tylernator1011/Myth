@@ -365,3 +365,42 @@ kbd{display:inline-block;font:11px "Press Start 2P",monospace;background:#3b2452
 .tcards.one{grid-template-columns:minmax(0,300px)}
 .tcard.big.pick{min-height:0;box-shadow:inset 0 4px 0 var(--tc),0 0 30px -4px var(--tier)}
 .tcard.big.out{min-height:170px}
+/* Weiser: keine Fläche dahinter, das Dorf bleibt sichtbar; Traits als Spielkarten */
+.ui.pause.sage{background:transparent;box-shadow:none}
+.ui.pause.sage .mhead{border:0;box-shadow:none}
+.ui.sage .btitle,.ui.sage .sagesay,.ui.sage .bnote,.ui.sage .foot{text-shadow:0 0 4px #000,0 2px 2px #000,0 0 12px #000}
+.ui.sage .bnote{color:#e8dcc0}
+.ui.sage .foot{color:#c8b890}
+.ui.sage>.row .btn{background:rgba(0,0,0,.72)}
+.ui.sage .tcards{grid-template-columns:repeat(auto-fit,190px);gap:clamp(12px,2.4vw,34px);perspective:900px;padding:10px 0}
+.ui.sage .tcards.one{grid-template-columns:190px}
+.tcard.big{position:relative;width:190px;min-height:290px;padding:14px 14px 12px;grid-template-rows:auto auto auto auto 1fr auto;justify-items:center;text-align:center;gap:6px;
+  background:radial-gradient(120% 70% at 50% 28%,color-mix(in srgb,var(--tc) 16%,#16101e) 0%,#0d0912 70%),#0d0912;
+  border:2px solid var(--tier);border-radius:10px;
+  box-shadow:0 0 0 3px #0d0912,0 0 0 4px color-mix(in srgb,var(--tier) 55%,transparent),0 14px 26px rgba(0,0,0,.75),0 0 26px -6px var(--tier);
+  animation:deal .5s cubic-bezier(.2,.9,.3,1.2) backwards;animation-delay:var(--d,0s);transition:transform .18s,box-shadow .18s}
+.tcard.big::before{content:"";position:absolute;inset:7px;border:1px solid color-mix(in srgb,var(--tier) 45%,transparent);border-radius:6px;pointer-events:none}
+.tcard.big:hover,.tcard.big:focus-within{transform:translateY(-10px) rotate(-1deg);box-shadow:0 0 0 3px #0d0912,0 0 0 4px var(--tier),0 22px 30px rgba(0,0,0,.8),0 0 38px -4px var(--tier)}
+@keyframes deal{from{opacity:0;transform:translateY(90px) rotate(8deg) scale(.85)}to{opacity:1;transform:none}}
+.tcard .ctop{display:flex;align-items:center;gap:6px;margin-top:2px}
+.tcard .gem{width:7px;height:7px;background:var(--tier);transform:rotate(45deg);box-shadow:0 0 6px var(--tier)}
+.tcard.big .ttier{font-size:10px}
+.tcard .cart{width:104px;height:104px;margin:4px 0 2px;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--tc) 35%,transparent) 0%,transparent 68%);
+  border:1px solid color-mix(in srgb,var(--tc) 50%,transparent);box-shadow:inset 0 0 18px color-mix(in srgb,var(--tc) 30%,transparent)}
+.tcard .kanji{font:700 58px/1 "Yu Mincho","MS Mincho","Noto Serif JP",serif;color:var(--tc);text-shadow:0 0 12px var(--tc),0 2px 0 #000}
+.tcard.big .tname{font-size:18px;line-height:1.15}
+.tcard .crule{width:60%;height:1px;background:linear-gradient(90deg,transparent,var(--tier),transparent)}
+.tcard.big .tdesc{font-size:13px;line-height:1.35;color:#d8c8a8;align-self:start}
+.tcard.big .btn{justify-self:stretch;border-radius:4px}
+.tcard .corner{position:absolute;width:10px;height:10px;border:2px solid var(--tier);pointer-events:none}
+.tcard .corner.tl{top:4px;left:4px;border-right:0;border-bottom:0}.tcard .corner.tr{top:4px;right:4px;border-left:0;border-bottom:0}
+.tcard .corner.bl{bottom:4px;left:4px;border-right:0;border-top:0}.tcard .corner.br{bottom:4px;right:4px;border-left:0;border-top:0}
+.tcard.big.tier-l .kanji,.tcard.big.tier-e .kanji{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{text-shadow:0 0 22px var(--tc),0 0 4px #fff,0 2px 0 #000}}
+.tcard.big.pick{min-height:290px}
+.tcard.big.out{min-height:270px}
+@media (prefers-reduced-motion:reduce){.tcard.big{animation:none}.tcard.big.tier-l .kanji,.tcard.big.tier-e .kanji{animation:none}}
+.ui.sage .swap{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(10px,2vw,26px)}
+.ui.sage .swap .tcards{display:flex;flex-wrap:wrap;justify-content:center;padding:0}
+.ui.sage .swaparrow{font:700 34px "Pixelify Sans",sans-serif;color:var(--g2);text-shadow:0 0 10px var(--gl),0 2px 2px #000}

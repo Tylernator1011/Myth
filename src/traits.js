@@ -263,7 +263,14 @@ Object.assign(UI, {
     this.show('pause board sage', () => this.renderSage(), () => this.resume());
   },
   traitCard(T, cls = 'tcard') {
-    const c = this.el('div', cls); c.style.setProperty('--tc', T.col); c.style.setProperty('--tier', TIERS[T.tier].col);
+    const c = this.el('div', cls + ' tier-' + T.tier); c.style.setProperty('--tc', T.col); c.style.setProperty('--tier', TIERS[T.tier].col);
+    if (cls.includes('big')) {                       // Spielkarte: Seltenheit, Zeichen, Name, Wirkung
+      const top = this.el('div', 'ctop'); top.append(this.el('i', 'gem'), this.el('span', 'ttier', TIERS[T.tier].name), this.el('i', 'gem'));
+      const art = this.el('div', 'cart'); art.append(this.el('span', 'kanji', traitEmblem(T)));
+      c.append(top, art, this.el('b', 'tname', T.name), this.el('i', 'crule'), this.el('span', 'tdesc', T.desc));
+      for (const k of ['tl', 'tr', 'bl', 'br']) c.append(this.el('i', 'corner ' + k));
+      return c;
+    }
     c.append(this.el('span', 'ttier', TIERS[T.tier].name), this.el('b', 'tname', T.name), this.el('span', 'tdesc', T.desc));
     return c;
   },
@@ -279,15 +286,17 @@ Object.assign(UI, {
       // alle 3 Plätze belegt: eines muss dem neuen Trait weichen
       const N = TRAITS.find(t => t.id === this.sagePick);
       b.append(this.el('p', 'sagesay', '„Deine Hände sind voll. Was legst du ab, um ' + N.name + ' zu tragen?“'));
-      const nw = this.el('div', 'tcards one'); nw.append(this.traitCard(N, 'tcard big pick')); b.append(nw);
       b.append(this.el('p', 'note bnote', 'Wähle das Trait, das ersetzt wird. Es bleibt in deiner Sammlung und kann im Menü unter Charakter wieder angelegt werden.'));
+      const swap = this.el('div', 'swap'), nw = this.traitCard(N, 'tcard big pick');
       const row = this.el('div', 'tcards');
+      swap.append(nw, this.el('span', 'swaparrow', '⇄'), row);
       for (const id of Save.data.traits) {
         const T = TRAITS.find(t => t.id === id), c = this.traitCard(T, 'tcard big out');
         c.append(this.btn('Hierfür ersetzen', () => { Traits.choose(this.sagePick, id); this.sagePick = null; this.renderSage(); }, 'btn big'));
+        c.style.setProperty('--d', (0.1 + Save.data.traits.indexOf(id) * 0.1) + 's');
         row.append(c);
       }
-      b.append(row);
+      b.append(swap);
       const back = this.el('div', 'row'); back.append(this.btn('Andere Karte ansehen', () => { this.sagePick = null; this.renderSage(); }, 'btn')); b.append(back);
     } else if (Sg.cards) {
       this.sagePick = null;
@@ -300,6 +309,7 @@ Object.assign(UI, {
           if (full) this.sagePick = id; else Traits.choose(id);
           this.renderSage();
         }, 'btn big');
+        c.style.setProperty('--d', (Sg.cards.indexOf(id) * 0.12) + 's');
         c.append(bt); row.append(c);
       }
       b.append(row);
@@ -355,4 +365,17 @@ Object.assign(UI, {
 function drawSageMark(ctx, x, gy, t) {
   if (Traits.sage().cards || (Traits.pool().length && Traits.mon >= Traits.price()))
     pixelText(ctx, '!', x, gy - 62 - ((t >> 4) % 2) * 2, '#c98aff', 'center', 16);
+}
+
+// Schriftzeichen auf der Karte, nach der Hauptwirkung des Traits
+const TRAIT_EMBLEM = { garuda: '鳥', oni: '震', kitsune: '狐', leigong: '雷', phoenix: '鳳', wolkenlaeufer: '雲', schattenhaft: '影', geisterkoerper: '霊', vampirzahn: '牙', drachenblut: '竜', titan: '岩', waffenmeister: '武' };
+function traitEmblem(T) {
+  if (TRAIT_EMBLEM[T.id]) return TRAIT_EMBLEM[T.id];
+  const k = Object.keys(T.m || {})[0] || '';
+  const map = [['wd.', '刃'], ['sp.', '技'], ['vs.', '狩'], ['dmg', '力'], ['def', '守'], ['kbIn', '守'], ['thorns', '棘'], ['hp', '命'], ['regen', '癒'], ['heal', '癒'], ['leech', '血'],
+    ['run', '速'], ['dash', '風'], ['jump', '跳'], ['iframes', '幻'], ['dodge', '影'], ['ki', '気'], ['xp', '知'], ['mon', '金'], ['chestMon', '宝'], ['price', '商'],
+    ['air', '空'], ['launch', '昇'], ['slam', '落'], ['throw', '投'], ['crit', '鋭'], ['combo', '連'], ['low', '怒'], ['full', '満'], ['first', '先'],
+    ['counter', '返'], ['parry', '返'], ['tech', '術'], ['boss', '巨'], ['stun', '撃'], ['kb', '撃'], ['atk', '疾'], ['light', '軽']];
+  const hit = map.find(([p]) => k === p || k.startsWith(p));
+  return hit ? hit[1] : '徳';
 }
