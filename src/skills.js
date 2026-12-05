@@ -879,7 +879,7 @@ const Skills = {
   gainXP(n) {
     const D = this.data;
     if (!n || D.level >= LEVEL_MAX) return;
-    D.xp += Math.round(n); this.dirty = this.ui = true;
+    D.xp += Math.round(n * (1 + (typeof Traits !== 'undefined' ? Traits.get('xp') : 0) / 100)); this.dirty = this.ui = true;
     let up = false;
     while (D.level < LEVEL_MAX && D.xp >= xpNeed(D.level)) { D.xp -= xpNeed(D.level); D.level++; up = true; }
     if (D.level >= LEVEL_MAX) D.xp = 0;

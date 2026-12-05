@@ -36,7 +36,7 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 - **Große Gebiete:** Die 18 neuen Gebiete sind mehrstöckig (bis zu 10 Kartenfelder breit oder 3 Stockwerke hoch) und werden in `src/worldgen.js` aus festen Bauplänen gebaut. Sie sehen also immer gleich aus. Truhen gibt es dort noch keine.
 - **Schreine:** rasten (Benutzen-Taste) heilt Leben und Ki und speichert. Stirbt man, wacht man am letzten Schrein auf.
 - **Gegner kehren erst nach 5 Minuten Spielzeit zurück**, egal wie oft man den Raum verlässt und wieder betritt. Gegner können auch durch Durchgänge laufen (sie tauchen nach 45 Sekunden wieder auf).
-- **Truhen:** Waffen (Jian, Guandao, fehlende Startwaffen), Rüstungen (Lamellen, Ō-Yoroi), alle vier Traits und Lebens-Upgrades (z. B. Pfirsich der Unsterblichkeit) sind in der Welt versteckt.
+- **Truhen:** Waffen (Jian, Guandao, fehlende Startwaffen), Rüstungen (Lamellen, Ō-Yoroi), die vier legendären Traits und Lebens-Upgrades (z. B. Pfirsich der Unsterblichkeit) sind in der Welt versteckt.
 - **Rundwege:** Himmel und Unterwelt haben Schleifen (Wolkentor → Pfirsichgarten → Sternenbrücke → Jadepalast → Wolkenmeer).
 - **Gefahren:** Dornen, Lava, Blitze und der Sturz durch die Wolken kosten Leben und setzen dich auf sicheren Boden zurück. Gegner, die man hineinwirft, sterben.
 - **Karte** (M, Tab oder Select am Gamepad): zeigt nur Orte, an denen man schon war, in der Farbe ihres Reichs, mit Schreinen und noch vollen Truhen. Sie zoomt mit, je mehr man entdeckt.
@@ -44,7 +44,7 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 
 ## Menü (Esc)
 Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
-- **Charakter:** füllt den ganzen Bildschirm. Links die Ausrüstungs-Slots (Waffe, Rüstung, zwei Plätze für später) und darunter das Inventar: Slot anklicken, dann ein Teil im Inventar anklicken, um es auszurüsten. Beim Drüberfahren zeigt die Beschreibung Werte und Vergleich, und die große Figur in der Mitte trägt das Teil schon. Rechts alle Werte, links unten die aktiven Traits (nur Anzeige, ein neues Trait-System folgt).
+- **Charakter:** füllt den ganzen Bildschirm. Links die Ausrüstungs-Slots (Waffe, Rüstung, zwei Plätze für später) und darunter das Inventar: Slot anklicken, dann ein Teil im Inventar anklicken, um es auszurüsten. Beim Drüberfahren zeigt die Beschreibung Werte und Vergleich, und die große Figur in der Mitte trägt das Teil schon. Rechts alle Werte und darunter die 3 Trait-Plätze: „Ablegen“ macht einen Platz frei, ein Klick auf ein gefundenes Trait legt es an (Drüberfahren zeigt die Wirkung).
 - **Quests:** laufende Quests mit Teil, Zielen (erledigt, aktuell, noch geheim) und Belohnung. „Verfolgen“ zeigt eine Quest oben rechts im Spiel, Brett-Aufträge kann man aufgeben. Rechts alles Erledigte, nach Questlines sortiert.
 - **Skill-Baum:** bis zu 3 gelernte Trees nebeneinander, jeder mit verbundenen Knoten (Techniken und Passive), die mit
   Skillpunkten gelernt und verbessert werden. Rechts stehen die Details, unten die 5 Tasten. Siehe „Skill-System“.
@@ -58,9 +58,21 @@ Drei Arten, wie Quests beginnen:
 
 Ziele: Gegner besiegen (bestimmte Art und/oder Ort), Ort besuchen, am Schrein rasten, mit jemandem reden, Boss besiegen, Relikt finden. Belohnungen: Erfahrung, Skillpunkte, mehr maximales Leben, Waffen und Rüstungen. Der Fortschritt steht im Spielstand.
 
+## Traits und Mon
+- **Mon** ist das Geld. Es fällt von besiegten Gegnern (stärkere geben mehr), liegt in jeder Truhe und gibt es für jede Quest. Oben links neben den Traits steht, wie viel du hast.
+- **Weiser Sōen** in Kirihara (links vom Questbrett, ! = er kann dir Karten legen): Für Mon legt er **3 Karten** mit Traits hin, eine davon nimmst du. Jedes Legen wird teurer (80 Mon, dann +40). Die Karten bleiben liegen, bis du gewählt hast.
+- **75 Traits**, 3 davon gleichzeitig aktiv:
+
+| Seltenheit | Anzahl | Beispiele |
+|---|---|---|
+| Gewöhnlich | 34 | +5 % Schaden, +10 Leben, schneller laufen, mehr Ki, mehr Erfahrung/Mon, +12 % mit einer bestimmten Waffe, +20 % gegen eine Gegnerart, stärkere Würfe/Slams/Uppercuts, kritische Treffer |
+| Selten | 29 | Berserker, Kettenmeister, Blutdurst, Dornenpanzer, Ausweichen, Lebensquell, Kraft des Bären / Leichtes Gepäck (Waffe bzw. Rüstung zählt eine Gewichtsstufe leichter), Waffen-Spezialitäten (Tantō: jeder 4. Treffer doppelt, Bō: Gegner schweben länger, Jian: mehr Krits, Kanabō: Bosse brechen schneller, Guandao: mehr Reichweite, Fäuste: mehr Ki) |
+| Episch | 8 | Wolkenläufer (+1 Luftsprung), Phönixfeder (einmal pro Rast wieder aufstehen), Drachenblut, Unerschöpflich, Geisterkörper, Vampirzahn, Titanenkraft, Waffenmeister |
+| Legendär | 4 | Garuda-Schwingen, Oni-Beben, Kitsune-Schritt, Leigongs Funke (nur aus Truhen) |
+
 ### Admin-Menü (nur für den eigenen Spielstand)
 Im offenen Menü „mythadmin“ tippen: Ein Tab „Admin“ erscheint (Heilen, Unverwundbar, 10x Schaden, unendlich Ki,
-Level und Skillpunkte, Trees direkt lernen/maximieren, alle Waffen und Schlüssel, Karte aufdecken, Himmel & Unterwelt öffnen, Teleport).
+Level und Skillpunkte, Trees direkt lernen/maximieren, alle Waffen und Schlüssel, +1000 Mon, alle Traits, Karte aufdecken, Himmel & Unterwelt öffnen, Teleport).
 Die Freischaltung gilt nur für diesen Browser bzw. diese App; nochmal tippen schaltet sie aus.
 
 ## Kampfsystem
@@ -75,7 +87,7 @@ Die Freischaltung gilt nur für diesen Browser bzw. diese App; nochmal tippen sc
   Cancels, Hitstop, Jonglieren, Kombo-Zähler mit Stil-Note (D bis S)
 - 6 Völker, 6 Waffen mit eigenem Moveset, 3 Rüstungen, jeweils leicht / mittel / schwer
 - Skill-Trees mit Knoten und Rängen, 5 Techniken auf den Tasten 1-5 (siehe unten), Techniken kosten Ki
-- Traits (verändern Kombos), werden später im Spiel freigeschaltet
+- Traits: 3 Plätze, siehe „Traits und Mon“
 - Tastatur und Controller
 
 ## Skill-System
@@ -154,6 +166,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/save.js` | Spielstand und Einstellungen |
 | `src/story.js` | Tutorial: Ablauf, Hinweise, Dialoge, Checkpoints |
 | `src/explore.js` | Erkunden: Raumwechsel, Schreine, Truhen, Gefahren, Karte |
+| `src/traits.js` | Traits (75), Mon, der Weise mit den 3 Karten, Trait-Plätze |
 | `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |
@@ -163,8 +176,8 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `fonts/` | Schriften lokal (offline) |
 
 ## Nächste Schritte
-1. Trait-System, Bosse für Himmel und Unterwelt (dann öffnen sich die Reiche), mehr Quests und Räume
-2. Ausrüstung und Upgrades zum Finden und Verbessern, Traits als Belohnungen
+1. Bosse für Himmel und Unterwelt (dann öffnen sich die Reiche), mehr Quests und Räume
+2. Ausrüstung und Upgrades zum Finden und Verbessern, Läden für Mon
 3. Mehr Skill-Trees (Ziel 50) und mehr Stufen
 4. Musik und Soundeffekte
 5. Desktop-Version (z. B. mit Electron) für Steam

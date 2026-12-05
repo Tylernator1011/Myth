@@ -22,7 +22,7 @@
   function applySave() {
     const P = G.player;
     P.look = Save.data.look;
-    G.traits = (Save.data.traits || []).slice();
+    G.traits = (Save.data.traits || []).slice(); Traits.refresh();
     P.refreshStats();
   }
   function startStory(cp) {
@@ -151,6 +151,12 @@
       y += 2;
     }
     G.traits.forEach((id, i) => { const T = TRAITS.find(t => t.id === id); if (T) vbox(ctx, 10 + i * 12, y, 8, 8, T.col, 2); });
+    if (!G.arena && Explore.active && Save.data) {          // Mon
+      const mx = 10 + G.traits.length * 12 + (G.traits.length ? 4 : 0);
+      vbox(ctx, mx, y + 1, 6, 6, '#e8b43a', 1); ctx.fillStyle = '#5a3a14'; ctx.fillRect(mx + 2, y + 3, 2, 2);
+      pixelText(ctx, String(Traits.mon), mx + 9, y, Traits.monT > 0 ? '#fff2b0' : '#ffd36b');
+      if (Traits.monT > 0) Traits.monT--;
+    }
     pixelText(ctx, G.arena ? (G.wave ? 'WELLE ' + G.wave : 'TRAINING') : LEVEL.name.toUpperCase(), VW / 2, 7, '#f2c14e', 'center');
     if (Combo.count >= 2) {
       const pop = Combo.lastT > 44 ? 2 : 0;

@@ -14,12 +14,12 @@ const TRAITS = [
   { id: 'leigong', name: 'Leigongs Funke', col: '#e8d44d',
     desc: 'Jeder 5. Treffer einer Kombo ruft einen Blitz auf dein Ziel herab.' },
 ];
-const TRAIT_SLOTS = 2;
+const TRAIT_SLOTS = 3;
 
 const Combo = {
   count: 0, timer: 0, moves: new Set(), dmg: 0, best: 0, last: '', lastT: 0,
   add(name, dmg) {
-    this.count++; this.timer = 110; this.moves.add(name); this.dmg += dmg;
+    this.count++; this.timer = Math.round(110 * (1 + Traits.get('comboTime') / 100)); this.moves.add(name); this.dmg += dmg;
     this.last = name; this.lastT = 50;
     if (this.count > this.best) this.best = this.count;
   },
@@ -44,9 +44,10 @@ function hitEnemy(e, h, noProc) {
     }
   }
   const P = G.player;
+  h = Traits.hit(e, h);
   if (e.boss && !(e.stagger > 0)) {
     // Boss: unaufhaltsam, aber jeder Treffer zermürbt seine Haltung
-    e.hp -= h.dmg; e.flash = 5; e.poise += h.dmg;
+    e.hp -= h.dmg; e.flash = 5; e.poise += h.dmg * Traits.poiseMul();
     if (e.poise >= e.poiseMax && e.hp > 0) e.breakPoise();
   } else {
     e.hp -= h.dmg; e.flash = 5; e.hitstun = h.stun;
@@ -64,13 +65,14 @@ function hitEnemy(e, h, noProc) {
   const cy = e.y - e.h / 2;
   FX.burst(e.x, cy, ['#ffffff', '#ffe27a', '#ff9d5c'], 6 + h.dmg, 2.6, 1, 10, 0);
   FX.burst(e.x, cy, e.colors, 3, 1.6, 2, 26);
-  FX.num(e.x + (Math.random() * 8 - 4), e.y - e.h - 8, h.dmg, h.dmg >= 9 ? '#ffd54a' : '#ffffff');
+  FX.num(e.x + (Math.random() * 8 - 4), e.y - e.h - 8, h.dmg, h.crit ? '#ff9d2a' : h.dmg >= 9 ? '#ffd54a' : '#ffffff');
   Combo.add(h.name, h.dmg);
   if (!e.dummy && typeof Quests !== 'undefined') Quests.on('combo', { n: Combo.count });
   if (e.dummy) { e.comboDmg = Combo.dmg; e.idleT = 0; }
   // Skill-Trees: Ki (nur normale Treffer laden auf), Erfahrung, Freischalt-Zähler, Passive
   if (P) {
-    if (!h.tech) P.gainKi(KI_PER_HIT * Skills.kiMul());
+    if (!h.tech) P.gainKi(KI_PER_HIT * Skills.kiMul() * Traits.kiHitMul());
+    Traits.afterHit(e, h);
     if (!P.onGround) Skills.track('airHits');
     Skills.track('combo', Combo.count, true);
     if (Combo.grade() === 'S') Skills.track('styleS', 1, true);

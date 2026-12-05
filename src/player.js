@@ -32,7 +32,7 @@ class Player {
   mv(id) { return this.moves[id] || SHARED_MOVES[id] || MOVESETS.faust[id]; }
   dmg(v) {
     const rage = Skills.has('asura', 2) && Combo.count >= 10 ? 1.15 : 1;   // Passiv Kampfrausch
-    const counter = this.counterT > 0 ? 1.5 : 1;                           // Konter nach einer Parade
+    const counter = this.counterT > 0 ? 1.5 + Traits.get('counter') / 100 : 1;                           // Konter nach einer Parade
     const admin = typeof Admin !== 'undefined' && Admin.power ? 10 : 1;
     return Math.max(1, Math.round(v * this.stats.dmg * rage * counter * admin));
   }
@@ -57,6 +57,7 @@ class Player {
 
   update() {
     this.t++; this.st++;
+    Traits.tick(this);
     if (this.inv > 0) this.inv--;
     if (this.dashCd > 0) this.dashCd--;
     if (this.atkCd > 0) this.atkCd--;
@@ -166,6 +167,8 @@ class Player {
     FX.burst(fx, this.y - 26, ['#ffffff', '#ffd36b', '#fff6c0'], 18, 2.8, 1, 16, 0);
     FX.num(this.x, this.y - 56, 'PARIERT', '#ffd36b');
     this.gainKi(20); Skills.track('parries'); gameEvent('parry');
+    if (Traits.get('parryKi')) this.ki = Math.min(KI_MAX, this.ki + Traits.get('parryKi'));
+    if (Traits.get('parryHeal') && this.hp > 0) { this.hp = Math.min(this.maxHp, this.hp + Traits.get('parryHeal')); FX.num(this.x, this.y - 64, '+' + Traits.get('parryHeal'), '#7dff9a'); }
     if (src instanceof BossWave) { src.done = true; return; }
     if (src instanceof EnemyShot) { src.reflect(this.facing); return; }     // Geschoss fliegt zurück
     if (src.onParry) { src.onParry(this); return; }                         // Bodenwellen, Feuer, Rauch
@@ -198,11 +201,12 @@ class Player {
   startTech(slot) {
     const s = Skills.slot(slot);
     if (!s) return false;
-    if (this.ki < s.ki) { FX.num(this.x, this.y - 52, 'KI', '#8fa3c0'); return false; }
-    this.ki -= s.ki;
+    const cost = Math.ceil(s.ki * (1 - Math.min(60, Traits.get('kiCost')) / 100));
+    if (this.ki < cost) { FX.num(this.x, this.y - 52, 'KI', '#8fa3c0'); return false; }
+    this.ki -= cost;
     const d = this.dirX(); if (d) this.facing = d;
     this.tech = { T: s.fn, lv: s.lv, m: {}, name: s.name.toUpperCase(), col: s.col };
-    if (s.fn.form) { if (this.startForm(s, slot)) return true; this.ki += s.ki; return false; }
+    if (s.fn.form) { if (this.startForm(s, slot)) return true; this.ki += cost; return false; }
     this.setState('tech');
     this.hitLanded = false; this.tips = []; this.techLabel = 45;
     if (s.fn.start) s.fn.start(this, this.tech.lv, this.tech.m);
@@ -428,12 +432,13 @@ class Player {
     if (G.cutscene) return false;
     if (typeof Admin !== 'undefined' && Admin.god) return false;   // Admin: unverwundbar
     // Parade: Angriff kommt von vorn, innerhalb des Fensters
-    if (src && this.state === 'parry' && this.st <= PARRY.win && !this.parried && Math.sign(src.x - this.x || this.facing) === this.facing) {
+    if (src && this.state === 'parry' && this.st <= PARRY.win + Traits.get('parry') && !this.parried && Math.sign(src.x - this.x || this.facing) === this.facing) {
       this.parrySuccess(src); return true;
     }
     if (this.state === 'parry' && this.parried) return true;          // nach gelungener Parade kurz unantastbar
     if (this.inv > 0 || this.state === 'dead' || (this.state === 'dash' && this.st < 8)) return false;
     if (this.state === 'form') return this.hurtForm(dmg, kx, ky);
+    if (Traits.dodge(this)) return false;
     if (Skills.rank('fengxi', 'schwarte')) dmg *= 0.85;          // Dicke Schwarte
     dmg = Math.max(1, Math.round(dmg * (1 - this.stats.def)));
     // Rüstungsbrecher-Angriffe (armor): Schaden ja, aber kein Unterbrechen
@@ -449,6 +454,8 @@ class Player {
     FX.burst(this.x, this.y - 22, ['#ff5a5a', '#ffffff'], 10, 2, 1, 14, 0);
     FX.num(this.x, this.y - 50, dmg, '#ff6b6b');
     if (Combo.count > 0) Combo.reset();
+    Traits.afterHurt(this, src);
+    if (this.hp <= 0 && Traits.tryRevive(this)) { this.setState('hurt'); return true; }
     if (this.hp <= 0) { this.hp = 0; this.setState('dead'); G.msg = { text: 'BESIEGT', t: 100 }; }
     else this.setState('hurt');
     return true;
@@ -502,8 +509,9 @@ class Player {
     } else if (this.tips && this.tips.length) this.tips.shift();
     if (this.tips && this.tips.length > 1) drawSlash(ctx, this.tips, this.look.accent);
     // Parier-Fenster: goldener Schimmer vor dem Körper
-    if (this.state === 'parry' && !this.parried && this.st <= PARRY.win) {
-      ctx.fillStyle = `rgba(255,220,120,${0.9 - this.st / PARRY.win * 0.6})`;
+    const pw = PARRY.win + Traits.get('parry');
+    if (this.state === 'parry' && !this.parried && this.st <= pw) {
+      ctx.fillStyle = `rgba(255,220,120,${0.9 - this.st / pw * 0.6})`;
       ctx.fillRect(Math.round(this.x + this.facing * 9) - 1, Math.round(this.y - 38), 2, 30);
     }
     // Abklingzeiten über dem Kopf: Ausweichen (weiß), Parieren (gold)

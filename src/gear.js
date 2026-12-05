@@ -75,9 +75,10 @@ const TEMPO = { run: 1.22, dash: 1.15, jump: 1.1, atk: 0.85 };
 function computeStats(L) {
   const R = byId(RACES, L.race), W = byId(WEAPONS, L.weapon), A = byId(ARMORS, L.armor);
   const soft = R.adapt ? 0.5 : 1;
-  const overW = Math.max(0, W.w - R.w) * soft, overA = Math.max(0, A.w - R.w) * soft;
+  const lw = typeof Traits !== 'undefined' ? Traits.get('lightW') : 0, la = typeof Traits !== 'undefined' ? Traits.get('lightA') : 0;   // Traits: Teile zählen leichter
+  const overW = Math.max(0, W.w - lw - R.w) * soft, overA = Math.max(0, A.w - la - R.w) * soft;
   const move = 1 - PENALTY.move * overA, jumpMul = 1 - PENALTY.jump * overA;
-  return {
+  const s = {
     race: R, weapon: W, armor: A, overW, overA,
     maxHp: R.hp,
     run: R.run * move * TEMPO.run, dash: R.dash * move * TEMPO.dash,
@@ -86,4 +87,5 @@ function computeStats(L) {
     atkSpeed: W.speed * (1 + PENALTY.weapon * overW) * TEMPO.atk,
     dmg: W.dmg * (R.dmg || 1), reach: W.reach, def: A.def,
   };
+  return typeof Traits !== 'undefined' ? Traits.stats(s) : s;
 }

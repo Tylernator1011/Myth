@@ -308,13 +308,6 @@ const UI = {
     left.append(inv, det);
 
     const tr = this.el('div', 'trow');
-    tr.append(this.el('h4', null, 'Traits'));
-    const act = TRAITS.filter(t => G.traits.includes(t.id));
-    if (act.length) for (const T of act) {
-      const d = this.el('div', 'trait'); d.style.setProperty('--tc', T.col);
-      d.append(this.el('b', null, T.name), this.el('span', 'cd', T.desc)); tr.append(d);
-    } else tr.append(this.el('p', 'note', 'Keine Traits aktiv. Ein neues Trait-System folgt.'));
-    left.append(tr);
 
     // ----- Mitte: große Figur -----
     const st = computeStats(P.look);
@@ -351,6 +344,8 @@ const UI = {
     if (st.overW > 0) right.append(this.el('p', 'warnline', `${st.weapon.name} ist zu schwer: Angriffe langsamer.`));
     if (st.overA > 0) right.append(this.el('p', 'warnline', `${st.armor.name} ist zu schwer: du bist langsamer.`));
 
+    this.traitPanel(tr);
+    right.append(tr);
     body.append(left, mid, right);
     this.drawDetail(det, this.detail && this.detail.key === key ? this.detail : { key, id: P.look[key] });
   },

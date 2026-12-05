@@ -130,7 +130,7 @@ const QUESTS = {
   b_fengxi: { from: 'board', name: 'Kopfgeld: Fengxi', desc: 'Belohnung für den, der den Riesenkeiler im Maulbeerhain besiegt.',
     goals: [{ t: 'boss', id: 'fengxi' }], reward: { xp: 800, hp: 10 } },
 };
-for (const id in QUESTS) QUESTS[id].id = id;
+for (const id in QUESTS) { const Q = QUESTS[id]; Q.id = id; if (Q.reward && !Q.reward.mon) Q.reward.mon = Math.max(30, Math.round(Q.reward.xp / 3 / 5) * 5); }
 // nächster Teil einer Questline
 for (const id in QUESTS) {
   const Q = QUESTS[id];
@@ -222,6 +222,7 @@ const Quests = {
   reward(R) {
     const out = [], P = G.player;
     if (R.xp) { Skills.gainXP(R.xp); out.push('+' + R.xp + ' EP'); }
+    if (R.mon) { Traits.addMon(R.mon); out.push('+' + R.mon + ' MON'); }
     if (R.pts) { Skills.data.bonus += R.pts; Skills.save && Skills.save(); out.push('+' + R.pts + ' SKILLPUNKT' + (R.pts > 1 ? 'E' : '')); }
     if (R.hp) {
       const W = Explore.world(); W.bonusHp = (W.bonusHp || 0) + R.hp;
@@ -234,6 +235,7 @@ const Quests = {
   rewardText(R) {
     const out = [];
     if (R.xp) out.push(R.xp + ' EP');
+    if (R.mon) out.push(R.mon + ' Mon');
     if (R.pts) out.push(R.pts + ' Skillpunkt' + (R.pts > 1 ? 'e' : ''));
     if (R.hp) out.push('+' + R.hp + ' max. Leben');
     if (R.w) out.push('eine Waffe');

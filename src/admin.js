@@ -93,6 +93,8 @@ Object.assign(UI, {
     const eq = this.panel('Ausrüstung & Welt');
     eq.append(row(
       this.btn('Alle Waffen & Rüstungen', () => { S.unlocked.weapons = WEAPONS.map(w => w.id); S.unlocked.armors = ARMORS.map(a => a.id); A.done('ALLES'); }),
+      this.btn('+1000 Mon', () => { Traits.addMon(1000); A.done('+1000 MON'); }),
+      this.btn('Alle Traits', () => { for (const T of TRAITS) Save.unlock('traits', T.id); A.done('TRAITS'); }),
       this.btn('Alle Schlüssel', () => { const W = Explore.world(); for (const k of Object.keys(KEYS)) if (!W.keys.includes(k)) W.keys.push(k); A.done('SCHLÜSSEL'); }),
       this.btn('Karte aufdecken', () => {
         const W = Explore.world();

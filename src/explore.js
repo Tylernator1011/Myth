@@ -72,6 +72,7 @@ const Explore = {
     S.npc(2320, 'wave', { look: VILLAGE_LOOK_ELDER, name: ELDER, facing: -1 });
     for (const x of [380, 820, 1240, 1900, 2190, 2350]) S.npc(x, 'idle', { facing: Math.random() < 0.5 ? -1 : 1 });
     S.npc(HANA_X, 'idle', { look: HANA_LOOK, name: HANA, facing: -1 });
+    S.npc(SAGE_X, 'idle', { look: SAGE_LOOK, name: SAGE, facing: 1 });
     if (!G.enemies.some(e => e.dummy)) G.enemies.push(new Dummy(2440));
   },
   spawnEnemies() {
@@ -163,7 +164,7 @@ const Explore = {
     this.snapCam();
   },
   respawn() {
-    this.toShrine();
+    this.toShrine(); Traits.reviveReady = true;
     Combo.reset();
     G.msg = { text: 'WIEDERERWACHT', sub: 'AM SCHREIN: ' + ROOMS[this.roomId].name.toUpperCase(), t: 120 };
   },
@@ -253,6 +254,7 @@ const Explore = {
       const hana = Story.npcs.find(v => v.name === HANA);
       if (hana && Math.abs(P.x - hana.x) < 30 && press()) { hana.facing = P.x < hana.x ? -1 : 1; Quests.talkTo('hana'); }
       if (Math.abs(P.x - BOARD_X) < 26 && press()) UI.openBoard();
+      if (Math.abs(P.x - SAGE_X) < 30 && press()) UI.openSage();
     }
   },
   exitRect(ex) {
@@ -266,7 +268,7 @@ const Explore = {
     const P = G.player, W = this.world();
     P.hp = P.maxHp; P.ki = KI_MAX;
     W.shrine = this.roomId; W.room = this.roomId; Save.write();
-    this.restT = 90;
+    this.restT = 90; Traits.reviveReady = true;
     G.msg = { text: 'GERASTET', sub: 'LEBEN UND KI VOLL · SPIEL GESPEICHERT', t: 120 };
     Quests.on('rest', { room: this.roomId });
     FX.burst(P.x, P.y - 20, ['#ffd36b', '#ffffff', '#8ff3ff'], 26, 2.2, 2, 34, -0.02);
@@ -274,6 +276,7 @@ const Explore = {
   openChest(item, key, x, y) {
     const W = this.world(), P = G.player;
     W.chests.push(key); Skills.gainXP(XP_CHEST); Quests.on('chest');
+    Traits.addMon(30 + Math.floor(Math.random() * 30) + Traits.get('chestMon'), x, y - 10);
     let text = '', sub = 'IM PAUSENMENÜ AUSRÜSTEN';
     if (item.key) {
       if (!W.keys.includes(item.key)) W.keys.push(item.key);
@@ -285,7 +288,7 @@ const Explore = {
     } else if (item.a) {
       if (!Save.has('armors', item.a)) { Save.unlock('armors', item.a); text = byId(ARMORS, item.a).name; }
     } else if (item.t) {
-      if (!Save.has('traits', item.t)) { Save.unlock('traits', item.t); const T = TRAITS.find(t => t.id === item.t); text = T.name; sub = 'TRAIT · IM PAUSENMENÜ AUSRÜSTEN'; }
+      if (!Save.has('traits', item.t)) { Save.unlock('traits', item.t); const T = TRAITS.find(t => t.id === item.t); text = T.name; sub = 'LEGENDÄRES TRAIT · IM MENÜ UNTER CHARAKTER ANLEGEN'; }
     }
     else if (item.hp) {
       W.bonusHp = (W.bonusHp || 0) + item.hp;
@@ -345,6 +348,8 @@ const Explore = {
       if (hana && Math.abs(P.x - hana.x) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} REDEN'), hana.x, hana.y - 56, '#f3e9dc', 'center');
       else if (hana && mark) pixelText(ctx, mark, hana.x, hana.y - 62 - ((t >> 4) % 2) * 2, '#7fd6c8', 'center', 16);
       const gy = LEVEL.ground;
+      if (Math.abs(P.x - SAGE_X) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} KARTEN'), SAGE_X, gy - 56, '#c98aff', 'center');
+      else drawSageMark(ctx, SAGE_X, gy, t);
       drawQuestBoard(ctx, BOARD_X, gy, t, Quests.boardCount() < BOARD_MAX && Quests.boardList().length > 0 && Math.abs(P.x - BOARD_X) >= 26);
       if (Math.abs(P.x - BOARD_X) < 26 && !Story.talking) pixelText(ctx, Story.fmt('{interact} LESEN'), BOARD_X, gy - 56 - ((t >> 4) % 2), '#ffd36b', 'center');
     }
