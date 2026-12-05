@@ -21,7 +21,11 @@ const UI = {
         else this.finishCapture(e.code);
         return;
       }
-      if (e.code === 'Escape' && this.onClose) { e.preventDefault(); this.onClose(); return; }
+      // Esc (oder die eigene Pause-Taste) schließt das Menü; das Spiel darf den Tastendruck nicht auch noch sehen,
+      // sonst öffnet es das Menü sofort wieder
+      if ((e.code === 'Escape' || (this.box.classList.contains('pause') && (KEYMAP.pause || []).includes(e.code))) && this.onClose && !e.repeat) {
+        e.preventDefault(); e.stopPropagation(); this.onClose(); return;
+      }
       if (this.box.classList.contains('pause') && !e.repeat && (e.code === 'KeyQ' || e.code === 'KeyE') && !(e.target && e.target.tagName === 'INPUT' && e.target.type === 'text')) {
         e.preventDefault(); this.switchTab(e.code === 'KeyQ' ? -1 : 1);
       }
@@ -61,7 +65,7 @@ const UI = {
     const f = b.querySelector('[autofocus], button, input'); if (f) f.focus();
   },
   close() {
-    this.box.hidden = true; this.box.innerHTML = ''; this.previews = []; this.onClose = null; this.capture = null;
+    this.box.hidden = true; this.box.className = 'ui'; this.box.innerHTML = ''; this.previews = []; this.onClose = null; this.capture = null;
     document.getElementById('game').focus();
   },
   get open() { return !this.box.hidden; },

@@ -1,3 +1,5 @@
+/* [hidden] muss gegen display:grid der Menüs gewinnen, sonst bleibt eine schwarze Fläche liegen */
+.ui[hidden]{display:none!important}
 /*
 VOICE: Arcade-Abend am Schrein, verspielt aber klar
 IDEA: ein Spielautomat mit lackiertem Holzrahmen; Menüs liegen wie Schriftrollen-Tafeln über dem Bild
