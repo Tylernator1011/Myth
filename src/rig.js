@@ -170,7 +170,9 @@ function heroPose(name, t) {
 function weaponStamps(S, e, h, id, tint, P = {}) {
   const dx = h[0] - e[0], dy = h[1] - e[1], l = Math.hypot(dx, dy) || 1, d = [dx / l, dy / l];
   const L = P.len || 1, at = k => [h[0] + d[0] * k * (k > 0 ? L : 1), h[1] + d[1] * k * (k > 0 ? L : 1)], c = col => tint || col;
-  switch (id) {
+  const n = [-d[1], d[0]], pt = (k, s) => { const a = at(k); return [a[0] + n[0] * s, a[1] + n[1] * s]; };
+  if (P.s && WEAPON_SHAPES[P.s]) WEAPON_SHAPES[P.s](S, at, pt, P, c);
+  else switch (id) {
     case 'faust':
       if (P.b) { S.seg(at(-3), at(0.5), 3, 3, c(P.b)); if (P.g) S.seg(at(-0.5), at(0.5), 3, 3, c(P.g)); } break;
     case 'tanto':
@@ -191,6 +193,114 @@ function weaponStamps(S, e, h, id, tint, P = {}) {
   }
   return at({ tanto: 8, bo: 20, jian: 18, kanabo: 21, guandao: 29 }[id] || 1);
 }
+
+// Eigene Formen der Waffen-Varianten (gleiche Angriffe, anderes Modell)
+const flick = () => (Date.now() / 110 | 0) % 2;
+const WEAPON_SHAPES = {
+  // --- Fäuste ---
+  platten(S, at, pt, P, c) {                                     // dicke Plattenhandschuhe mit Nieten
+    S.seg(at(-4), at(0.5), 4, 4, c(P.b)); S.seg(at(-5), at(-4), 5, 5, c(P.g));
+    S.rect(pt(0.5, -1.5)[0], pt(0.5, -1.5)[1], 1, 1, c(P.g)); S.rect(pt(0.5, 1.5)[0], pt(0.5, 1.5)[1], 1, 1, c(P.g));
+  },
+  krallen(S, at, pt, P, c) {                                     // drei Krallen nach vorn
+    S.seg(at(-3), at(0.5), 3, 3, c(P.b)); S.seg(at(-3.5), at(-2.5), 4, 4, c('#2a1a10'));
+    for (const s of [-1.5, 0, 1.5]) { S.seg(pt(1, s), pt(4, s * 1.2), 1, 1, c(P.g)); S.seg(pt(4, s * 1.2), pt(5.5, s * 1.2 + 1), 1, 1, c(P.g)); }
+  },
+  donner(S, at, pt, P, c) {                                      // Handschuh mit Donnerring und Funken
+    S.seg(at(-4), at(0.5), 4, 4, c(P.b)); S.seg(pt(-2.5, -3), pt(-2.5, 3), 2, 2, c(P.g));
+    if (flick()) { S.seg(pt(1, 0), pt(2.5, 2), 1, 1, c(P.g)); S.seg(pt(2.5, 2), pt(4, -1), 1, 1, c(P.g)); }
+    else { S.seg(pt(1, 0), pt(2.5, -2), 1, 1, c(P.g)); S.seg(pt(2.5, -2), pt(4, 1), 1, 1, c(P.g)); }
+  },
+  // --- Tantō ---
+  aikuchi(S, at, pt, P, c) {                                     // ohne Stichblatt, schlank
+    S.seg(at(-2.5), at(1), 2, 2, c(P.h)); S.seg(at(1), at(1.4), 2, 2, c(P.g)); S.seg(at(1.5), at(7), 2, 1, c(P.b));
+    S.seg(at(-3), at(-2.5), 2, 2, c(P.g));
+  },
+  blatt(S, at, pt, P, c) {                                       // breites Blatt wie eine Schuppe
+    S.seg(at(-2), at(1), 2, 2, c(P.h)); S.seg(pt(1.5, -2), pt(1.5, 2), 1, 1, c(P.g));
+    S.seg(at(2.5), at(5), 2, 4, c(P.b)); S.seg(at(5), at(9), 4, 1, c(P.b)); S.seg(at(3), at(7), 1, 1, c(P.g));
+  },
+  schatten(S, at, pt, P, c) {                                    // gezackte, leicht gebogene Klinge mit Ringknauf
+    S.seg(pt(-3, -1.5), pt(-3, 1.5), 1, 1, c(P.g)); S.seg(pt(-4, 0), pt(-2, 0), 1, 1, c(P.g));
+    S.seg(at(-2), at(1), 2, 2, c(P.h)); S.seg(at(1.5), at(2), 3, 3, c(P.g));
+    S.seg(at(2.5), pt(7, -0.5), 2, 2, c(P.b)); S.seg(pt(7, -0.5), pt(9.5, -2), 2, 1, c(P.b));
+    for (const k of [4, 6]) S.rect(pt(k, 1.5)[0], pt(k, 1.5)[1], 1, 1, c(P.b));
+  },
+  // --- Bō ---
+  bambus(S, at, pt, P, c) {                                      // Bambus mit Knoten
+    S.seg(at(-12), at(19), 2, 2, c(P.h));
+    for (const k of [-10, -4, 2, 8, 14]) S.seg(at(k), at(k + 0.5), 3, 3, c(P.g));
+    S.rect(pt(5, 2)[0], pt(5, 2)[1], 2, 1, c(P.g));              // kleines Blatt
+  },
+  eisen(S, at, pt, P, c) {                                       // dick, schwere Kappen mit Hornspitzen
+    S.seg(at(-12), at(18), 3, 3, c(P.h));
+    S.seg(at(15), at(20), 4, 4, c(P.g)); S.seg(at(-13), at(-9), 4, 4, c(P.g));
+    S.seg(at(20), at(22), 2, 1, c('#efe3c4')); S.seg(at(-13), at(-15), 2, 1, c('#efe3c4'));
+  },
+  ruyi(S, at, pt, P, c) {                                        // roter Stab mit langen Goldkappen
+    S.seg(at(-12), at(20), 2, 2, c(P.g));
+    S.seg(at(14), at(21), 3, 3, c(P.h)); S.seg(at(-13), at(-7), 3, 3, c(P.h));
+    for (const k of [13, -6]) S.seg(at(k), at(k + 0.4), 4, 4, c(P.h));
+  },
+  flamme(S, at, pt, P, c) {                                      // Glutstab mit Flammenbüscheln an den Enden
+    S.seg(at(-12), at(20), 2, 2, c(P.h)); S.seg(at(18), at(20), 3, 3, c(P.g)); S.seg(at(-13), at(-11), 3, 3, c(P.g));
+    const w = flick() ? 1 : -1;
+    for (const s of [-1.5, 1.5]) { S.seg(pt(20, s), pt(23, s * 1.6 + w), 2, 1, c(P.g)); S.seg(pt(-13, s), pt(-15, s * 1.6 - w), 2, 1, c(P.g)); }
+    S.rect(at(22)[0], at(22)[1], 1, 1, c('#ffe066'));
+  },
+  // --- Jian ---
+  gelehrter(S, at, pt, P, c) {                                   // dünne Klinge, Quaste am Knauf
+    S.seg(at(-3), at(1), 2, 2, c(P.h)); S.seg(pt(1.5, -1.5), pt(1.5, 1.5), 2, 2, c(P.g));
+    S.seg(at(3), at(19), 1, 1, c(P.b)); S.seg(at(3), at(12), 2, 1, c(P.b));
+    S.seg(at(-3), pt(-5, 2.5), 1, 1, c(P.g)); S.seg(pt(-5, 2.5), pt(-6, 4.5), 2, 2, c(P.g));
+  },
+  blitz(S, at, pt, P, c) {                                       // Zickzack-Klinge
+    S.seg(at(-3), at(1), 2, 2, c(P.h)); S.seg(at(1.5), at(2), 4, 4, c(P.g));
+    const z = [[3, 0], [6, 1.5], [9, -1], [12, 1.5], [15, -1], [18, 0.5]];
+    for (let i = 0; i < z.length - 1; i++) S.seg(pt(...z[i]), pt(...z[i + 1]), i < 3 ? 2 : 1, 1, c(P.b));
+    if (flick()) S.rect(at(18)[0], at(18)[1] - 1, 1, 1, c(P.g));
+  },
+  drache(S, at, pt, P, c) {                                      // breite Klinge, Drachen-Stichblatt und -Knauf
+    S.seg(at(-4), at(1), 2, 2, c(P.h)); S.seg(at(-5.5), at(-4), 3, 3, c(P.g)); S.rect(pt(-5, 1.5)[0], pt(-5, 1.5)[1], 1, 1, c('#c8372d'));
+    S.seg(pt(1.5, -3), pt(2.5, 3), 3, 2, c(P.g)); S.seg(pt(2.5, 3), pt(3.5, 4), 1, 1, c(P.g));
+    S.seg(at(3), at(17), 3, 2, c(P.b)); S.seg(at(17), at(19), 2, 1, c(P.b)); S.seg(at(4), at(14), 1, 1, c(P.g));
+  },
+  hauer(S, at, pt, P, c) {                                       // gebogene Hauerklinge
+    S.seg(at(-3), at(1), 2, 2, c(P.h)); S.seg(at(1.5), at(2), 4, 3, c(P.g));
+    S.seg(at(3), pt(8, 0.8), 3, 3, c(P.b)); S.seg(pt(8, 0.8), pt(13, 2.4), 3, 2, c(P.b)); S.seg(pt(13, 2.4), pt(17, 4.8), 2, 1, c(P.b));
+  },
+  // --- Kanabō ---
+  eiche(S, at, pt, P, c) {                                       // Holzkeule, verjüngt, Astknoten
+    S.seg(at(-3), at(19), 2, 5, c(P.h)); S.seg(at(19), at(21), 5, 3, c(P.h));
+    S.seg(pt(9, 2), pt(10, 2.5), 2, 2, c(P.g)); S.seg(pt(15, -2.5), pt(16, -3), 2, 2, c(P.g)); S.seg(at(-3), at(-1), 3, 3, c(P.g));
+  },
+  oni(S, at, pt, P, c) {                                         // Eisenkeule voller Stacheln
+    S.seg(at(-3), at(22), 2, 5, c(P.h));
+    for (let k = 7; k <= 21; k += 3) for (const s of [-1, 1]) S.seg(pt(k, s * 2.5), pt(k + 0.5, s * 4.5), 1, 1, c(P.g));
+    S.seg(at(22), at(24), 1, 1, c(P.g));
+  },
+  keiler(S, at, pt, P, c) {                                      // Keule mit Hauern an der Spitze
+    S.seg(at(-3), at(21), 2, 5, c(P.h)); for (const k of [9, 15]) S.seg(at(k), at(k + 0.6), 6, 6, c('#c9a24a'));
+    for (const s of [-1, 1]) { S.seg(pt(19, s * 2), pt(17, s * 5.5), 2, 1, c(P.g)); S.seg(pt(17, s * 5.5), pt(15, s * 6), 1, 1, c(P.g)); }
+  },
+  // --- Guandao ---
+  mond(S, at, pt, P, c) {                                        // Mondsichel-Klinge
+    S.seg(at(-14), at(19), 2, 2, c(P.h)); S.seg(at(18), at(19.5), 3, 3, c(P.g));
+    S.seg(pt(19, 0), pt(23, 2.5), 3, 3, c(P.b)); S.seg(pt(23, 2.5), pt(28, 1.5), 3, 2, c(P.b)); S.seg(pt(28, 1.5), pt(31, -2), 2, 1, c(P.b));
+    S.seg(pt(20, -1), pt(25, -0.5), 1, 1, c(P.b));
+  },
+  sense(S, at, pt, P, c) {                                       // Sense: Klinge quer zum Schaft
+    S.seg(at(-14), at(21), 2, 2, c(P.h)); S.seg(at(18), at(19.5), 3, 3, c(P.g));
+    S.seg(pt(21, 0), pt(20, 4), 3, 3, c(P.b)); S.seg(pt(20, 4), pt(16, 9), 3, 2, c(P.b)); S.seg(pt(16, 9), pt(11, 11), 2, 1, c(P.b));
+    S.seg(pt(19, 2), pt(15, 7), 1, 1, c(P.g));
+  },
+  glut(S, at, pt, P, c) {                                        // Flammenklinge
+    S.seg(at(-14), at(19), 2, 2, c(P.h)); S.seg(at(17), at(19.5), 4, 4, c(P.g));
+    S.seg(at(19.5), at(30), 5, 1, c(P.b)); S.seg(at(20), at(27), 2, 1, c('#ffe066'));
+    const w = flick() ? 0.8 : 0;
+    for (const [k, s] of [[21, 3], [24, 2.8], [27, 2]]) S.seg(pt(k, s), pt(k - 2, s + 2.5 + w), 2, 1, c(P.g));
+  },
+};
 
 // Schwungspur: Linie durch die letzten Positionen der Waffenspitze, hinten blasser
 function drawSlash(ctx, pts, col) {
@@ -218,7 +328,8 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   const dk = c => tint || mixHex(c, -0.3);
   const T = o.t || 0, hx = K.head[0], hy = K.head[1], hw = B.headW;
   const back = [-Math.cos(R.t * DEG), -Math.sin(R.t * DEG)];     // Richtung Rücken
-  const helmet = armor === 'panzer';
+  const helmet = armor === 'panzer', AS = AP.s, cloth = AP.cloth || L.outfit;
+  const bk = (p, k) => [p[0] + back[0] * k, p[1] + back[1] * k];
 
   // Volks-Stil: Unterschenkel/Füße, Unterarme, Krallen, Muster
   const rid = race.id, sk = L.skin, skD = mixHex(sk, -0.3), lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -256,6 +367,16 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     const b = add(K.hip, K.td, 1);
     const e = S.chain([b[0] + back[0] * 2, b[1]], flowAngle(o, f, 30, 10) + 20, 17, 3, 2, dk(sk), 30 + Math.sin(T * 0.12) * 14);
     S.rect(e[0] - 1, e[1] - 1, 3, 3, tint || '#1a1420');
+  }
+  // Rüstungs-Teile hinter dem Körper: Umhänge, Panzer, Borsten
+  if (AS === 'kutte') S.chain(bk(K.sh, 1), flowAngle(o, f, 25, 8) - 5, 12, 8, 6, dk('#b89a58'), Math.sin(T * 0.12) * 4);       // Strohumhang
+  else if (AS === 'nebel') S.chain(bk(K.neck, 1), flowAngle(o, f, 35, 14), 22, 6, 8, dk(cloth), Math.sin(T * 0.15) * 12);    // langer Mantel
+  else if (AS === 'maehne') {
+    const e = S.chain(bk(K.neck, 1), flowAngle(o, f, 30, 14), 19, 6, 5, dk(cloth), Math.sin(T * 0.18) * 12);                // roter Umhang
+    S.rect(e[0] - 2, e[1] - 2, 4, 3, tint || (((T / 6) | 0) % 2 ? '#ff7a2a' : '#ffb347'));
+  } else if (AS === 'schuppen') S.seg(bk(add(K.hip, K.td, 4), 3), bk(add(K.hip, K.td, B.torso - 2), 3), 6, 7, dk('#3a5a3a'));  // Kappa-Panzer
+  else if (AS === 'schwarte' || AS === 'keiler') for (const d of [5, 8, 11, 14]) {                                            // Borstenkamm
+    const p = bk(add(K.hip, K.td, Math.min(d, B.torso)), B.chest / 2 + 1); S.rect(p[0] - 1, p[1] - 1, 2, 3, dk('#1a2a24'));
   }
   S.draw(ctx, x, y, f, tint);
 
@@ -310,6 +431,16 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     S.rect(K.hip[0] - B.waist / 2 - 2, K.hip[1] - 1, B.waist + 4, 6, iron);
     S.rect(K.hip[0] - B.waist / 2 - 2, K.hip[1] + 4, B.waist + 4, 1, gold);
   }
+  const tp = d => add(K.hip, K.td, d);
+  if (AS === 'schuppen') for (let d = 4; d < B.torso - 1; d += 2) { const p = tp(d); for (let i = (d / 2) % 2; i < B.chest - 1; i += 2) S.rect(p[0] - B.chest / 2 + i, p[1], 1, 1, mixHex(cloth, 0.3)); }
+  else if (AS === 'kutte') { const p = tp(2); S.rect(p[0] - B.waist / 2 - 1, p[1], B.waist + 2, 1, '#c9a24a'); S.rect(p[0] + B.waist / 2 - 1, p[1] + 1, 2, 4, '#6b4a2e'); }  // Seil + Kürbisflasche
+  else if (AS === 'nebel' || AS === 'maehne') S.seg(tp(B.torso - 4), K.neck, B.chest - 1, B.chest + 1, mixHex(cloth, -0.12));         // Kragen
+  if (AS === 'maehne') { S.rect(K.neck[0] - B.chest / 2 - 1, K.neck[1] - 1, B.chest + 2, 3, '#ff7a2a'); for (let i = 0; i < B.chest + 2; i += 2) S.rect(K.neck[0] - B.chest / 2 - 1 + i, K.neck[1] - 3 + (i % 4 ? 1 : 0), 1, 2, '#ffb347'); }
+  else if (AS === 'gurte') { const a = tp(3), b = tp(B.torso - 1); S.seg([a[0] - B.waist / 2, a[1]], [b[0] + B.chest / 2 - 1, b[1]], 1, 1, '#2a1a10'); S.rect(a[0] - 1, a[1] - 3, 2, 2, gold); S.rect(K.hip[0] + B.waist / 2 - 1, K.hip[1], 3, 3, '#4a2e1a'); }
+  else if (AS === 'fell') { S.rect(K.neck[0] - B.chest / 2 - 1, K.neck[1] - 1, B.chest + 2, 3, '#f3e9c0'); for (let i = 0; i < B.chest + 2; i += 3) S.rect(K.neck[0] - B.chest / 2 - 1 + i, K.neck[1] + 2, 1, 1, '#f3e9c0'); }
+  else if (AS === 'keiler') { const p = tp(B.torso - 3); S.rect(p[0] - 2, p[1], 4, 3, leather2); S.rect(p[0] - 1, p[1] + 1, 1, 1, '#1a1420'); S.rect(p[0] + 1, p[1] + 1, 1, 1, '#1a1420'); }   // Keilerkopf-Brustplatte
+  else if (AS === 'kabuto') for (let d = 4; d < B.torso; d += 4) { const p = tp(d); S.rect(p[0] - 1, p[1] - 1, 2, 1, gold); }         // Schnürung
+  else if (AS === 'onihelm') { const p = tp(B.torso - 4); S.rect(p[0] - 2, p[1], 4, 2, gold); S.rect(p[0] - 1, p[1] + 2, 2, 1, gold); }
   S.seg(K.neck, add(K.neck, K.hd, 1.5), B.arm, B.arm, sk);
   S.rect(hx - 2, hy - 3, hw, B.headH, sk);
   // Kopf je Volk (vor dem Haar, damit Ohren/Hörner/Kamm darüber liegen)
@@ -329,7 +460,19 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     S.rect(face, hy + 1, 2, 2, mixHex(sk, 0.4));                                            // Tigerschnauze, hell
     S.rect(hx - 3, hy - 2, 2, 4, mixHex(sk, 0.25));                                         // Backenbart
   }
-  if (helmet) {
+  if (helmet && AS === 'kabuto') {                                            // Samurai-Kabuto: breiter Nackenschutz, goldene Hörner
+    S.rect(hx - 3, hy - 6, hw + 2, 4, iron); S.rect(hx - 6, hy - 3, 5, 3, iron); S.rect(hx - 7, hy, 4, 2, mixHex(iron, 0.15));
+    S.rect(hx - 3, hy - 3, hw + 2, 1, gold);
+    S.rect(hx + 1, hy - 7, 2, 1, gold); S.rect(hx, hy - 9, 1, 2, gold); S.rect(hx - 1, hy - 11, 1, 2, gold); S.rect(hx + 3, hy - 9, 1, 2, gold); S.rect(hx + 4, hy - 11, 1, 2, gold);
+  } else if (helmet && AS === 'onihelm') {                                    // Oni-Helm mit großen Hörnern
+    S.rect(hx - 3, hy - 5, hw + 2, 3, iron); S.rect(hx - 4, hy - 3, 2, 5, iron); S.rect(hx - 3, hy - 3, hw + 2, 1, gold);
+    S.rect(hx + 2, hy - 8, 2, 3, ivory); S.rect(hx + 3, hy - 11, 2, 3, ivory); S.rect(hx + 4, hy - 13, 1, 2, ivory);
+    S.rect(hx - 3, hy - 8, 2, 3, ivory); S.rect(hx - 4, hy - 11, 2, 3, ivory); S.rect(hx - 5, hy - 12, 1, 1, ivory);
+  } else if (helmet && AS === 'schwarte') {                                   // runder Keilerhelm mit Ohren und Borsten
+    S.rect(hx - 3, hy - 6, hw + 2, 4, iron); S.rect(hx - 4, hy - 4, 2, 6, iron); S.rect(hx - 3, hy - 3, hw + 2, 1, gold);
+    S.rect(hx - 2, hy - 8, 2, 2, iron); S.rect(hx + 3, hy - 8, 2, 2, iron);
+    for (let i = 0; i < 4; i++) S.rect(hx - 4 + i, hy - 7 - (i % 2), 1, 2, '#1a2a24');
+  } else if (helmet) {
     S.rect(hx - 3, hy - 5, hw + 2, 3, iron); S.rect(hx - 4, hy - 3, 2, 4, iron);
     S.rect(hx, hy - 8, 1, 3, gold); S.rect(hx + 2, hy - 7, 1, 2, gold);
   } else if (rid === 'tengu') {
@@ -360,6 +503,16 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     S.rect(hx - 1, hy - 6, 2, 2, sk); S.rect(hx + 2, hy - 6, 2, 2, sk);
     S.rect(hx - 1, hy - 5, 1, 1, '#1a1420'); S.rect(hx + 3, hy - 5, 1, 1, '#1a1420');
   }
+  if (AS === 'kutte') {                                                       // Strohhut (Kasa)
+    S.rect(hx - 7, hy - 5, hw + 11, 2, '#c8a860'); S.rect(hx - 4, hy - 7, hw + 5, 2, '#b89a58'); S.rect(hx - 1, hy - 9, hw - 1, 2, '#c8a860');
+    S.rect(hx - 7, hy - 4, hw + 11, 1, '#8a6a3a');
+  } else if (AS === 'nebel') {                                                // Kapuze
+    S.rect(hx - 4, hy - 6, hw + 3, 3, cloth); S.rect(hx - 5, hy - 4, 3, 8, cloth); S.rect(hx - 4, hy - 7, hw, 1, mixHex(cloth, 0.15));
+  } else if (AS === 'keiler') {                                               // Borstenkamm auf dem Kopf
+    for (let i = 0; i < 5; i++) S.rect(hx - 3 + i, hy - 7 - (i % 2), 1, 3, '#1a2a24');
+  } else if (AS === 'fell') {                                                 // Stirnband mit Donnerzeichen
+    S.rect(hx - 3, hy - 3, hw + 1, 1, leather); S.rect(hx + 1, hy - 5, 1, 2, leather2); S.rect(hx + 2, hy - 4, 1, 1, leather2);
+  }
   S.draw(ctx, x, y, f, tint);
   if (!tint) {
     // Augen: Tiervölker mit leuchtenden Augen
@@ -385,7 +538,13 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   o.tip = [f > 0 ? x + tip[0] : x - tip[0], y + tip[1]];
   S.rect(K.hF[0] - 1, K.hF[1] - 1, B.arm + 1, B.arm + 1, sk);
   if (STY.claw) S.rect(K.hF[0] + B.arm, K.hF[1], 1, 1, STY.claw);
-  if (armor === 'lamellen') S.rect(K.sh[0] - 2, K.sh[1] - 1, 4, 3, leather);
+  if (AS === 'fell') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 4, leather); S.rect(K.sh[0] - 1, K.sh[1] - 1, 1, 1, leather2); S.rect(K.sh[0], K.sh[1], 1, 1, leather2); S.rect(K.sh[0] + 1, K.sh[1] + 1, 1, 1, leather2); }
+  else if (AS === 'keiler') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 4, leather); S.rect(K.sh[0] + 1, K.sh[1] - 5, 2, 4, ivory); S.rect(K.sh[0], K.sh[1] - 7, 2, 2, ivory); S.rect(K.sh[0] - 3, K.sh[1] - 4, 2, 3, ivory); S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 1, leather2); }
+  else if (AS === 'gurte') { S.rect(K.sh[0] - 2, K.sh[1] - 1, 4, 3, leather); S.rect(K.sh[0] - 2, K.sh[1] + 1, 4, 1, '#2a1a10'); }
+  else if (AS === 'kabuto') { S.rect(K.sh[0] - 4, K.sh[1] - 2, 7, 8, iron); for (const dy of [0, 3, 6]) S.rect(K.sh[0] - 4, K.sh[1] - 2 + dy, 7, 1, gold); }   // große Sode-Platten
+  else if (AS === 'onihelm') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 5, iron); S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 1, gold); for (const dx of [-3, 0, 2]) S.rect(K.sh[0] + dx, K.sh[1] - 4, 1, 2, ivory); }
+  else if (AS === 'schwarte') { S.rect(K.sh[0] - 4, K.sh[1] - 3, 8, 6, iron); S.rect(K.sh[0] - 3, K.sh[1] - 4, 6, 1, iron); S.rect(K.sh[0] - 4, K.sh[1] + 2, 8, 1, gold); }
+  else if (armor === 'lamellen') S.rect(K.sh[0] - 2, K.sh[1] - 1, 4, 3, leather);
   else if (armor === 'panzer') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 5, iron); S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 1, gold); }
   S.draw(ctx, x, y, f, tint);
 }

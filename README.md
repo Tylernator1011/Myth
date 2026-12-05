@@ -73,8 +73,8 @@ Ziele: Gegner besiegen (bestimmte Art und/oder Ort), Ort besuchen, am Schrein ra
 
 ## Ausrüstung, Läden und Schmied
 Jedes Teil gibt es **nur auf einem Weg**: kaufen, schmieden, finden oder als seltene Beute. Was man finden muss, kann man nicht kaufen oder schmieden.
-- **Waffen (26):** neben den 6 Grundwaffen viele Varianten derselben Art (z. B. Bambusstab, Eisenstab, Ruyi-Stab, Mähnenstab als Bō). Sie kämpfen wie ihre Grundwaffe, sehen aber anders aus und haben eigene Werte und Boni.
-- **Rüstungen (13):** leicht, mittel, schwer, jede mit eigenem Aussehen.
+- **Waffen (26):** neben den 6 Grundwaffen viele Varianten derselben Art (z. B. Bambusstab, Eisenstab, Ruyi-Stab, Mähnenstab als Bō). Sie kämpfen wie ihre Grundwaffe, haben aber ein eigenes Modell (Krallen, Zickzack-Klinge, Sense, Flammenklinge, Stachelkeule …) und eigene Werte und Boni.
+- **Rüstungen (13):** leicht, mittel, schwer, jede mit eigenem Modell (Strohhut und Strohumhang, Kapuze mit langem Mantel, Kappa-Panzer, Kabuto mit goldenen Hörnern, Oni-Helm, Keilerhelm …).
 - **Talismane (15):** nur passive Wirkungen (mehr Leben, mehr Mon, Krits, Ausweichen, schneller laufen …).
 - **Relikte:** eines pro Boss. *Kriegshorn des Gōzan* (Quest beim Ältesten: „Das Erbe des Kommandanten“, jeder 10. Treffer einer Kombo schickt zwei Schockwellen los). *Herz des Keilers* (aus Fengxis Material geschmiedet: unter 35 % Leben heilt es dich und du machst kurz mehr Schaden).
 - **Händlerin Ume** (Kirihara): Vorräte (Onigiri, Heiltrank, Ki-Tee, Eisenerz) und Ausrüstung für Mon.
