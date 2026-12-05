@@ -33,7 +33,8 @@ class Player {
   dmg(v) {
     const rage = Skills.has('asura', 2) && Combo.count >= 10 ? 1.15 : 1;   // Passiv Kampfrausch
     const counter = this.counterT > 0 ? 1.5 : 1;                           // Konter nach einer Parade
-    return Math.max(1, Math.round(v * this.stats.dmg * rage * counter));
+    const admin = typeof Admin !== 'undefined' && Admin.power ? 10 : 1;
+    return Math.max(1, Math.round(v * this.stats.dmg * rage * counter * admin));
   }
   gainKi(n) { this.ki = Math.min(KI_MAX, this.ki + n * (Skills.has('sonne', 2) ? 1.4 : 1)); }
   reset() {
@@ -425,6 +426,7 @@ class Player {
   // ---------- Schaden nehmen ----------
   hurt(dmg, kx, ky, src = null) {
     if (G.cutscene) return false;
+    if (typeof Admin !== 'undefined' && Admin.god) return false;   // Admin: unverwundbar
     // Parade: Angriff kommt von vorn, innerhalb des Fensters
     if (src && this.state === 'parry' && this.st <= PARRY.win && !this.parried && Math.sign(src.x - this.x || this.facing) === this.facing) {
       this.parrySuccess(src); return true;

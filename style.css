@@ -293,6 +293,19 @@ kbd{display:inline-block;font:11px "Press Start 2P",monospace;background:#3b2452
 .skslot .empty{color:#4a4030;font-weight:400}
 @media(max-width:1100px){.skmain{display:block;overflow:auto}.skcols{overflow:visible}.skdetail{margin-top:12px;overflow:visible}.skhead{grid-template-columns:minmax(0,1fr) auto}.skchips{grid-column:1/-1}}
 @media(max-width:760px){.skcols{grid-template-columns:minmax(0,1fr)}.skbar{grid-template-columns:repeat(3,minmax(0,1fr))}.ui.pause .t-skills{overflow:auto}}
+/* Admin-Tab */
+.ui.pause .t-admin{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;overflow:auto;align-content:start}
+.admcol{display:grid;gap:12px;align-content:start}
+.admrow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ui.pause .admtog[aria-pressed=true]{background:var(--g);color:#000;border-color:var(--g2)}
+.admtrees{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.admtree{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px solid #2a2414;box-shadow:inset 3px 0 0 var(--tc)}
+.admtree b{flex:1 1 100%;color:#f0e4c4;font-size:13px}
+.admtree .btn{padding:3px 8px;min-height:26px;font-size:12px}
+.ui.pause .admtp{padding:3px 8px;min-height:26px;font-size:12px}
+.ui.pause .admtp.here{border-color:var(--g);color:var(--g2)}
+.admhint{grid-column:1/-1}
+.ui.pause .t-admin .btn:disabled{opacity:.35;cursor:default;box-shadow:none}
 @media(prefers-reduced-motion:reduce){.ui.pause .tab[aria-selected=true]::after,.skpoints.has,.sknode.open .ring{animation:none}}
 @media(max-width:1000px){.ui.pause .t-char{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.statcol{grid-column:1/-1;border-left:0;padding-left:0}.pv.big{max-height:50vh}}
 @media(max-width:700px){.ui.pause .t-char,.t-system,.qcols{grid-template-columns:minmax(0,1fr)}.hrow{grid-template-columns:minmax(0,1fr)}}

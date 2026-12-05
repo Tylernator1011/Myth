@@ -207,6 +207,7 @@ const UI = {
   // ---------- Pause-Menü (schwarz mit Gold) ----------
   //  Tabs: Charakter · Quests · Skill-Baum · System. Q / E wechseln die Tabs.
   PAUSE_TABS: [['char', 'Charakter'], ['quests', 'Quests'], ['skills', 'Skill-Baum'], ['system', 'System']],
+  tabList() { return typeof Admin !== 'undefined' && Admin.on ? this.PAUSE_TABS.concat([['admin', 'Admin']]) : this.PAUSE_TABS; },
   openPause(tab = 'char', fromTitle = false) {
     const old = { gear: 'char', keys: 'system', opts: 'system' };
     if (old[tab] === 'system') this.sub = tab;
@@ -219,7 +220,7 @@ const UI = {
   resume() { this.close(); G.mode = 'play'; Input.clear(); },
   switchTab(step) {
     if (this.fromTitle) return;
-    const ids = this.PAUSE_TABS.map(t => t[0]), i = ids.indexOf(this.tab);
+    const ids = this.tabList().map(t => t[0]), i = ids.indexOf(this.tab);
     this.tab = ids[(i + step + ids.length) % ids.length]; this.detail = null; this.renderPause();
     const t = this.box.querySelector('.tab[aria-selected=true]'); if (t) t.focus();
   },
@@ -227,7 +228,8 @@ const UI = {
     const b = this.box; b.innerHTML = ''; this.previews = [];
     const head = this.el('div', 'mhead');
     const tabs = this.el('div', 'tabs'); tabs.setAttribute('role', 'tablist');
-    const list = this.fromTitle ? [['system', 'System']] : this.PAUSE_TABS;
+    const list = this.fromTitle ? [['system', 'System']] : this.tabList();
+    if (this.tab === 'admin' && !list.some(t => t[0] === 'admin')) this.tab = 'system';
     if (!this.fromTitle) tabs.append(this.el('kbd', 'tabkey', 'Q'));
     for (const [id, label] of list) {
       const t = this.btn(label, () => { this.tab = id; this.detail = null; this.renderPause(); }, 'tab');
@@ -241,6 +243,7 @@ const UI = {
     if (this.tab === 'char') this.charTab(body);
     else if (this.tab === 'quests') this.questTab(body);
     else if (this.tab === 'skills') this.skillTab(body);
+    else if (this.tab === 'admin') this.adminTab(body);
     else this.systemTab(body);
     b.append(body);
     b.append(this.el('p', 'foot', this.fromTitle ? 'Esc: zurück zum Titel' : 'Q / E: Tab wechseln · Esc: zurück zum Spiel'));

@@ -49,6 +49,11 @@ Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
   Skillpunkten gelernt und verbessert werden. Rechts stehen die Details, unten die 5 Tasten. Siehe „Skill-System“.
 - **System:** Einstellungen (Tutorial-Hinweise, Bildschirmwackeln, Schadenszahlen, Vollbild), Steuerung (zwei Plätze pro Aktion, Tasten, Maustasten oder Mausrad) und Tutorials mit allen Tastenkombinationen in deiner Belegung und den Angriffen deiner Waffe. Dazu Weiterspielen, letzter Checkpoint, zurück ins Hauptmenü.
 
+### Admin-Menü (nur für den eigenen Spielstand)
+Im offenen Menü „mythadmin“ tippen: Ein Tab „Admin“ erscheint (Heilen, Unverwundbar, 10x Schaden, unendlich Ki,
+Level und Skillpunkte, Trees direkt lernen/maximieren, alle Waffen und Schlüssel, Karte aufdecken, Teleport).
+Die Freischaltung gilt nur für diesen Browser bzw. diese App; nochmal tippen schaltet sie aus.
+
 ## Kampfsystem
 - Laufen, Doppelsprung, Dash (kurz unverwundbar, mit Abklingzeit), durch Plattformen fallen
 - Parieren (Q / Maus 4 / LT): kurz vor dem Treffer drücken, Gegner taumelt, Konter machen 50 % mehr Schaden;
@@ -133,6 +138,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/enemies.js` | Gegner (Kappa, Oni, Oni-Plünderer, Gōzan, Tianbing, Raijū, Onibi, Gozu/Mezu), Dorfbewohner |
 | `src/combat.js` | Treffer, Kombo-Zähler, Traits, Arena-Wellen |
 | `src/skills.js` | Skill-Trees, Knoten, Spielerlevel, Verwandlungen |
+| `src/admin.js` | Admin-Menü (per Geheimwort, nur lokal) |
 | `src/fengxi.js` | Boss Fengxi (Riesenkeiler) mit Bodenwellen, Feuer und Rauchsäulen |
 | `src/save.js` | Spielstand und Einstellungen |
 | `src/story.js` | Tutorial: Ablauf, Hinweise, Dialoge, Checkpoints |

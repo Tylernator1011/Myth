@@ -71,6 +71,7 @@
     }
     if (G.mode !== 'play') { Input.decay(); return; }
     if (Input.buf.pause > 0) { Input.buf.pause = 0; pause(); return; }
+    if (typeof Admin !== 'undefined') Admin.tick();
     if (G.hitstop > 0) { G.hitstop--; return; }     // Eingaben bleiben im Puffer
     G.player.update();
     for (const e of G.enemies) e.update();
