@@ -273,7 +273,8 @@ function classicNodes(T) {
 for (const T of SKILL_TREES) if (!T.nodes) { T.nodes = classicNodes(T); T.classic = true; }
 
 // ---------- Tree: 72 Verwandlungen ----------
-// Gefunden wird er als Geheimnis (Steinaffe im Nebelwald). Jede Verwandlung ist eine eigene Technik.
+// Gefunden wird er als Geheimnis (Steinaffe im Nebelwald). Zwei Arten: kurze Angriffe (Bär, Tiger) und echte
+// Verwandlungen, in denen man das Tier ein paar Sekunden selbst steuert (Falke, Mücke, Wolf, Steinaffe).
 const W_HIT = (p, e, h) => techHit(p, e, Object.assign({ tech: true }, h));
 const wMul = () => Skills.rank('wandel', 'meister') ? 1.5 : 1;
 function wStart(p, m, dur) {
@@ -330,26 +331,6 @@ function drawTiger(ctx, x, y, f, t) {
   for (const [dx, o] of [[-12, run], [-6, 1 - run], [3, run], [8, 1 - run]]) boxF(ctx, x, y, f, dx, -5 + o, 3, 5 - o, '#c87020');
 }
 const WANDEL_FN = {
-  falke: { ki: 25, hide: true,
-    start(p, lv, m) { wStart(p, m, 40); p.inv = Math.max(p.inv, 34); p.vy = -1.5; },
-    update(p, lv, m, t) {
-      const dur = lv >= 2 ? 34 : 26;
-      if (t < dur) {
-        p.vx = p.facing * (lv >= 2 ? 7.5 : 6.5); p.vy = Math.sin(t * 0.3) * 0.6 - 0.15;
-        if (t % 3 === 0) FX.burst(p.x - p.facing * 8, p.y - 18, ['#ffffff', '#c8b8a0'], 1, 0.4, 1, 14, 0);
-        for (const e of enemiesIn(p.x - 12, p.y - 34, 24, 30)) {
-          if (m.hit.has(e)) continue;
-          m.hit.add(e);
-          W_HIT(p, e, { dmg: p.dmg(5 * wMul()), kx: p.facing * 2, ky: -2.4, stun: 32, stop: 3, name: 'Falkenstoss' });
-        }
-        return false;
-      }
-      p.vx *= 0.7; p.gravity(0.5);
-      if (t === dur && !p.onGround) p.airJumps = Math.max(p.airJumps, 1);
-      return wEnd(p, t >= dur + 6);
-    },
-    draw(ctx, p, lv, m, t) { drawFalcon(ctx, p.x, p.y - 16, p.facing, t); },
-    pose: () => 'jump' },
   baer: { ki: 35, hide: true,
     start(p, lv, m) { wStart(p, m, 34); },
     update(p, lv, m, t) {
@@ -395,21 +376,150 @@ const WANDEL_FN = {
     draw(ctx, p, lv, m, t) { drawTiger(ctx, p.x, p.y, p.facing, t); },
     pose: () => 'run' },
 };
+// ---------- Echte Verwandlungen: ein paar Sekunden lang selbst steuern ----------
+//  form: true  → der Spieler wechselt in den Zustand 'form' (siehe Player.startForm). update(p, lv, m, t, dir)
+//  steuert das Tier selbst; gibt es true zurück, endet die Verwandlung früher. Dieselbe Taste nochmal = zurückverwandeln.
+function fFly(p, dir, sp, acc) {
+  p.vx += (dir * sp - p.vx) * acc; if (dir) p.facing = dir;
+  const up = Input.held('up') || Input.held('jump'), dn = Input.held('down');
+  p.vy += ((up ? -sp * 0.75 : dn ? sp * 0.8 : 0.25) - p.vy) * 0.2;
+}
+function stoneBurst(p, lv) {
+  const R = lv >= 2 ? 70 : 56;
+  G.shake = Math.max(G.shake, 7); G.hitstop = Math.max(G.hitstop, 4);
+  FX.burst(p.x, p.y - 14, ['#c9c4b8', '#8a8a90', '#f2c14e'], 24, 3, 2, 26);
+  G.effects.push(new Shockwave(p.x, p.y, 1), new Shockwave(p.x, p.y, -1));
+  for (const e of G.enemies) {
+    if (e.dead || e.held || Math.abs(e.x - p.x) > R || Math.abs(e.y - p.y) > 44) continue;
+    W_HIT(p, e, { dmg: p.dmg((lv >= 2 ? 14 : 10) * wMul()), kx: (Math.sign(e.x - p.x) || p.facing) * 3, ky: -4, stun: 46, stop: 5, name: 'Steinbruch', launch: true });
+  }
+}
+function drawWolf(ctx, x, y, f, t, bite) {
+  const run = (t >> 2) % 2;
+  boxF(ctx, x, y, f, -17, -14, 6, 3, '#5a5a66');                // Schwanz
+  boxF(ctx, x, y, f, -12, -13, 20, 8, '#6a6a78', 2);
+  boxF(ctx, x, y, f, -10, -7, 16, 2, '#b8b8c4', 0);
+  boxF(ctx, x, y, f, 6, -17, 8, 8, '#6a6a78', 2);
+  boxF(ctx, x, y, f, 7, -20, 2, 3, '#5a5a66'); boxF(ctx, x, y, f, 11, -20, 2, 3, '#5a5a66');
+  boxF(ctx, x, y, f, 12, -14, 5, 3, '#8a8a96', 0);
+  if (bite) { boxF(ctx, x, y, f, 12, -10, 5, 2, '#5a5a66', 0); boxF(ctx, x, y, f, 13, -11, 3, 1, '#ffffff', 0); }
+  boxF(ctx, x, y, f, 10, -15, 1, 1, '#ffd36b', 0);
+  for (const [dx, o] of [[-11, run], [-6, 1 - run], [2, run], [6, 1 - run]]) boxF(ctx, x, y, f, dx, -5 + o, 3, 5 - o, '#4a4a56');
+}
+function drawMosquito(ctx, x, y, f, t) {
+  ctx.fillStyle = 'rgba(242,193,78,0.22)'; ctx.fillRect(Math.round(x) - 5, Math.round(y) - 9, 10, 10);   // damit man sie findet
+  boxF(ctx, x, y, f, -2, -4, 4, 2, '#3a3040', 0);
+  boxF(ctx, x, y, f, 2, -4, 3, 1, '#2a2030', 0);
+  boxF(ctx, x, y, f, -1, -2, 1, 2, '#2a2030', 0); boxF(ctx, x, y, f, 1, -2, 1, 2, '#2a2030', 0);
+  if (t % 2) boxF(ctx, x, y, f, -2, -7, 3, 3, '#d8e8f8', 0); else boxF(ctx, x, y, f, -3, -6, 4, 2, '#d8e8f8', 0);
+}
+function drawStoneMonkey(ctx, x, y, f, t, glow) {
+  boxF(ctx, x, y, f, -8, -4, 16, 4, '#5a5a60', 1);
+  boxF(ctx, x, y, f, -6, -18, 12, 14, '#8a8a90', 2);
+  boxF(ctx, x, y, f, -6, -14, 12, 3, '#7a7a80', 1);              // verschränkte Arme
+  boxF(ctx, x, y, f, -4, -26, 9, 8, '#9a9aa0', 2);
+  boxF(ctx, x, y, f, 1, -24, 4, 4, '#b8b4a8', 0);
+  boxF(ctx, x, y, f, -5, -27, 11, 2, '#c9a24a', 0);              // Stirnreif
+  ctx.fillStyle = '#5a5a60'; ctx.fillRect(Math.round(x) - 2, Math.round(y) - 12, 1, 5); ctx.fillRect(Math.round(x) + 2, Math.round(y) - 21, 1, 3);
+  if (glow) { ctx.globalAlpha = 0.5; boxF(ctx, x, y, f, -6, -18, 12, 14, '#ffe29a', 0); ctx.globalAlpha = 1; }
+}
+Object.assign(WANDEL_FN, {
+  falke: { ki: 25, hide: true, form: true, size: [10, 12], dur: lv => lv >= 2 ? 480 : 300,
+    start(p, lv, m) { wStart(p, m, 0); p.vy = -2; p.onGround = false; m.cd = 0; m.dive = 0; },
+    update(p, lv, m, t, dir) {
+      if (m.cd > 0) m.cd--;
+      if (m.dive > 0) {                                           // Sturzflug schräg nach unten
+        m.dive--; p.vx = p.facing * 6.5; p.vy = 2.6;
+        for (const e of enemiesIn(p.x - 12, p.y - 20, 24, 24)) {
+          if (m.hit.has(e)) continue;
+          m.hit.add(e);
+          W_HIT(p, e, { dmg: p.dmg((lv >= 2 ? 7 : 5) * wMul()), kx: p.facing * 2, ky: -2.6, stun: 32, stop: 3, name: 'Falkenstoss' });
+        }
+        if (t % 2 === 0) FX.burst(p.x - p.facing * 8, p.y - 6, ['#ffffff', '#c8b8a0'], 1, 0.4, 1, 12, 0);
+        return;
+      }
+      fFly(p, dir, 3.4, 0.2);
+      if ((Input.take('light') || Input.take('heavy')) && m.cd <= 0) { m.dive = 14; m.cd = 26; m.hit = new Set(); }
+    },
+    draw(ctx, p, lv, m, t) { drawFalcon(ctx, p.x, p.y - 2, p.facing, m.dive > 0 ? 0 : t); },
+    pose: () => 'jump' },
+  muecke: { ki: 20, hide: true, form: true, noHurt: true, size: [4, 4], dur: lv => lv >= 2 ? 420 : 240,
+    start(p, lv, m) { wStart(p, m, 0); p.vy = -1; p.onGround = false; },
+    update(p, lv, m, t, dir) {
+      fFly(p, dir, 2.4, 0.25); p.vy += Math.sin(t * 0.6) * 0.15;
+      Input.take('light'); Input.take('heavy');
+    },
+    draw(ctx, p, lv, m, t) { drawMosquito(ctx, p.x, p.y, p.facing, t); },
+    pose: () => 'idle' },
+  wolf: { ki: 30, hide: true, form: true, size: [16, 16], dur: lv => lv >= 2 ? 540 : 360,
+    start(p, lv, m) { wStart(p, m, 0); Object.assign(m, { atk: 0, combo: 0, comboT: 0, cd: 0, lunge: 0 }); },
+    update(p, lv, m, t, dir) {
+      if (m.cd > 0) m.cd--;
+      if (m.comboT > 0 && --m.comboT === 0) m.combo = 0;
+      if (m.lunge > 0) {                                          // Sprungbiss
+        m.lunge--; p.vx = p.facing * 7; p.gravity(0.6);
+        for (const e of enemiesIn(p.x - 14, p.y - 20, 28, 22)) {
+          if (m.hit.has(e)) continue;
+          m.hit.add(e);
+          W_HIT(p, e, { dmg: p.dmg((lv >= 2 ? 9 : 7) * wMul()), kx: p.facing * 3, ky: -3, stun: 40, stop: 4, name: 'Sprungbiss', launch: true });
+        }
+        return;
+      }
+      if (m.atk > 0) {                                            // Biss
+        m.atk--; p.vx *= 0.7; p.gravity();
+        if (m.atk === 6) {
+          for (const e of enemiesIn(p.x + (p.facing > 0 ? 2 : -24), p.y - 20, 22, 20))
+            W_HIT(p, e, { dmg: p.dmg((lv >= 2 ? 5 : 4) * wMul()), kx: p.facing * 1.2, ky: -1.2, stun: 22, stop: 3, name: 'Wolfsbiss' });
+          FX.burst(p.x + p.facing * 16, p.y - 12, ['#ffffff', '#d8d8e0'], 3, 1, 1, 8, 0);
+        }
+        return;
+      }
+      p.vx += (dir * p.stats.run * 1.6 - p.vx) * (p.onGround ? 0.4 : 0.2); if (dir) p.facing = dir;
+      if (p.onGround && Input.take('jump')) { p.vy = p.stats.jump * 1.1; p.onGround = false; FX.dust(p.x, p.y, 3); }
+      p.gravity(Input.held('jump') && p.vy < 0 ? 0.8 : 1.15);
+      if (m.cd <= 0 && Input.take('light')) { m.atk = 10; m.comboT = 40; if (++m.combo >= 3) { m.combo = 0; m.cd = 22; } }
+      else if (m.cd <= 0 && Input.take('heavy')) { m.lunge = 14; m.cd = 40; m.hit = new Set(); if (p.onGround) { p.vy = -2.5; p.onGround = false; } }
+    },
+    draw(ctx, p, lv, m, t) { drawWolf(ctx, p.x, p.y, p.facing, Math.abs(p.vx) > 0.5 ? t : 0, m.atk > 3 || m.lunge > 0); },
+    pose: () => 'run' },
+  stein: { ki: 30, hide: true, form: true, noHurt: true, size: [12, 26], dur: lv => lv >= 2 ? 210 : 150,
+    start(p, lv, m) { wStart(p, m, 0); p.vx *= 0.3; m.fall = 0; },
+    update(p, lv, m, t) {
+      p.vx *= 0.6; p.gravity(2);                                   // schwer: fällt wie ein Stein
+      if (p.onGround && m.fall > 4) {                              // Aufprall aus der Luft
+        G.shake = Math.max(G.shake, 5); FX.dust(p.x, p.y, 8);
+        for (const e of enemiesIn(p.x - 26, p.y - 24, 52, 26))
+          W_HIT(p, e, { dmg: p.dmg(6 * wMul()), kx: (Math.sign(e.x - p.x) || 1) * 2, ky: -3, stun: 30, stop: 3, name: 'Steinfall' });
+      }
+      m.fall = p.onGround ? 0 : p.vy;
+      for (const e of enemiesIn(p.x - 10, p.y - 26, 20, 26)) e.x += (Math.sign(e.x - p.x) || 1) * 2;   // Gegner prallen ab
+      if (t > 20 && (Input.take('light') || Input.take('heavy'))) return true;   // früher aufbrechen
+    },
+    end(p, lv) { stoneBurst(p, lv); },
+    draw(ctx, p, lv, m, t) { drawStoneMonkey(ctx, p.x, p.y, p.facing, t, p.form && p.form.dur - t < 30 && (t >> 2) % 2); },
+    pose: () => 'idle' },
+});
 SKILL_TREES.push({ id: 'wandel', name: '72 Verwandlungen', short: '72 VERWANDLUNGEN', col: '#e8b43a', ki: 25,
   unlock: { relic: true, text: 'Ein Geheimnis im Nebel' },
   nodes: [
-    { id: 'falke', type: 'skill', name: 'Falke', max: 2, cost: [1, 2], req: [], x: 1, y: 0, ki: 25, fn: WANDEL_FN.falke,
-      text: ['Du wirst zum Falken und stößt nach vorn. Unverwundbar, trifft alles auf dem Weg.', 'Schneller und weiter.'] },
+    { id: 'falke', type: 'skill', name: 'Falke', max: 2, cost: [1, 2], req: [], x: 1, y: 0, ki: 25, fn: WANDEL_FN.falke, form: true,
+      text: ['Verwandlung (5 s): Du fliegst frei herum, auch über Abgründe. Angriff: Sturzflug schräg nach unten.', 'Hält 8 s, der Sturzflug trifft härter.'] },
     { id: 'baer', type: 'skill', name: 'Bär', max: 2, cost: [2, 2], req: [['falke', 1]], x: 0, y: 1, ki: 35, fn: WANDEL_FN.baer,
-      text: ['Du wirst zum Bären, richtest dich auf und schlägst mit voller Wucht zu. Schleudert Gegner hoch, Bodenwellen in beide Richtungen.', 'Mehr Schaden und größere Reichweite.'] },
-    { id: 'haut', type: 'passive', name: 'Wandelhaut', max: 1, cost: [2], req: [['falke', 1]], x: 2, y: 1,
-      text: ['In jeder Tiergestalt bist du unverwundbar.'] },
+      text: ['Angriff: Du wirst kurz zum Bären, richtest dich auf und schlägst mit voller Wucht zu. Schleudert Gegner hoch, Bodenwellen in beide Richtungen.', 'Mehr Schaden und größere Reichweite.'] },
+    { id: 'muecke', type: 'skill', name: 'Mücke', max: 2, cost: [2, 2], req: [['falke', 1]], x: 2, y: 1, ki: 20, fn: WANDEL_FN.muecke, form: true,
+      text: ['Verwandlung (4 s): winzig klein, nicht zu treffen. Du schwirrst durch enge Lücken, kannst aber nicht angreifen.', 'Hält 7 s.'] },
     { id: 'tiger', type: 'skill', name: 'Tiger', max: 2, cost: [2, 2], req: [['baer', 1]], x: 0, y: 2, ki: 30, fn: WANDEL_FN.tiger,
-      text: ['Du wirst zum Tiger und springst mit einem Krallenwirbel nach vorn (3 Treffer pro Gegner).', '4 Treffer pro Gegner.'] },
-    { id: 'geist', type: 'passive', name: 'Affengeist', max: 1, cost: [2], req: [['haut', 1]], x: 2, y: 2,
+      text: ['Angriff: Du wirst kurz zum Tiger und springst mit einem Krallenwirbel nach vorn (3 Treffer pro Gegner).', '4 Treffer pro Gegner.'] },
+    { id: 'haut', type: 'passive', name: 'Wandelhaut', max: 1, cost: [2], req: [['falke', 1]], x: 1, y: 2,
+      text: ['Bär und Tiger sind unverwundbar. In Falke und Wolf nimmst du nur halben Schaden.'] },
+    { id: 'wolf', type: 'skill', name: 'Wolf', max: 2, cost: [2, 3], req: [['muecke', 1]], x: 2, y: 2, ki: 30, fn: WANDEL_FN.wolf, form: true,
+      text: ['Verwandlung (6 s): schneller Wolf. Leichter Angriff: Bisse (Dreierkette), schwerer Angriff: Sprungbiss.', 'Hält 9 s, Bisse treffen härter.'] },
+    { id: 'stein', type: 'skill', name: 'Steinaffe', max: 2, cost: [3, 2], req: [['tiger', 1]], x: 0, y: 3, ki: 30, fn: WANDEL_FN.stein, form: true,
+      text: ['Verwandlung (2,5 s): du erstarrst zu Stein. Unverwundbar, Gegner prallen ab, in der Luft fällst du wie ein Stein. Am Ende (oder per Angriff früher) zerspringt die Statue und schleudert alles weg.', 'Hält länger, größerer und stärkerer Bruch.'] },
+    { id: 'geist', type: 'passive', name: 'Affengeist', max: 1, cost: [2], req: [['wolf', 1]], x: 2, y: 3,
       text: ['Trifft eine Verwandlung, bekommst du danach 10 Ki zurück.'] },
-    { id: 'meister', type: 'passive', name: 'Meister der Wandlung', max: 1, cost: [4], req: [['tiger', 1], ['geist', 1]], x: 1, y: 3,
-      text: ['Alle Verwandlungen machen 50 % mehr Schaden.'] },
+    { id: 'meister', type: 'passive', name: 'Meister der Wandlung', max: 1, cost: [4], req: [['stein', 1], ['geist', 1]], x: 1, y: 4,
+      text: ['Alle Verwandlungen machen 50 % mehr Schaden und halten 50 % länger.'] },
   ] });
 SKILL_BY_ID.wandel = SKILL_TREES[SKILL_TREES.length - 1];
 for (const T of SKILL_TREES) for (const n of T.nodes) { n.tree = T.id; n.key = T.id + ':' + n.id; }

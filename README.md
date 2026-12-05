@@ -75,7 +75,10 @@ Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
   Sonnenrad: 40 Gegner besiegen).
 - **Knoten:** Techniken und Passive, teils mit 2 Rängen, mit Voraussetzungen im Baum. Gelernte Techniken legt man
   auf die Tasten 1-5 (Controller: LB, RB, Stick-Klicks).
-- **72 Verwandlungen:** Falke, Bär und Tiger als eigene Techniken, dazu Wandelhaut, Affengeist und Meister der Wandlung.
+- **72 Verwandlungen:** zwei Arten. Kurze Angriffe: Bär, Tiger. Echte Verwandlungen, die man ein paar Sekunden
+  selbst steuert (Zeitbalken über dem Tier, dieselbe Taste verwandelt zurück): Falke (fliegen, Sturzflug),
+  Mücke (winzig, nicht zu treffen, durch enge Lücken), Wolf (schnell, Bisse und Sprungbiss), Steinaffe (Statue,
+  unverwundbar, zerspringt mit Wucht). Dazu Wandelhaut, Affengeist und Meister der Wandlung (+50 % Schaden und Dauer).
 - Alte Spielstände werden übernommen: gelernte Trees bleiben, das Level ergibt sich aus den bisherigen Siegen.
 
 ## Starten

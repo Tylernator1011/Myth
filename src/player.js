@@ -46,7 +46,7 @@ class Player {
       inv: 60, airJumps: 1, airDash: 1, airUpper: true, dashCd: 0,
       atkCd: 0, parryCd: 0, parried: false, counterT: 0, airChains: 0,
       trail: [], held: null, landT: 0, landCancel: false,
-      ki: 50, tech: null, techLabel: 0,
+      ki: 50, tech: null, techLabel: 0, form: null,
     });
     this.refreshStats();
   }
@@ -70,6 +70,7 @@ class Player {
       case 'slam': this.updSlam(); break;
       case 'hold': this.updHold(dir); break;
       case 'tech': this.updTech(); break;
+      case 'form': this.updForm(dir); break;
       case 'land':
         this.vx *= 0.6; this.gravity();
         if (this.landCancel && this.st >= 4 && this.tryCancel(true)) break;
@@ -198,8 +199,9 @@ class Player {
     if (this.ki < s.ki) { FX.num(this.x, this.y - 52, 'KI', '#8fa3c0'); return false; }
     this.ki -= s.ki;
     const d = this.dirX(); if (d) this.facing = d;
-    this.setState('tech');
     this.tech = { T: s.fn, lv: s.lv, m: {}, name: s.name.toUpperCase(), col: s.col };
+    if (s.fn.form) { this.startForm(s, slot); return true; }
+    this.setState('tech');
     this.hitLanded = false; this.tips = []; this.techLabel = 45;
     if (s.fn.start) s.fn.start(this, this.tech.lv, this.tech.m);
     return true;
@@ -210,6 +212,46 @@ class Player {
     if (this.state !== 'tech') return;              // z. B. Naga-Peitsche hat in den Griff gewechselt
     if (this.hitLanded && this.st > 6 && this.tryCancel(false)) return;
     if (done) this.setState('move');
+  }
+
+  // ---------- Verwandlungen (72 Verwandlungen): das Tier ein paar Sekunden selbst steuern ----------
+  //  Dieselbe Taste nochmal verwandelt zurück. Andere Techniken, Ausweichen und Parieren gibt es solange nicht.
+  startForm(s, slot) {
+    const F = s.fn, lv = this.tech.lv;
+    if (this.held) { this.held.held = false; this.held.hitstun = 10; this.held = null; }
+    this.form = { F, lv, slot, m: {}, w0: this.w, h0: this.h, dur: Math.round(F.dur(lv) * (Skills.rank('wandel', 'meister') ? 1.5 : 1)) };
+    [this.w, this.h] = F.size;
+    this.setState('form');
+    this.hitLanded = false; this.tips = []; this.techLabel = 45;
+    F.start(this, lv, this.form.m);
+  }
+  updForm(dir) {
+    const f = this.form;
+    if (Input.take('skill' + (f.slot + 1)) || this.st >= f.dur) return this.endForm();
+    for (let i = 0; i < SKILL_SLOTS; i++) Input.take('skill' + (i + 1));
+    Input.take('dash'); Input.take('parry'); Input.take('grab');
+    if (f.F.update(this, f.lv, f.m, this.st, dir) === true) this.endForm();
+  }
+  endForm(dead = false) {
+    const f = this.form; if (!f) return;
+    this.form = null; this.w = f.w0; this.h = f.h0;
+    if (!dead) {
+      if (f.F.end) f.F.end(this, f.lv, f.m);
+      wEnd(this, true);
+      this.setState('move'); this.inv = Math.max(this.inv, 20);
+    }
+  }
+  hurtForm(dmg, kx, ky) {
+    if (this.form.F.noHurt) return false;                       // Mücke, Steinaffe: nicht zu treffen
+    if (Skills.rank('wandel', 'haut')) dmg *= 0.5;              // Wandelhaut
+    dmg = Math.max(1, Math.round(dmg * (1 - this.stats.def)));
+    this.hp -= dmg; this.vx = kx * 0.6; this.vy = Math.min(this.vy, ky * 0.5);
+    this.inv = 50; G.shake = 5; G.hitstop = Math.max(G.hitstop, 4);
+    FX.burst(this.x, this.y - 8, ['#ff5a5a', '#ffffff'], 10, 2, 1, 14, 0);
+    FX.num(this.x, this.y - 30, dmg, '#ff6b6b');
+    if (Combo.count > 0) Combo.reset();
+    if (this.hp <= 0) { this.hp = 0; this.endForm(true); this.setState('dead'); G.msg = { text: 'BESIEGT', t: 100 }; }
+    return true;
   }
 
   // ---------- Angriffe ----------
@@ -381,6 +423,7 @@ class Player {
     }
     if (this.state === 'parry' && this.parried) return true;          // nach gelungener Parade kurz unantastbar
     if (this.inv > 0 || this.state === 'dead' || (this.state === 'dash' && this.st < 8)) return false;
+    if (this.state === 'form') return this.hurtForm(dmg, kx, ky);
     dmg = Math.max(1, Math.round(dmg * (1 - this.stats.def)));
     // Rüstungsbrecher-Angriffe (armor): Schaden ja, aber kein Unterbrechen
     if (this.state === 'attack' && this.mv(this.atk).armor && this.st < this.fd.s + this.fd.a) {
@@ -410,6 +453,7 @@ class Player {
         return a.poses[this.st < fd.s ? 0 : this.st < fd.s + fd.a ? 1 : 2];
       }
       case 'tech': return this.tech.T.pose(this.st, this.tech.lv, this.tech.m);
+      case 'form': return 'idle';
       case 'dash': return 'dash';
       case 'parry': return this.parried ? 'deflect' : 'guard';
       case 'slam': return this.st < 8 ? 'slamUp' : 'slam';
@@ -427,9 +471,9 @@ class Player {
       drawHero(ctx, t.x, t.y, t.f, t.rig, this.look, { tint: this.look.accent, grounded: t.g, vx: this.vx, t: this.t });
     }
     ctx.globalAlpha = 1;
-    const hidden = this.state === 'tech' && this.tech.T.hide;   // Verwandlung: statt der Figur wird das Tier gezeichnet
+    const hidden = (this.state === 'tech' && this.tech.T.hide) || this.state === 'form';   // Verwandlung: statt der Figur wird das Tier gezeichnet
     if (this.state === 'dead') ctx.globalAlpha = Math.max(0, 1 - this.st / 60);
-    else if (this.inv > 0 && !hidden && (this.t >> 2) % 2) ctx.globalAlpha = 0.45;
+    else if (this.inv > 0 && (!hidden || this.state === 'form') && (this.t >> 2) % 2) ctx.globalAlpha = 0.45;
     const o = { grounded: this.onGround, vx: this.vx, vy: this.vy, t: this.t };
     if (!hidden) drawHero(ctx, this.x, this.y, this.facing, this.rig, this.look, o);
     // goldenes Aufblitzen: unaufhaltsamer Angriff hat einen Treffer geschluckt
@@ -460,6 +504,16 @@ class Player {
     });
     // Technik: eigene Zeichnung (Peitsche, Geisterfäuste) und Name über dem Kopf
     if (this.state === 'tech' && this.tech.T.draw) this.tech.T.draw(ctx, this, this.tech.lv, this.tech.m, this.st);
+    if (this.state === 'form') {
+      const f = this.form;
+      if (this.inv > 0 && (this.t >> 2) % 2 && !f.F.noHurt) ctx.globalAlpha = 0.45;
+      f.F.draw(ctx, this, f.lv, f.m, this.st);
+      ctx.globalAlpha = 1;
+      // verbleibende Zeit der Verwandlung
+      const w = 16, bx = Math.round(this.x - w / 2), by = Math.round(this.y - this.h - 6), left = 1 - this.st / f.dur;
+      ctx.fillStyle = 'rgba(20,10,32,0.7)'; ctx.fillRect(bx - 1, by - 1, w + 2, 3);
+      ctx.fillStyle = left < 0.25 && (this.t >> 2) % 2 ? '#ffffff' : '#f2c14e'; ctx.fillRect(bx, by, Math.round(w * left), 1);
+    }
     if (this.techLabel > 0 && this.tech) {
       ctx.globalAlpha = Math.min(1, this.techLabel / 12);
       pixelText(ctx, this.tech.name, this.x, this.y - this.h - 22, this.tech.col, 'center');

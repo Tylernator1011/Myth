@@ -495,7 +495,7 @@ const UI = {
       det.append(this.el('small', 'sktree-name', T.name));
       det.append(this.el('h3', null, N.name));
       const tags = this.el('div', 'sktags');
-      tags.append(this.el('span', 'tag', N.type === 'skill' ? 'Technik' : 'Passiv'));
+      tags.append(this.el('span', 'tag', N.type === 'skill' ? (N.form ? 'Verwandlung' : 'Technik') : 'Passiv'));
       if (N.type === 'skill') {
         const ki = Math.ceil(N.ki * (T.classic && r >= 2 ? 0.7 : 1));
         tags.append(this.el('span', 'tag ki', ki + ' Ki'));
