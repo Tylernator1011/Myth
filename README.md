@@ -65,8 +65,8 @@ Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
 - Tastatur und Controller
 
 ## Skill-System
-- **Spielerlevel 1-50:** Erfahrung gibt es für besiegte Gegner (Bosse viel), neue Räume und Truhen. Jedes Level bringt
-  1 Skillpunkt. Die Kurve steigt steil an, Level 30-50 sind ein echter Brocken.
+- **Spielerlevel 1-99:** Erfahrung gibt es für besiegte Gegner (Bosse viel), neue Räume und Truhen. Jedes Level bringt
+  1 Skillpunkt. Die Kurve steigt steil an: Level 30-50 sind ein echter Brocken, danach wird es noch härter.
 - **Trees finden:** jeder Tree wird anders freigeschaltet: durch die Geschichte, durch Erfolge im Kampf oder durch
   Geheimnisse in der Welt (z. B. „72 Verwandlungen“ über ein Relikt).
 - **Höchstens 3 Trees:** es gibt nur gelernte Trees. Neue erspielt man nur, solange ein Platz frei ist; sind alle
