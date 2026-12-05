@@ -35,7 +35,7 @@ const Items = {
   drop(e) {
     if (!Explore.active || G.arena || e.dummy) return;
     const d = MAT_DROPS[e.kind];
-    if (d && Math.random() < d[1]) this.gain(d[0], 1);
+    if (d && Math.random() < d[1]) this.gain(d[0], Math.random() < 0.25 ? 2 : 1);
     for (const W of [...WEAPONS, ...ARMORS]) {          // seltene Ausrüstung
       const s = W.src;
       if (s.src === 'drop' && s.from === e.kind && !this.owns(W.id) && Math.random() < s.chance) {
@@ -47,8 +47,8 @@ const Items = {
   },
   fengxiLoot(b) {
     const r = (a, z) => a + Math.floor(Math.random() * (z - a + 1));
-    this.gain('hauer', r(1, 2)); this.gain('maehne', r(2, 3)); this.gain('schwarte', r(2, 3));
-    if (Math.random() < 0.35) this.gain('glutherz', 1);
+    this.gain('hauer', r(3, 5)); this.gain('maehne', r(5, 8)); this.gain('schwarte', r(5, 8));
+    if (Math.random() < 0.6) this.gain('glutherz', Math.random() < 0.25 ? 2 : 1);
   },
 
   // ---------- Kaufen und Herstellen ----------
@@ -206,35 +206,37 @@ Object.assign(UI, {
     const cols = this.el('div', 'invcols');
     const mats = this.panel('Materialien', 'ivcol');
     const ownM = Object.keys(MATERIALS).filter(id => Items.count(id));
-    if (!ownM.length) mats.append(this.el('p', 'note', 'Noch keine Materialien. Gegner lassen sie fallen, Fengxi besonders viele.'));
+    if (!ownM.length) mats.append(this.el('p', 'note', 'Du hast noch keine Materialien.'));
     const mg = this.el('div', 'ivgrid');
-    for (const id of Object.keys(MATERIALS)) {
+    for (const id of ownM) {
       const M = MATERIALS[id], n = Items.count(id);
-      const c = this.el('div', 'ivitem' + (n ? '' : ' none')); c.style.setProperty('--tc', M.col);
-      const ic = this.el('div', 'gicon sm'); ic.append(this.el('span', null, n ? M.k : '?')); c.append(ic);
-      const t = this.el('div', 'ivtext'); t.append(this.el('b', null, n ? M.name : '???'), this.el('span', null, n ? 'von ' + M.from : 'noch nicht gefunden'));
-      c.append(t, this.el('span', 'ivn', n ? '×' + n : ''));
+      const c = this.el('div', 'ivitem'); c.style.setProperty('--tc', M.col);
+      const ic = this.el('div', 'gicon sm'); ic.append(this.el('span', null, M.k)); c.append(ic);
+      const t = this.el('div', 'ivtext'); t.append(this.el('b', null, M.name), this.el('span', null, 'von ' + M.from));
+      c.append(t, this.el('span', 'ivn', '×' + n));
       mg.append(c);
     }
-    mats.append(mg);
+    if (ownM.length) mats.append(mg);
     const right = this.el('div', 'ivcol');
     const use = this.panel('Verbrauchsgüter');
-    for (const [id, I] of Object.entries(CONSUMABLES)) {
-      const n = Items.count(id), c = this.el('div', 'ivitem' + (n ? '' : ' none')); c.style.setProperty('--tc', I.col);
+    const ownC = Object.entries(CONSUMABLES).filter(([id]) => Items.count(id));
+    if (!ownC.length) use.append(this.el('p', 'note', 'Du hast keine Verbrauchsgüter.'));
+    for (const [id, I] of ownC) {
+      const n = Items.count(id), c = this.el('div', 'ivitem'); c.style.setProperty('--tc', I.col);
       const ic = this.el('div', 'gicon sm'); ic.append(this.el('span', null, I.k)); c.append(ic);
       const t = this.el('div', 'ivtext'); t.append(this.el('b', null, I.name), this.el('span', null, I.desc)); c.append(t);
       c.append(this.el('span', 'ivn', '×' + n));
-      const bt = this.btn('Benutzen', () => { Items.use(id); this.renderPause(); }, 'btn'); bt.disabled = !n; c.append(bt);
+      c.append(this.btn('Benutzen', () => { Items.use(id); this.renderPause(); }, 'btn'));
       use.append(c);
     }
-    use.append(this.el('p', 'note', `Leben ${Math.ceil(G.player.hp)} / ${G.player.maxHp} · Ki ${Math.floor(G.player.ki)} / ${KI_MAX}. Kaufen kannst du sie bei der Händlerin in Kirihara.`));
+    use.append(this.el('p', 'note', `Leben ${Math.ceil(G.player.hp)} / ${G.player.maxHp} · Ki ${Math.floor(G.player.ki)} / ${KI_MAX}.`));
     const keys = this.panel('Besonderes');
     const W = Save.data.world || {};
     const kl = (W.keys || []).map(k => KEYS[k]).filter(Boolean);
     keys.append(this.el('p', 'note', `${Traits.mon} Mon` + (kl.length ? ' · ' + kl.map(k => k.name).join(', ') : '')));
-    const S = Save.data, cnt = (k, L) => L.filter(x => S.unlocked[k].includes(x.id)).length + ' / ' + L.length;
+    const S = Save.data, cnt = (k, L) => String(L.filter(x => S.unlocked[k].includes(x.id)).length);
     const dl = this.el('dl', 'statlist');
-    for (const [k, v] of [['Waffen', cnt('weapons', WEAPONS)], ['Rüstungen', cnt('armors', ARMORS)], ['Talismane', cnt('talismans', TALISMANS)], ['Relikte', cnt('relics', RELICS)], ['Traits', Traits.owned().length + ' / ' + TRAITS.length]])
+    for (const [k, v] of [['Waffen', cnt('weapons', WEAPONS)], ['Rüstungen', cnt('armors', ARMORS)], ['Talismane', cnt('talismans', TALISMANS)], ['Relikte', cnt('relics', RELICS)], ['Traits', String(Traits.owned().length)]])
       dl.append(this.el('dt', null, k), this.el('dd', null, v));
     keys.append(dl);
     right.append(use, keys);

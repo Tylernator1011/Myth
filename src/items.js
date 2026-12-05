@@ -113,8 +113,8 @@ const CONSUMABLES = {
   kitee: { name: 'Ki-Tee', col: '#7fd1ff', k: '茶', price: 80, desc: 'Füllt dein Ki ganz auf.', use: P => { P.ki = KI_MAX; } },
 };
 // Gegner lassen Materialien fallen (Chance je Sieg)
-const MAT_DROPS = { kappa: ['schuppe', 0.4], gaki: ['asche', 0.4], oni: ['horn', 0.35], raiju: ['fell', 0.4], onibi: ['funke', 0.45],
-  gozu: ['stierhorn', 0.4], mezu: ['stierhorn', 0.4], tianbing: ['seide', 0.35] };
+const MAT_DROPS = { kappa: ['schuppe', 0.75], gaki: ['asche', 0.75], oni: ['horn', 0.7], raiju: ['fell', 0.75], onibi: ['funke', 0.8],
+  gozu: ['stierhorn', 0.75], mezu: ['stierhorn', 0.75], tianbing: ['seide', 0.7] };
 
 // Fundorte: Truhen, die in diesen Gebieten zusätzlich stehen
 const FIND_CHESTS = [...WEAPONS, ...ARMORS, ...TALISMANS].filter(x => x.src && x.src.src === 'find' && x.src.room);

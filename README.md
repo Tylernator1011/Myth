@@ -45,7 +45,7 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 ## Menü (Esc)
 Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
 - **Charakter:** füllt den ganzen Bildschirm. Links die 4 Ausrüstungs-Slots (Waffe, Rüstung, Talisman, Relikt) und darunter das Inventar: Slot anklicken, dann ein Teil im Inventar anklicken, um es auszurüsten. Beim Drüberfahren zeigt die Beschreibung Werte und Vergleich, und die große Figur in der Mitte trägt das Teil schon. Rechts alle Werte und darunter die 3 Trait-Plätze: „Ablegen“ macht einen Platz frei, ein Klick auf ein gefundenes Trait legt es an (Drüberfahren zeigt die Wirkung).
-- **Inventar:** alle Materialien (unbekannte stehen als ???), Verbrauchsgüter mit „Benutzen“ und eine Übersicht, wie viel Ausrüstung du schon hast.
+- **Inventar:** nur was du wirklich besitzt: Materialien, Verbrauchsgüter mit „Benutzen“ und wie viel Ausrüstung du hast.
 - **Quests:** laufende Quests mit Teil, Zielen (erledigt, aktuell, noch geheim) und Belohnung. „Verfolgen“ zeigt eine Quest oben rechts im Spiel, Brett-Aufträge kann man aufgeben. Rechts alles Erledigte, nach Questlines sortiert.
 - **Skill-Baum:** bis zu 3 gelernte Trees nebeneinander, jeder mit verbundenen Knoten (Techniken und Passive), die mit
   Skillpunkten gelernt und verbessert werden. Rechts stehen die Details, unten die 5 Tasten. Siehe „Skill-System“.
@@ -80,7 +80,7 @@ Jedes Teil gibt es **nur auf einem Weg**: kaufen, schmieden, finden oder als sel
 - **Händlerin Ume** (Kirihara): Vorräte (Onigiri, Heiltrank, Ki-Tee, Eisenerz) und Ausrüstung für Mon.
 - **Schmied Tetsu** (Kirihara): Rezepte aus Materialien plus Mon. Materialien lassen Gegner fallen (Kappa-Schuppen, Gaki-Asche, Oni-Hörner, Raijū-Fell …).
 - **Fundstücke:** 8 besondere Truhen in den Gebieten (z. B. Donnerfäuste im Reisfeld, Ruyi-Stab am Kranichpass).
-- **Fengxi** ist wiederholbar: 5 Minuten nach seinem Sieg kehrt er zurück. Er lässt Hauer, Mähne, Schwarte und manchmal ein Glutherz fallen. Daraus schmiedet man Hauerklinge, Keilerkeule, Mähnenstab, Mähnenmantel, Schwartenpanzer, den Hauer-Talisman und sein Relikt. Nur von ihm selbst und sehr selten (4 %): **Fengxis Zorn** (Guandao) und die **Rüstung des Keilerkönigs**.
+- **Fengxi** ist wiederholbar: 5 Minuten nach seinem Sieg kehrt er zurück. Er lässt viele Hauer, Mähnen und Schwarten und oft ein Glutherz fallen. Daraus schmiedet man Hauerklinge, Keilerkeule, Mähnenstab, Mähnenmantel, Schwartenpanzer, den Hauer-Talisman und sein Relikt. Nur von ihm selbst und sehr selten (4 %): **Fengxis Zorn** (Guandao) und die **Rüstung des Keilerkönigs**.
 
 ### Admin-Menü (nur für den eigenen Spielstand)
 Im offenen Menü „mythadmin“ tippen: Ein Tab „Admin“ erscheint (Heilen, Unverwundbar, 10x Schaden, unendlich Ki,
