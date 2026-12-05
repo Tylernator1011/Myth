@@ -11,8 +11,12 @@
 function drawFengxi(ctx, x, y, f, o = {}) {
   const t = o.t || 0, W = o.white, c = col => W || col;
   const B = c('#4f9a7a'), D = c('#2f6a52'), L = c('#8fd0b0'), HOOF = c('#a85a5a');
-  const lift = o.rear ? -9 : o.low ? 3 : 0;                    // Vorderteil hoch (Aufbäumen) oder tief (Ansturm)
-  const step = (t >> 3) % 2;
+  // Haltung: entweder fertig vom Boss (o.p) oder aus den einfachen Schaltern (Verwandlung des Spielers)
+  const p = o.p || { lift: o.rear ? -9 : o.low ? 3 : 0, crouch: 0, head: o.low ? 2 : 0, jaw: o.open ? 1 : 0,
+    gait: t * 0.2, move: t ? 1 : 0, air: 0, mane: 1, puff: 0, kneel: 0, bob: 0 };
+  const lift = Math.round(p.lift), cr = Math.round(p.crouch + p.bob), hx = Math.round(p.head);
+  const by = cr;                                               // ganzer Körper tiefer (Ducken, Atmen)
+  const pitch = k => Math.round(lift * k);                      // Vorderteil hoch/runter, hinten fest
   // dunkler Rauch der Raserei
   if (o.rage && !W) {
     ctx.globalAlpha = 0.45;
@@ -22,53 +26,86 @@ function drawFengxi(ctx, x, y, f, o = {}) {
     }
     ctx.globalAlpha = 1;
   }
-  // Schwanz aus Rauch
-  boxF(ctx, x, y, f, -36, -40 + (t >> 4) % 2, 4, 9, D);
-  boxF(ctx, x, y, f, -38, -45, 4, 5, D);
-  // Beine (hinten / vorne)
-  boxF(ctx, x, y, f, -26, -12, 7, 12 - step, D, 1); boxF(ctx, x, y, f, -14, -12, 7, 12 - (1 - step), B, 1);
-  boxF(ctx, x, y, f, 8, -12 + Math.min(0, lift), 7, 12 - (1 - step), D, 1); boxF(ctx, x, y, f, 18, -12 + Math.min(0, lift), 7, 12 - step, B, 1);
-  for (const dx of [-26, -14]) boxF(ctx, x, y, f, dx, -3, 7, 3, HOOF, 0);
-  for (const dx of [8, 18]) boxF(ctx, x, y, f, dx, -3 + Math.min(0, lift), 7, 3, HOOF, 0);
-  // Rumpf mit Buckel
-  boxF(ctx, x, y, f, -30, -38, 52, 27, B, 3);
-  boxF(ctx, x, y, f, -24, -45, 34, 8, B, 2);
-  boxF(ctx, x, y, f, -26, -16, 44, 5, L, 0);                     // Bauch
-  for (const [dx, dy, w, h] of [[-22, -34, 6, 4], [-12, -28, 5, 5], [-4, -36, 4, 3], [-18, -22, 4, 3], [6, -30, 5, 4]]) boxF(ctx, x, y, f, dx, dy, w, h, D, 0);
-  // Flammenmähne über dem Nacken
+  // Schwanz aus Rauch: wedelt beim Laufen und in Raserei
+  const wag = Math.round(Math.sin(p.gait * 2 + t * 0.08) * (p.move ? 2 : 1) + (o.rage ? Math.sin(t * 0.3) : 0));
+  boxF(ctx, x, y, f, -36, -40 + by + wag, 4, 9, D);
+  boxF(ctx, x, y, f, -38 - Math.abs(wag), -45 + by + wag * 2, 4, 5, D);
+  // Beine: Gangzyklus, Hufe heben sich; in der Luft angezogen; betäubt knicken die Vorderbeine ein
+  const legs = [[-26, 0, D, 0], [-14, Math.PI, B, 0], [8, Math.PI, D, 1], [18, 0, B, 1]];
+  for (const [dx, off, col, front] of legs) {
+    const ph = p.gait + off, amp = p.move ? 3 : 0;
+    let sw = Math.round(Math.sin(ph) * amp), up = p.move ? Math.round(Math.max(0, Math.cos(ph)) * 3) : 0;
+    let top = -12 + by + (front ? pitch(0.9) : 0), foot = -up;
+    if (p.air) { sw = front ? 4 : -4; foot = -4 - Math.round(Math.abs(p.air) * 2); }
+    if (front && lift < 0) { foot = Math.min(foot, top + 12 + Math.round(lift * 0.4)); sw = 3 + Math.round(Math.sin(t * 0.4 + off) * 2); }  // aufgebäumt: Vorderhufe in der Luft
+    if (front && p.kneel) { top = -6; foot = 0; sw = 6; }                                                // eingeknickt
+    if (front && p.paw && dx === 18) { const k = Math.sin(t * 0.35); sw = Math.round(k * 5); foot = -Math.round(Math.max(0, k) * 4); }   // scharrt mit dem Huf
+    const h = Math.max(3, foot - top);
+    boxF(ctx, x, y, f, dx, top, 7, Math.max(3, Math.round(h * 0.5)), col, 1);
+    boxF(ctx, x, y, f, dx + Math.round(sw * 0.6), top + Math.round(h * 0.45), 7, Math.max(2, h - Math.round(h * 0.45) - 3), col, 1);
+    boxF(ctx, x, y, f, dx + sw, foot - 3, 7, 3, HOOF, 0);
+  }
+  // Rumpf mit Buckel, in Scheiben, damit er sich nach vorn neigen kann
+  const puff = Math.round(p.puff * 3);
+  for (let i = 0; i < 4; i++) {
+    const sx = -30 + i * 13, dy = pitch(i * 0.22) + by;
+    boxF(ctx, x, y, f, sx, -38 + dy - puff, i === 3 ? 13 : 14, 27 + puff * 2, B, i === 0 || i === 3 ? 3 : 2);
+  }
+  boxF(ctx, x, y, f, -24, -45 + pitch(0.2) + by - puff, 34, 8, B, 2);
+  for (let i = 0; i < 4; i++) boxF(ctx, x, y, f, -26 + i * 11, -16 + pitch(i * 0.22) + by + puff, 11, 5 + Math.round(p.puff * 2), L, 0);   // Bauch
+  for (const [dx, dy, w, h] of [[-22, -34, 6, 4], [-12, -28, 5, 5], [-4, -36, 4, 3], [-18, -22, 4, 3], [6, -30, 5, 4]])
+    boxF(ctx, x, y, f, dx, dy + pitch((dx + 30) / 60) + by, w, h, D, 0);
+  // Flammenmähne über dem Nacken: flackert, lodert beim Feuern und in Raserei
   if (!W) {
-    const fl = (t >> 2) % 3;
+    const fl = (t >> 2) % 3, mp = p.mane || 1;
     for (let i = 0; i < 6; i++) {
-      const h = 8 + ((i * 5 + fl * 3) % 7) + (o.rage ? 4 : 0);
-      boxF(ctx, x, y, f, -10 + i * 4, -44 - h + lift * 0.5, 4, h, i % 2 ? '#ff7a2a' : '#ffb347', 0);
+      const h = Math.round((8 + ((i * 5 + fl * 3) % 7) + (o.rage ? 4 : 0)) * mp + Math.sin(t * 0.25 + i) * 1.5);
+      boxF(ctx, x, y, f, -10 + i * 4, -44 - h + pitch(0.5 + i * 0.05) + by, 4, h, i % 2 ? '#ff7a2a' : '#ffb347', 0);
+      if (mp > 1.2 && (t + i * 3) % 6 < 3) boxF(ctx, x, y, f, -9 + i * 4, -46 - h + pitch(0.5) + by, 2, 2, '#fff2b0', 0);
     }
-    boxF(ctx, x, y, f, -8, -47 + lift * 0.5, 22, 4, '#d8402a', 0);
+    boxF(ctx, x, y, f, -8, -47 + pitch(0.5) + by, 22, 4, '#d8402a', 0);
   }
   // Schulterpanzer mit Dornen
-  boxF(ctx, x, y, f, 2, -40 + lift, 16, 12, c('#c8ccd4'), 2);
-  boxF(ctx, x, y, f, 4, -36 + lift, 12, 2, c('#e8b43a'), 0);
-  boxF(ctx, x, y, f, 5, -47 + lift, 3, 7, c('#eef0f4'), 1); boxF(ctx, x, y, f, 12, -46 + lift, 3, 6, c('#eef0f4'), 1);
-  // Kopf
-  const hy = lift;
-  boxF(ctx, x, y, f, 18, -38 + hy, 20, 22, B, 3);
-  boxF(ctx, x, y, f, 17, -43 + hy, 6, 6, D, 1);                  // Ohr
-  boxF(ctx, x, y, f, 20, -36 + hy, 16, 3, D, 0);                 // Stirnwulst
-  boxF(ctx, x, y, f, 21, -39 + hy, 12, 2, c('#e8b43a'), 0);      // goldene Zeichnung
-  boxF(ctx, x, y, f, 27, -32 + hy, 5, 4, c(o.rage ? '#fff27a' : '#ffd36b'), 0);
-  boxF(ctx, x, y, f, 29, -31 + hy, 2, 2, c('#1a1408'), 0);
-  // Rüssel
-  boxF(ctx, x, y, f, 35, -27 + hy, 8, 10, c('#3a5a50'), 2);
-  boxF(ctx, x, y, f, 40, -23 + hy, 2, 2, c('#1a2a24'), 0); boxF(ctx, x, y, f, 40, -19 + hy, 2, 2, c('#1a2a24'), 0);
-  // Maul (offen: Schlund mit Zähnen)
-  if (o.open) {
-    boxF(ctx, x, y, f, 24, -17 + hy, 16, 9, c('#5a0e1c'), 0);
-    for (let i = 0; i < 4; i++) { boxF(ctx, x, y, f, 25 + i * 4, -17 + hy, 2, 3, c('#ffffff'), 0); boxF(ctx, x, y, f, 26 + i * 4, -11 + hy, 2, 3, c('#ffffff'), 0); }
-  } else boxF(ctx, x, y, f, 24, -16 + hy, 14, 2, c('#1a2a24'), 0);
-  // Hauer: gebogen nach vorn und oben, Spitzen rötlich
-  const T1 = c('#f0e4d0'), T2 = c('#e8d8c0'), T3 = c('#d88a7a');
-  boxF(ctx, x, y, f, 34, -14 + hy, 5, 4, T1, 1); boxF(ctx, x, y, f, 38, -18 + hy, 5, 5, T2, 1);
-  boxF(ctx, x, y, f, 42, -25 + hy, 4, 7, T2, 1); boxF(ctx, x, y, f, 43, -30 + hy, 3, 5, T3, 0);
-  boxF(ctx, x, y, f, 22, -13 + hy, 4, 3, T1, 0); boxF(ctx, x, y, f, 19, -17 + hy, 4, 4, T2, 0); boxF(ctx, x, y, f, 18, -22 + hy, 3, 5, T3, 0);
+  const sy = pitch(0.75) + by;
+  boxF(ctx, x, y, f, 2, -40 + sy, 16, 12, c('#c8ccd4'), 2);
+  boxF(ctx, x, y, f, 4, -36 + sy, 12, 2, c('#e8b43a'), 0);
+  boxF(ctx, x, y, f, 5, -47 + sy, 3, 7, c('#eef0f4'), 1); boxF(ctx, x, y, f, 12, -46 + sy, 3, 6, c('#eef0f4'), 1);
+  // Kopf: folgt der Neigung, stößt beim Hauerhieb vor, hängt betäubt herab
+  const hy = lift + by + (p.kneel ? 4 : 0) + Math.round(p.headY || 0), X = hx;
+  const ear = (t % 140) < 6 ? -2 : 0;
+  boxF(ctx, x, y, f, 18 + X, -38 + hy, 20, 22, B, 3);
+  boxF(ctx, x, y, f, 17 + X, -43 + hy + ear, 6, 6 - ear, D, 1);           // Ohr (zuckt ab und zu)
+  boxF(ctx, x, y, f, 20 + X, -36 + hy, 16, 3, D, 0);                       // Stirnwulst
+  boxF(ctx, x, y, f, 21 + X, -39 + hy, 12, 2, c('#e8b43a'), 0);            // goldene Zeichnung
+  const blink = !o.rage && !p.kneel && (t % 200) < 5;
+  if (p.kneel) {                                                          // benommen: Kreuzaugen
+    boxF(ctx, x, y, f, 27 + X, -32 + hy, 5, 4, c('#c9b9a6'), 0);
+    boxF(ctx, x, y, f, 28 + X, -31 + hy, 1, 1, c('#1a1408'), 0); boxF(ctx, x, y, f, 30 + X, -29 + hy, 1, 1, c('#1a1408'), 0);
+    boxF(ctx, x, y, f, 30 + X, -31 + hy, 1, 1, c('#1a1408'), 0); boxF(ctx, x, y, f, 28 + X, -29 + hy, 1, 1, c('#1a1408'), 0);
+  } else if (blink) boxF(ctx, x, y, f, 27 + X, -30 + hy, 5, 1, c('#1a2a24'), 0);
+  else {
+    boxF(ctx, x, y, f, 27 + X, -32 + hy, 5, 4, c(o.rage ? '#fff27a' : '#ffd36b'), 0);
+    boxF(ctx, x, y, f, 29 + X, -31 + hy, 2, 2, c('#1a1408'), 0);
+    if (o.rage && !W && (t >> 2) % 2) boxF(ctx, x, y, f, 31 + X, -33 + hy, 3, 1, '#ff3b3b', 0);   // glühender Blick
+  }
+  // Rüssel (schnaubt)
+  const snort = p.move || o.rage ? ((t >> 3) % 2) : 0;
+  boxF(ctx, x, y, f, 35 + X + snort, -27 + hy, 8, 10, c('#3a5a50'), 2);
+  boxF(ctx, x, y, f, 40 + X + snort, -23 + hy, 2, 2, c('#1a2a24'), 0); boxF(ctx, x, y, f, 40 + X + snort, -19 + hy, 2, 2, c('#1a2a24'), 0);
+  // Maul: öffnet sich stufenlos (Schlund mit Zähnen); der Unterkiefer klappt nach unten
+  const jaw = Math.round((p.jaw || 0) * 9);
+  if (jaw > 1) {
+    boxF(ctx, x, y, f, 24 + X, -17 + hy, 16, jaw, c('#5a0e1c'), 0);
+    if (jaw > 3) boxF(ctx, x, y, f, 27 + X, -15 + hy + Math.round(jaw / 2), 8, 2, c('#a8304a'), 0);   // Zunge
+    for (let i = 0; i < 4; i++) { boxF(ctx, x, y, f, 25 + X + i * 4, -17 + hy, 2, 3, c('#ffffff'), 0); boxF(ctx, x, y, f, 26 + X + i * 4, -20 + hy + jaw, 2, 3, c('#ffffff'), 0); }
+  } else boxF(ctx, x, y, f, 24 + X, -16 + hy, 14, 2, c('#1a2a24'), 0);
+  // Hauer: gebogen nach vorn und oben, Spitzen rötlich (der untere Kiefer nimmt sie mit)
+  const T1 = c('#f0e4d0'), T2 = c('#e8d8c0'), T3 = c('#d88a7a'), jy = hy + Math.max(0, jaw - 3);
+  boxF(ctx, x, y, f, 34 + X, -14 + jy, 5, 4, T1, 1); boxF(ctx, x, y, f, 38 + X, -18 + jy, 5, 5, T2, 1);
+  boxF(ctx, x, y, f, 42 + X, -25 + jy, 4, 7, T2, 1); boxF(ctx, x, y, f, 43 + X, -30 + jy, 3, 5, T3, 0);
+  boxF(ctx, x, y, f, 22 + X, -13 + jy, 4, 3, T1, 0); boxF(ctx, x, y, f, 19 + X, -17 + jy, 4, 4, T2, 0); boxF(ctx, x, y, f, 18 + X, -22 + jy, 3, 5, T3, 0);
+  // Atemwolken beim Schnauben
+  if (!W && p.snort && t % 18 === 0) FX.burst(x + f * (44 + X), y - 22 + hy, ['#e8f4ee', '#c8d8d0'], 2, 0.8, 1, 16, -0.02);
 }
 
 // ---------- Bodenwelle (auf beliebiger Höhe) ----------
@@ -150,6 +187,27 @@ class SmokePillar {
   }
 }
 
+// ---------- Zusammenbruch nach dem Sieg: taumelt, knickt ein, löst sich in Rauch und Blüten auf ----------
+class FengFall {
+  constructor(b) { Object.assign(this, { x: b.x, y: b.y, f: b.facing, t: 0, done: false, rage: b.phase === 2,
+    p: Object.assign({}, b.pose || {}, { move: 0, air: 0, paw: 0, snort: 0 }) }); }
+  update() {
+    this.t++;
+    const p = this.p, t = this.t;
+    if (t < 40) { p.lift = -6 + Math.sin(t * 0.5) * 3; p.jaw = 1; p.mane = 1.6 - t / 40; }      // letztes Brüllen, taumelt
+    else if (t < 70) { p.kneel = 1; p.lift += (10 - p.lift) * 0.2; p.jaw = 0.4; p.mane = 0.4; }
+    else { p.crouch += (8 - p.crouch) * 0.1; p.headY = (p.headY || 0) + (5 - (p.headY || 0)) * 0.1; p.jaw = 0.1; p.mane = 0.2; }
+    if (t === 40 || t === 72) { G.shake = Math.max(G.shake, 6); FX.dust(this.x, this.y, 8); }
+    if (t > 80 && t % 3 === 0) FX.burst(this.x + (Math.random() - 0.5) * 60, this.y - Math.random() * 44, ['#8fd0b0', '#ff9ac0', '#ffffff'], 1, 0.6, 1, 40, -0.04);
+    if (t > 150) this.done = true;
+  }
+  draw(ctx) {
+    ctx.globalAlpha = this.t > 90 ? Math.max(0, 1 - (this.t - 90) / 60) : 1;
+    drawFengxi(ctx, this.x + (this.t < 40 && (this.t >> 1) % 2 ? 1 : 0), this.y, this.f, { t: this.t < 70 ? this.t : 0, rage: this.rage && this.t < 40, p: this.p });
+    ctx.globalAlpha = 1;
+  }
+}
+
 // ---------- der Boss ----------
 class FengxiBoss extends Enemy {
   constructor(x, y) {
@@ -158,7 +216,46 @@ class FengxiBoss extends Enemy {
       grabbable: false, cd: 60, poise: 0, poiseMax: 70, stagger: 0, phase: 1, active: false, intro: 0,
       colors: ['#4f9a7a', '#2f6a52', '#ff7a2a', '#f0e4d0'] });
   }
-  update() { if (this.stagger > 0 && --this.stagger === 0) { this.mode = 'walk'; this.cd = 30; } super.update(); }
+  update() { if (this.stagger > 0 && --this.stagger === 0) { this.mode = 'walk'; this.cd = 30; } super.update(); this.animate(); }
+  // Haltung je nach Angriff; weich überblenden, Angriffe schnappen schneller um
+  animate() {
+    const m = this.mode, mt = this.mt || 0, p = this.pose || (this.pose = { lift: 0, crouch: 0, head: 0, headY: 0, jaw: 0, gait: 0, move: 0, air: 0, mane: 1, puff: 0, kneel: 0, bob: 0, paw: 0, snort: 0 });
+    const T = { lift: 0, crouch: 0, head: 0, headY: 0, jaw: 0, mane: 1, puff: 0 };
+    let k = 0.18, tremble = 0;
+    p.kneel = this.stagger > 0 ? 1 : 0; p.paw = 0; p.snort = 0;
+    switch (m) {
+      case 'walk': T.lift = Math.sin(this.t * 0.05) * 0.8; p.snort = Math.abs(this.vx) < 0.3 ? 1 : 0; break;
+      case 'roar':
+        if (mt > 60) { T.lift = 3; T.crouch = 3; T.head = -3; T.jaw = 0.2; tremble = 1; }      // holt Luft
+        else { T.lift = -11; T.jaw = 1; T.mane = 1.7; T.headY = -2; tremble = 1; k = 0.35; }
+        break;
+      case 'tuskWind': T.lift = 5; T.crouch = 3; T.head = -5; T.headY = 3; tremble = mt < 10 ? 1 : 0; break;
+      case 'tusk': T.lift = mt > 6 ? 2 : -8; T.head = 8; T.headY = mt > 6 ? 2 : -6; T.jaw = 0.3; k = 0.55; break;
+      case 'stompWind': T.lift = -13; T.head = -2; T.jaw = 0.5; tremble = mt < 10 ? 1 : 0; k = 0.25; break;
+      case 'stomp': T.lift = 6; T.crouch = 4; T.head = 3; k = 0.6; break;
+      case 'chargeWind': T.lift = 5; T.crouch = 3; T.head = 2; T.headY = 2; p.paw = 1; p.snort = 1; tremble = 1; break;
+      case 'charge': T.lift = 4; T.crouch = 1; T.head = 4; T.headY = 2; T.jaw = 0.2; T.mane = 1.3; k = 0.4; break;
+      case 'leapWind': T.lift = 2; T.crouch = 7; T.head = -2; tremble = 1; k = 0.3; break;
+      case 'leap': T.lift = this.vy < 0 ? -5 : 5; T.head = 3; T.jaw = 0.4; T.mane = 1.4; k = 0.3; break;
+      case 'maneWind': T.lift = -4; T.crouch = 2; T.mane = 1.4 + (1 - mt / 30) * 0.6; T.jaw = 0.3; tremble = 1; break;
+      case 'mane': T.lift = -7; T.mane = 2.1; T.jaw = 0.6; T.headY = -2; break;
+      case 'inhaleWind': T.lift = -2; T.jaw = 0.6; T.puff = 0.4; T.head = -2; break;
+      case 'inhale': T.lift = 2; T.jaw = 1; T.puff = 1; T.head = 3; T.headY = 2; break;
+      case 'bite': T.lift = 3; T.jaw = mt > 8 ? 1 : 0; T.head = 9; T.headY = 3; T.puff = 0.2; k = 0.6; break;
+      case 'smokeWind': T.lift = -6; T.crouch = 2; T.jaw = 0.8; T.mane = 0.6; tremble = 1; break;
+      case 'rec': T.lift = 2; T.crouch = 1; T.jaw = 0.35; T.headY = 1; p.snort = 1; break;
+      case 'kneel': break;
+    }
+    if (p.kneel) { T.lift = 9; T.crouch = 3; T.head = 2; T.headY = 3; T.jaw = 0.25; T.mane = 0.5; k = 0.3; }
+    if (!this.active) { T.lift = Math.sin(this.t * 0.04) * 1; T.headY = 3; T.head = 2; p.snort = 1; }   // grast, bis man kommt
+    for (const key in T) p[key] += (T[key] - p[key]) * k;
+    const spd = Math.abs(this.vx);
+    p.move = spd > 0.25 && this.onGround ? 1 : 0;
+    p.gait += spd * 0.16;
+    p.air = this.onGround ? 0 : clamp(this.vy / 6, -1, 1);
+    p.bob = p.move ? Math.round(Math.abs(Math.sin(p.gait)) * -1.5) : Math.sin(this.t * 0.06) * (m === 'rec' ? 1.4 : 0.7);
+    this.tremble = tremble;
+  }
   breakPoise(t = 140) {
     this.poise = 0; this.stagger = t; this.mode = 'kneel'; this.hitDone = true; this.vx = 0;
     G.shake = Math.max(G.shake, 6);
@@ -312,17 +409,31 @@ class FengxiBoss extends Enemy {
     FX.burst(this.x, this.y - 30, ['#8fd0b0', '#ff7a2a', '#ffffff', '#1a2a4a'], 70, 4, 2, 60);
     G.shake = 14; G.hitstop = 20;
     G.effects = G.effects.filter(e => !(e instanceof FengWave || e instanceof FengFire || e instanceof SmokePillar));
+    G.effects.push(new FengFall(this));
     if (!Skills.unlocked('fengxi')) Skills.discover('fengxi');
+    Quests.on('boss', { id: 'fengxi' });
   }
   drawBody(ctx, x, white) {
     const m = this.mode;
-    drawFengxi(ctx, x, this.y, this.facing, {
-      white, t: this.t, rage: this.phase === 2,
-      rear: m === 'stompWind' || m === 'roar', low: m === 'chargeWind' || m === 'charge' || m === 'tuskWind',
-      open: m === 'inhale' || m === 'bite' || m === 'roar' || m === 'inhaleWind' });
+    if (!this.pose) this.animate();
+    const jx = this.tremble && (this.t >> 1) % 2 ? 1 : 0;
+    drawFengxi(ctx, x + jx, this.y, this.facing, { white, t: this.t, rage: this.phase === 2, p: this.pose });
+    // Saugwirbel vor dem Schlund
+    if (!white && m === 'inhale') for (let i = 0; i < 3; i++) {
+      const d = 70 - ((this.t * 3 + i * 24) % 70), a = (1 - d / 70) * 0.7;
+      ctx.globalAlpha = a; ctx.fillStyle = '#e8f8f0';
+      const cx = x + this.facing * (44 + d), cy = this.y - 22 + this.pose.lift;
+      ctx.fillRect(Math.round(cx) - 1, Math.round(cy - d * 0.25), 2, Math.round(d * 0.5) + 2);
+      ctx.globalAlpha = 1;
+    }
+    // Ansturm: Geschwindigkeitslinien
+    if (!white && m === 'charge') { ctx.fillStyle = 'rgba(232,248,240,0.5)'; for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(x - this.facing * (40 + ((this.t * 7 + i * 13) % 40))), this.y - 40 + i * 9, 14, 1); }
     const warn = ['tuskWind', 'stompWind', 'chargeWind', 'leapWind', 'maneWind', 'inhaleWind', 'smokeWind'].includes(m);
     if (!white && warn && (this.t >> 2) % 2) pixelText(ctx, '!', x, this.y - this.h - 22, '#ff3b3b', 'center', 16);
-    if (!white && this.stagger > 0 && (this.t >> 3) % 2) pixelText(ctx, '*', x + this.facing * 26, this.y - this.h - 6, '#ffd36b', 'center');
+    if (!white && this.stagger > 0) for (let i = 0; i < 3; i++) {     // Sterne kreisen um den Kopf
+      const a = this.t * 0.12 + i * 2.1, sx = x + this.facing * 30 + Math.cos(a) * 12, sy = this.y - 40 + this.pose.lift + Math.sin(a) * 4;
+      ctx.fillStyle = '#ffd36b'; ctx.fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1); ctx.fillRect(Math.round(sx), Math.round(sy) - 1, 1, 3);
+    }
   }
   draw(ctx) {
     const sx = this.hitstun > 0 && G.hitstop > 0 ? (G.frame % 2 ? 1 : -1) : 0;

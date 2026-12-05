@@ -258,6 +258,7 @@ function tileAt(c, r, mover) {
   if (!mover) return 1;
   for (const e of L.room.exits) {
     if (e.need && !(typeof Explore !== 'undefined' && Explore.hasKey(e.need))) continue;   // versiegelt
+    if (typeof Explore !== 'undefined' && Explore.closedExit(e)) continue;                 // Reich noch verschlossen
     if (e.bossLock && typeof Explore !== 'undefined' && Explore.bossFight()) continue;   // im Bosskampf zu
     if (e.s === 'L' && c < 0 && r >= e.a && r <= e.b) return 0;
     if (e.s === 'R' && c >= L.cols && r >= e.a && r <= e.b) return 0;

@@ -39,6 +39,9 @@ const Explore = {
     this.active = true;
     const W = this.world();
     G.onDeath = () => this.respawn();
+    // stand man zuletzt in einem jetzt verschlossenen Reich: zurück nach Kirihara
+    if (ROOMS[W.shrine] && !this.realmOpen(ROOMS[W.shrine].realm)) W.shrine = START_ROOM;
+    if (ROOMS[W.room] && !this.realmOpen(ROOMS[W.room].realm)) W.room = W.shrine;
     if (fresh && W.shrine !== START_ROOM) { this.toShrine(); return; }
     this.roomId = START_ROOM; W.room = START_ROOM;
     ROOMS.kirihara.legacy && Object.assign(LEVEL, { room: ROOMS.kirihara, roomId: START_ROOM, grid: null, h: VH, lockL: -30, lockR: LEVEL.w + 30 });
@@ -53,6 +56,12 @@ const Explore = {
     }
   },
   stop() { this.active = false; this.roomId = null; },
+  // Himmel und Unterwelt sind vorerst verschlossen (Admin kann sie öffnen)
+  realmOpen(r) { return r === 'mensch' || !!(Save.data && Save.data.world && (Save.data.world.open || []).includes(r)); },
+  closedExit(ex) {
+    const T = ROOMS[ex.to], R = LEVEL.room;
+    return !!(T && R && T.realm !== R.realm && !this.realmOpen(T.realm));
+  },
   hasKey(k) { return !!Save.data && !!Save.data.world && (Save.data.world.keys || []).includes(k); },
   // Gegner besiegt oder durch einen Durchgang verschwunden: kommt erst nach Ablauf der Zeit wieder
   gone(e, t) { if (!this.active || !e.spawnKey) return; const W = this.world(); W.dead[e.spawnKey] = W.time + t; },
@@ -62,6 +71,7 @@ const Explore = {
     S.npcs = [];
     S.npc(2320, 'wave', { look: VILLAGE_LOOK_ELDER, name: ELDER, facing: -1 });
     for (const x of [380, 820, 1240, 1900, 2190, 2350]) S.npc(x, 'idle', { facing: Math.random() < 0.5 ? -1 : 1 });
+    S.npc(HANA_X, 'idle', { look: HANA_LOOK, name: HANA, facing: -1 });
     if (!G.enemies.some(e => e.dummy)) G.enemies.push(new Dummy(2440));
   },
   spawnEnemies() {
@@ -120,7 +130,9 @@ const Explore = {
     Story.npcs = [];
     this.spawnEnemies();
     if (T.legacy) this.populateKirihara();
-    if (!W.seen.includes(id)) { W.seen.push(id); Skills.gainXP(XP_ROOM); }   // neuer Ort: Erfahrung
+    const fresh = !W.seen.includes(id);
+    if (fresh) { W.seen.push(id); Skills.gainXP(XP_ROOM); }   // neuer Ort: Erfahrung
+    Quests.enter(id, fresh);
   },
   announce(T) {
     const W = this.world();
@@ -206,11 +218,13 @@ const Explore = {
       }
       // Versiegelte Durchgänge melden sich
       for (const ex of L.room.exits) {
-        if (!ex.need || this.hasKey(ex.need) || this.sealT > 0) continue;
+        const closed = this.closedExit(ex);
+        if ((!closed && (!ex.need || this.hasKey(ex.need))) || this.sealT > 0) continue;
         const r = this.exitRect(ex);
         if (P.x > r.x - 14 && P.x < r.x + r.w + 14 && P.y > r.y - 6 && P.y - P.h < r.y + r.h + 6) {
           this.sealT = 300;
-          G.msg = { text: 'VERSIEGELT', sub: 'DU BRAUCHST: ' + KEYS[ex.need].name.toUpperCase(), t: 150 };
+          G.msg = closed ? { text: 'NOCH VERSCHLOSSEN', sub: REALMS[ROOMS[ex.to].realm].name.toUpperCase() + ' IST NOCH NICHT ZUGÄNGLICH', t: 150 }
+            : { text: 'VERSIEGELT', sub: 'DU BRAUCHST: ' + KEYS[ex.need].name.toUpperCase(), t: 150 };
         }
       }
     }
@@ -231,11 +245,14 @@ const Explore = {
       this.openChest(ch[2], key, ch[0] * TILE + 8, ch[1] * TILE);
     });
     // Geheimnis: Relikt, das einen Skill-Tree lehrt
-    if (R.relic && !Skills.unlocked(R.relic[2]) && near(R.relic[0] * TILE + 8, R.relic[1] * TILE) && press()) Skills.discover(R.relic[2]);
+    if (R.relic && !Skills.unlocked(R.relic[2]) && near(R.relic[0] * TILE + 8, R.relic[1] * TILE) && press()) { Skills.discover(R.relic[2]); Quests.on('relic', { id: R.relic[2] }); }
     // Ältester gibt Rat
     if (R.legacy) {
       const el = Story.npcs.find(v => v.name === ELDER);
-      if (el && Math.abs(P.x - el.x) < 30 && press()) this.elderTalk();
+      if (el && Math.abs(P.x - el.x) < 30 && press()) { if (!Quests.talkTo('elder')) this.elderTalk(); }
+      const hana = Story.npcs.find(v => v.name === HANA);
+      if (hana && Math.abs(P.x - hana.x) < 30 && press()) { hana.facing = P.x < hana.x ? -1 : 1; Quests.talkTo('hana'); }
+      if (Math.abs(P.x - BOARD_X) < 26 && press()) UI.openBoard();
     }
   },
   exitRect(ex) {
@@ -251,11 +268,12 @@ const Explore = {
     W.shrine = this.roomId; W.room = this.roomId; Save.write();
     this.restT = 90;
     G.msg = { text: 'GERASTET', sub: 'LEBEN UND KI VOLL · SPIEL GESPEICHERT', t: 120 };
+    Quests.on('rest', { room: this.roomId });
     FX.burst(P.x, P.y - 20, ['#ffd36b', '#ffffff', '#8ff3ff'], 26, 2.2, 2, 34, -0.02);
   },
   openChest(item, key, x, y) {
     const W = this.world(), P = G.player;
-    W.chests.push(key); Skills.gainXP(XP_CHEST);
+    W.chests.push(key); Skills.gainXP(XP_CHEST); Quests.on('chest');
     let text = '', sub = 'IM PAUSENMENÜ AUSRÜSTEN';
     if (item.key) {
       if (!W.keys.includes(item.key)) W.keys.push(item.key);
@@ -282,15 +300,16 @@ const Explore = {
   },
   elderTalk() {
     const W = this.world(), lines = [];
-    if (!W.realms.includes('unterwelt')) lines.push(this.hasKey('laterne')
+    if (!this.realmOpen('himmel') && !this.realmOpen('unterwelt')) lines.push([ELDER, 'Yomi unter der Erde und der Himmel über den Wolken sind verschlossen. Nicht einmal die Götter kommen dort gerade hindurch. Kümmere dich erst um unsere Welt.']);
+    else if (this.realmOpen('unterwelt') && !W.realms.includes('unterwelt')) lines.push(this.hasKey('laterne')
       ? [ELDER, 'Die Totenlaterne! Tief in der Höhle unter dem Bambushain liegt das Siegel nach Yomi. Jetzt kannst du hindurch.']
       : [ELDER, 'Der Weg nach Yomi ist versiegelt. Nur wer die Totenlaterne trägt, kommt hindurch. Die Füchse im Fuchswald, weit im Westen, sollen sie hüten.']);
-    if (!W.realms.includes('himmel')) lines.push(this.hasKey('feder')
+    if (this.realmOpen('himmel') && !W.realms.includes('himmel')) lines.push(this.hasKey('feder')
       ? [ELDER, 'Mit der Himmelsfeder öffnet sich das Wolkensiegel über dem Gipfel des Kunlun.']
       : [ELDER, 'Über dem Gipfel liegt ein Wolkensiegel. Die Himmelsfeder soll an der Küste von Ise liegen, weit im Osten hinter den Reisterrassen.']);
     if (!lines.length) lines.push([ELDER, 'Du warst im Himmel und in der Unterwelt? Dann bist du weiter gereist als jeder vor dir.']);
-    const left = Object.keys(ROOMS).reduce((n, id) => n + (ROOMS[id].chests || []).filter((c, i) => !W.chests.includes(id + ':' + i)).length, 0);
-    if (left) lines.push([ELDER, `Es heißt, noch ${left} Schätze liegen verborgen in den drei Reichen.`]);
+    const left = Object.keys(ROOMS).filter(id => this.realmOpen(ROOMS[id].realm)).reduce((n, id) => n + (ROOMS[id].chests || []).filter((c, i) => !W.chests.includes(id + ':' + i)).length, 0);
+    if (left) lines.push([ELDER, `Es heißt, noch ${left} Schätze liegen verborgen in unserer Welt.`]);
     Story.talk(...lines);
   },
 
@@ -321,14 +340,26 @@ const Explore = {
     if (R.legacy) {
       const el = Story.npcs.find(v => v.name === ELDER);
       if (el && Math.abs(P.x - el.x) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} REDEN'), el.x, el.y - 56, '#f3e9dc', 'center');
+      if (el && Quests.elderWaits()) pixelText(ctx, '?', el.x, el.y - 70 - ((t >> 4) % 2) * 2, '#c9b4ff', 'center', 16);
+      const hana = Story.npcs.find(v => v.name === HANA), mark = Quests.hanaHas();
+      if (hana && Math.abs(P.x - hana.x) < 30 && !Story.talking) pixelText(ctx, Story.fmt('{interact} REDEN'), hana.x, hana.y - 56, '#f3e9dc', 'center');
+      else if (hana && mark) pixelText(ctx, mark, hana.x, hana.y - 62 - ((t >> 4) % 2) * 2, '#7fd6c8', 'center', 16);
+      const gy = LEVEL.ground;
+      drawQuestBoard(ctx, BOARD_X, gy, t, Quests.boardCount() < BOARD_MAX && Quests.boardList().length > 0 && Math.abs(P.x - BOARD_X) >= 26);
+      if (Math.abs(P.x - BOARD_X) < 26 && !Story.talking) pixelText(ctx, Story.fmt('{interact} LESEN'), BOARD_X, gy - 56 - ((t >> 4) % 2), '#ffd36b', 'center');
     }
-    for (const ex of R.exits || []) if (ex.need && !this.hasKey(ex.need) && ex.a !== undefined) drawSeal(ctx, this.exitRect(ex), KEYS[ex.need].col, t);
+    for (const ex of R.exits || []) {
+      if (ex.a === undefined) continue;
+      if (this.closedExit(ex)) drawSeal(ctx, this.exitRect(ex), '#8a7a9a', t);
+      else if (ex.need && !this.hasKey(ex.need)) drawSeal(ctx, this.exitRect(ex), KEYS[ex.need].col, t);
+    }
     drawHazardsLive(ctx);
   },
   bossFight() { const b = this.boss; return !!(b && b.active && !b.dead && !b.dying); },
   drawHUD(ctx) {
     if (!this.active) return;
     if (this.boss && this.boss.active && !this.boss.dead) drawBossBar(ctx, this.boss, 'FENGXI');
+    Quests.drawHUD(ctx);
     if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade})`; ctx.fillRect(0, 0, VW, VH); }
     if (this.restT > 0) { ctx.fillStyle = `rgba(255,220,140,${this.restT / 90 * 0.25})`; ctx.fillRect(0, 0, VW, VH); }
   },

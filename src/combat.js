@@ -66,6 +66,7 @@ function hitEnemy(e, h, noProc) {
   FX.burst(e.x, cy, e.colors, 3, 1.6, 2, 26);
   FX.num(e.x + (Math.random() * 8 - 4), e.y - e.h - 8, h.dmg, h.dmg >= 9 ? '#ffd54a' : '#ffffff');
   Combo.add(h.name, h.dmg);
+  if (!e.dummy && typeof Quests !== 'undefined') Quests.on('combo', { n: Combo.count });
   if (e.dummy) { e.comboDmg = Combo.dmg; e.idleT = 0; }
   // Skill-Trees: Ki (nur normale Treffer laden auf), Erfahrung, Freischalt-Zähler, Passive
   if (P) {

@@ -98,6 +98,9 @@ Object.assign(UI, {
         const W = Explore.world();
         for (const id of Object.keys(ROOMS)) { if (!W.seen.includes(id)) W.seen.push(id); if (!W.realms.includes(ROOMS[id].realm)) W.realms.push(ROOMS[id].realm); }
         A.done('KARTE');
+      }),
+      this.btn((Explore.realmOpen('himmel') ? 'Himmel & Unterwelt schließen' : 'Himmel & Unterwelt öffnen'), () => {
+        const W = Explore.world(); W.open = Explore.realmOpen('himmel') ? [] : ['himmel', 'unterwelt']; A.done(W.open.length ? 'REICHE OFFEN' : 'REICHE ZU');
       })));
 
     // ----- Teleport -----

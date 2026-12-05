@@ -21,7 +21,8 @@ besiegst Monster und Bosse, nimmst Jobs an und baust deinen eigenen Charakter mi
 Stirbt man im Tutorial, geht es am Anfang des letzten Kampfabschnitts weiter.
 
 ## Offene Welt: drei Reiche
-Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusammen. Die Menschenwelt ist frei, **Himmel und Unterwelt sind versiegelt**:
+Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusammen. Die Menschenwelt ist frei, **Himmel und Unterwelt sind versiegelt**.
+**Im Moment sind beide Reiche ganz verschlossen** (graues Siegel, „NOCH VERSCHLOSSEN“), auch mit Schlüssel. Wer zuletzt dort stand, wacht in Kirihara auf. Später:
 - **Unterwelt:** Das Siegel tief in der Höhle unter dem Bambushain öffnet nur die **Totenlaterne**. Sie liegt im Fuchswald (ganz im Westen).
 - **Himmel:** Das Wolkensiegel über dem Gipfel des Kunlun öffnet nur die **Himmelsfeder**. Sie liegt an der Küste von Ise (ganz im Osten).
 - Beide Schlüssel-Truhen sind **bewacht**: Sie gehen erst auf, wenn alle Gegner im Raum besiegt sind. Der Älteste verrät, wo man suchen muss.
@@ -44,14 +45,22 @@ Kirihara ist der Mittelpunkt. Die Räume hängen wie in einem Metroidvania zusam
 ## Menü (Esc)
 Komplett schwarz mit goldenen, leuchtenden Tabs. **Q / E** wechseln die Tabs.
 - **Charakter:** füllt den ganzen Bildschirm. Links die Ausrüstungs-Slots (Waffe, Rüstung, zwei Plätze für später) und darunter das Inventar: Slot anklicken, dann ein Teil im Inventar anklicken, um es auszurüsten. Beim Drüberfahren zeigt die Beschreibung Werte und Vergleich, und die große Figur in der Mitte trägt das Teil schon. Rechts alle Werte, links unten die aktiven Traits (nur Anzeige, ein neues Trait-System folgt).
-- **Quests:** vorbereitet, Quests folgen.
+- **Quests:** laufende Quests mit Teil, Zielen (erledigt, aktuell, noch geheim) und Belohnung. „Verfolgen“ zeigt eine Quest oben rechts im Spiel, Brett-Aufträge kann man aufgeben. Rechts alles Erledigte, nach Questlines sortiert.
 - **Skill-Baum:** bis zu 3 gelernte Trees nebeneinander, jeder mit verbundenen Knoten (Techniken und Passive), die mit
   Skillpunkten gelernt und verbessert werden. Rechts stehen die Details, unten die 5 Tasten. Siehe „Skill-System“.
 - **System:** Einstellungen (Tutorial-Hinweise, Bildschirmwackeln, Schadenszahlen, Vollbild), Steuerung (zwei Plätze pro Aktion, Tasten, Maustasten oder Mausrad) und Tutorials mit allen Tastenkombinationen in deiner Belegung und den Angriffen deiner Waffe. Dazu Weiterspielen, letzter Checkpoint, zurück ins Hauptmenü.
 
+## Quests
+Drei Arten, wie Quests beginnen:
+- **Questbrett** in Kirihara (links neben Hana): freie Aufträge, höchstens 3 gleichzeitig. Gegner jagen (wiederholbar), Truhen öffnen, neue Orte entdecken, 30er-Trefferkette, Kopfgeld auf Fengxi.
+- **Personen:** **Hana die Reisende** steht in Kirihara (! über dem Kopf = neuer Auftrag, ? = sie wartet auf dich). Ihre Questline hat 5 Teile, vom Bambushain bis zum Kampf gegen Fengxi; am Ende gibt es eine Waffe.
+- **Ereignisse:** starten beim Betreten eines Gebiets. *Der verlorene Wächter* (Kranichpass, 3 Teile, endet beim Ältesten mit einer Rüstung), *Fluch der Kirschblüte* (Kirschhügel, 3 Teile), *Spuren eines Riesen* (Maulbeerhain), *Der Steinaffe* (Nebelwald).
+
+Ziele: Gegner besiegen (bestimmte Art und/oder Ort), Ort besuchen, am Schrein rasten, mit jemandem reden, Boss besiegen, Relikt finden. Belohnungen: Erfahrung, Skillpunkte, mehr maximales Leben, Waffen und Rüstungen. Der Fortschritt steht im Spielstand.
+
 ### Admin-Menü (nur für den eigenen Spielstand)
 Im offenen Menü „mythadmin“ tippen: Ein Tab „Admin“ erscheint (Heilen, Unverwundbar, 10x Schaden, unendlich Ki,
-Level und Skillpunkte, Trees direkt lernen/maximieren, alle Waffen und Schlüssel, Karte aufdecken, Teleport).
+Level und Skillpunkte, Trees direkt lernen/maximieren, alle Waffen und Schlüssel, Karte aufdecken, Himmel & Unterwelt öffnen, Teleport).
 Die Freischaltung gilt nur für diesen Browser bzw. diese App; nochmal tippen schaltet sie aus.
 
 ## Kampfsystem
@@ -89,7 +98,9 @@ Die Freischaltung gilt nur für diesen Browser bzw. diese App; nochmal tippen sc
   saugt dich mit seinem Schlund an (der Biss heilt ihn). Unter 50 % verfällt er in Raserei: dunkler Rauch, schneller,
   doppelter Ansturm, Rauchsäulen. Wer ihn besiegt, bekommt den Tree „Fengxi“ mit Keilerstoß, Gierigem Schlund,
   Erdstampfer, Dicker Schwarte, Gier, Raserei und der Fengxi-Gestalt (selbst kurz zum Riesenkeiler werden).
-  Verlernt man den Tree, ist Fengxi wieder da.
+  Verlernt man den Tree, ist Fengxi wieder da. Animiert: Gangzyklus mit Hufen, Atmen und Schnauben, Aufbäumen,
+  Ducken vor dem Sprung, Scharren vor dem Ansturm, aufklappendes Maul, lodernde Mähne, Taumeln mit Sternen,
+  Zittern beim Ausholen und ein Zusammenbruch nach dem Sieg.
 - Alte Spielstände werden übernommen: gelernte Trees bleiben, das Level ergibt sich aus den bisherigen Siegen.
 
 ## Starten
@@ -143,6 +154,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/save.js` | Spielstand und Einstellungen |
 | `src/story.js` | Tutorial: Ablauf, Hinweise, Dialoge, Checkpoints |
 | `src/explore.js` | Erkunden: Raumwechsel, Schreine, Truhen, Gefahren, Karte |
+| `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installierbare App (PWA), offline spielbar |
@@ -151,7 +163,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `fonts/` | Schriften lokal (offline) |
 
 ## Nächste Schritte
-1. Bosse für Himmel und Unterwelt, Jobs/Quests, mehr Räume
+1. Trait-System, Bosse für Himmel und Unterwelt (dann öffnen sich die Reiche), mehr Quests und Räume
 2. Ausrüstung und Upgrades zum Finden und Verbessern, Traits als Belohnungen
 3. Mehr Skill-Trees (Ziel 50) und mehr Stufen
 4. Musik und Soundeffekte
