@@ -529,7 +529,8 @@ const NODE_BY_KEY = Object.fromEntries(SKILL_TREES.flatMap(T => T.nodes.map(n =>
 // Jedes Level gibt einen Skillpunkt. Die nötige Erfahrung steigt stark an: Level 30 bis 50 ist richtig harte Arbeit,
 // danach geht es weiter bis 99 (für die ganz Ausdauernden).
 const LEVEL_MAX = 99;
-const xpNeed = L => Math.round(30 * Math.pow(L, 1.6) + 20);
+// Gesamt: Level 10 ≈ 1.300 EP, 30 ≈ 15.000, 50 ≈ 50.000 (einige Stunden), 99 ≈ 257.000
+const xpNeed = L => Math.round(10 * Math.pow(L, 1.4) + 40);
 const ENEMY_XP = { gaki: 8, kappa: 10, onibi: 10, raiju: 12, tianbing: 18, oni: 20, gozu: 28, mezu: 28, boss: 300 };
 const XP_ROOM = 40, XP_CHEST = 30;
 
