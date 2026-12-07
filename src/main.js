@@ -156,6 +156,7 @@
       vbox(ctx, mx, y + 1, 6, 6, '#e8b43a', 1); ctx.fillStyle = '#5a3a14'; ctx.fillRect(mx + 2, y + 3, 2, 2);
       pixelText(ctx, String(Traits.mon), mx + 9, y, Traits.monT > 0 ? '#fff2b0' : '#ffd36b');
       if (Traits.monT > 0) Traits.monT--;
+      Titles.drawHUD(ctx, y + 11);                     // Titel: nur Zierde
     }
     pixelText(ctx, G.arena ? (G.wave ? 'WELLE ' + G.wave : 'TRAINING') : LEVEL.name.toUpperCase(), VW / 2, 7, '#f2c14e', 'center');
     if (Combo.count >= 2) {

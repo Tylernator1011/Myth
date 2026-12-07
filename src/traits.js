@@ -207,7 +207,7 @@ const Traits = {
     return true;
   },
   tick(P) {
-    Items.tick();
+    Items.tick(); Titles.tick(P);
     if (this.get('regen') && P.hp > 0 && P.hp < P.maxHp && G.frame % 180 === 0) P.hp = Math.min(P.maxHp, P.hp + this.get('regen'));
   },
   // Werte in computeStats

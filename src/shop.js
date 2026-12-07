@@ -119,7 +119,7 @@ const Items = {
   },
   tick() { if (this.rageT > 0) this.rageT--; if (this.rageCd > 0) this.rageCd--; },
   drawHUD(ctx) {
-    let y = 64;
+    let y = Titles.cur() ? 68 : 64;
     for (const f of this.feed) {
       ctx.globalAlpha = Math.min(1, f.t / 30);
       pixelText(ctx, f.text, 10, y, f.col); y += 10;

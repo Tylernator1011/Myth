@@ -318,6 +318,10 @@ const UI = {
     nm.append(this.el('b', null, P.look.name || 'Held'));
     const race = this.el('span', 'herorace'); race.append(this.el('span', null, st.race.name), this.el('span', 'badge w' + st.race.w, WEIGHT[st.race.w]));
     nm.append(race);
+    if (Save.data && !G.arena) {                         // Titel: nur Zierde
+      const T = Titles.cur(), tb = this.btn(T ? T.name : 'Titel wählen', () => this.openTitles(), 'herotitle' + (T ? '' : ' none'));
+      if (T) tb.style.setProperty('--tc', T.col); nm.append(tb);
+    }
     this.bigPv = this.preview(Object.assign({}, P.look), ['idle', 'idle', ...this.weaponPoses(P.look.weapon), 'idle', 'run'], 80, 1, 'transparent');
     this.bigPv.className = 'pv big';
     const bars = this.el('div', 'herobars');

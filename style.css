@@ -437,3 +437,17 @@ kbd{display:inline-block;font:11px "Press Start 2P",monospace;background:#3b2452
 .ivitem .btn{padding:3px 10px;min-height:28px;font-size:12px}
 .ivitem .btn[disabled]{opacity:.4}
 @media(max-width:700px){.invcols{grid-template-columns:minmax(0,1fr)}}
+
+/* Titel (nur Zierde) */
+.herotitle{all:unset;cursor:pointer;font:700 13px "Pixelify Sans",sans-serif;color:var(--tc,#e8e0d0);text-shadow:0 0 10px color-mix(in srgb,var(--tc,#fff) 50%,transparent);padding:1px 8px;border:1px solid transparent;border-radius:3px}
+.herotitle:hover,.herotitle:focus-visible{border-color:var(--tc,#c9a24a)}
+.herotitle.none{color:#8a8070;font-weight:400;font-style:italic}
+.ui.pause.titles{grid-template-rows:none;grid-auto-rows:auto;align-content:start;overflow:auto}
+.titlegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;width:min(920px,94%);margin:6px auto}
+.tcardt{all:unset;cursor:pointer;position:relative;display:grid;gap:3px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--tc) 45%,#2a2230);border-left:3px solid var(--tc);background:#120e18;border-radius:3px}
+.tcardt b{font:700 17px "Pixelify Sans",sans-serif;color:var(--tc)}
+.tcardt .ttier{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8a8070}
+.tcardt .thow{font-size:12px;color:#b8ae9c}
+.tcardt:hover,.tcardt:focus-visible{background:#1c1626}
+.tcardt.on{box-shadow:0 0 0 1px var(--tc),0 0 16px color-mix(in srgb,var(--tc) 35%,transparent)}
+.tcardt .eqmark{position:absolute;top:6px;right:8px;font:700 10px "Pixelify Sans",sans-serif;color:#000;background:var(--tc);padding:0 4px}
