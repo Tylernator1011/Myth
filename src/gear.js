@@ -87,5 +87,6 @@ function computeStats(L) {
     atkSpeed: W.speed * (1 + PENALTY.weapon * overW) * TEMPO.atk,
     dmg: W.dmg * (R.dmg || 1), reach: W.reach, def: A.def,
   };
+  if (typeof Items !== 'undefined') { s.dmg *= 1 + UPGRADE.dmg * Items.lvl(W.id); s.def += UPGRADE.def * Items.lvl(A.id); }   // Stufen vom Schmied
   return typeof Traits !== 'undefined' ? Traits.stats(s) : s;
 }

@@ -116,6 +116,12 @@ const CONSUMABLES = {
 const MAT_DROPS = { kappa: ['schuppe', 0.75], gaki: ['asche', 0.75], oni: ['horn', 0.7], raiju: ['fell', 0.75], onibi: ['funke', 0.8],
   gozu: ['stierhorn', 0.75], mezu: ['stierhorn', 0.75], tianbing: ['seide', 0.7] };
 
+// Verbessern beim Schmied: Stufe +1 bis +3
+const UPGRADE = { max: 3, dmg: 0.06, def: 0.03, mon: 150,
+  // Material je Waffen-/Rüstungsart, wenn das Teil kein eigenes Rezept hat
+  mat: { faust: 'fell', tanto: 'schuppe', bo: 'horn', jian: 'fell', kanabo: 'horn', guandao: 'asche', gewand: 'schuppe', lamellen: 'fell', panzer: 'horn' } };
+function gearName(it) { const n = typeof Items !== 'undefined' ? Items.lvl(it.id) : 0; return it.name + (n ? ' +' + n : ''); }
+
 // Fundorte: Truhen, die in diesen Gebieten zusätzlich stehen
 const FIND_CHESTS = [...WEAPONS, ...ARMORS, ...TALISMANS].filter(x => x.src && x.src.src === 'find' && x.src.room);
 

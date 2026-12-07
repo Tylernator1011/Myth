@@ -79,6 +79,7 @@ Jedes Teil gibt es **nur auf einem Weg**: kaufen, schmieden, finden oder als sel
 - **Relikte:** eines pro Boss. *Kriegshorn des Gōzan* (Quest beim Ältesten: „Das Erbe des Kommandanten“, jeder 10. Treffer einer Kombo schickt zwei Schockwellen los). *Herz des Keilers* (aus Fengxis Material geschmiedet: unter 35 % Leben heilt es dich und du machst kurz mehr Schaden).
 - **Händlerin Ume** (Kirihara): Vorräte (Onigiri, Heiltrank, Ki-Tee, Eisenerz) und Ausrüstung für Mon.
 - **Schmied Tetsu** (Kirihara): Rezepte aus Materialien plus Mon. Materialien lassen Gegner fallen (Kappa-Schuppen, Gaki-Asche, Oni-Hörner, Raijū-Fell …).
+- **Verbessern** beim Schmied: jede Waffe und Rüstung, die du besitzt, bis Stufe +3. Pro Stufe +6 % Schaden bzw. +3 % Schutz. Kostet Eisenerz, das Material des Teils (bei Fengxi-Teilen seine Reste) und Mon, jede Stufe mehr.
 - **Fundstücke:** 8 besondere Truhen in den Gebieten (z. B. Donnerfäuste im Reisfeld, Ruyi-Stab am Kranichpass).
 - **Fengxi** ist wiederholbar: 5 Minuten nach seinem Sieg kehrt er zurück. Er lässt viele Hauer, Mähnen und Schwarten und oft ein Glutherz fallen. Daraus schmiedet man Hauerklinge, Keilerkeule, Mähnenstab, Mähnenmantel, Schwartenpanzer, den Hauer-Talisman und sein Relikt. Nur von ihm selbst und sehr selten (4 %): **Fengxis Zorn** (Guandao) und die **Rüstung des Keilerkönigs**.
 
@@ -191,7 +192,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 
 ## Nächste Schritte
 1. Bosse für Himmel und Unterwelt (dann öffnen sich die Reiche), mehr Quests und Räume
-2. Ausrüstung verbessern (Stufen), mehr Bosse mit eigenen Relikten
+2. Mehr Bosse mit eigenen Relikten
 3. Mehr Skill-Trees (Ziel 50) und mehr Stufen
 4. Musik und Soundeffekte
 5. Desktop-Version (z. B. mit Electron) für Steam

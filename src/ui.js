@@ -295,7 +295,7 @@ const UI = {
       c.dataset.id = it.id;
       c.setAttribute('aria-pressed', on);
       c.setAttribute('aria-label', it.name + (on ? ', ausgerüstet' : ', ausrüsten'));
-      c.append(this.itemIcon(key, it.id), this.el('span', 'iname', it.name));
+      c.append(this.itemIcon(key, it.id), this.el('span', 'iname', isGear ? gearName(it) : it.name));
       if (isGear) c.append(this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
       if (on) c.append(this.el('span', 'eqmark', 'E'));
       const show = () => { this.drawDetail(det, { key, id: it.id }); };
@@ -390,7 +390,7 @@ const UI = {
     const look = Object.assign({}, P.look, { [D.key]: D.id }), st = computeStats(look);
     det.innerHTML = '';
     const h = this.el('div', 'dhead');
-    h.append(this.el('b', null, it.name), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
+    h.append(this.el('b', null, gearName(it)), this.el('span', 'badge w' + it.w, WEIGHT[it.w]));
     h.append(P.look[D.key] === D.id ? this.el('span', 'eq', 'ausgerüstet') : this.el('span', 'eqhint', 'Klicken zum Ausrüsten'));
     det.append(h, this.el('p', 'cd', it.desc));
     if (it.m) det.append(this.el('p', 'cd bonus', 'Bonus: ' + gearBonusText(it.m)));
@@ -404,7 +404,8 @@ const UI = {
       add('Reichweite', it.reach ? '+' + it.reach + ' px' : 'kurz');
       const M = MOVESETS[it.base || it.id];
       if (M) add('Angriffe', [M.l1.name, M.heavy.name, M.upper.name].join(', '));
-    } else add('Schutz', Math.round(it.def * 100) + ' %', diff(st.def, cur.def));
+    } else add('Schutz', Math.round(st.def * 100) + ' %', diff(st.def, cur.def));
+    if (Items.lvl(it.id)) add('Stufe', '+' + Items.lvl(it.id) + ' (Schmied)');
     det.append(dl);
     const over = isW ? st.overW : st.overA;
     if (over > 0) det.append(this.el('p', 'warnline', isW

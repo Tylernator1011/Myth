@@ -75,6 +75,25 @@ const Items = {
     for (const [m, n] of Object.entries(s.mats)) this.take(m, n);
     Save.data.mon -= s.mon || 0; this.give(id, true); Save.write(); return true;
   },
+  // ---------- Verbessern ----------
+  lvl(id) { return (Save.data && Save.data.up && Save.data.up[id]) || 0; },
+  upCost(it) {
+    const n = this.lvl(it.id); if (n >= UPGRADE.max) return null;
+    const own = it.src && it.src.src === 'craft' ? Object.keys(it.src.mats)[0] : UPGRADE.mat[it.base || it.id] || 'eisenerz';
+    const mats = { eisenerz: 2 * (n + 1) }; if (own !== 'eisenerz') mats[own] = 3 * (n + 1);
+    return { mats, mon: UPGRADE.mon * (n + 1) };
+  },
+  canUp(it) {
+    const c = this.upCost(it); if (!c || !this.owns(it.id) || Traits.mon < c.mon) return false;
+    return Object.entries(c.mats).every(([m, n]) => this.count(m) >= n);
+  },
+  upgrade(id) {
+    const g = gearOf(id); if (!g || !this.canUp(g.it)) return false;
+    const c = this.upCost(g.it);
+    for (const [m, n] of Object.entries(c.mats)) this.take(m, n);
+    Save.data.mon -= c.mon; Save.data.up = Save.data.up || {}; Save.data.up[id] = this.lvl(id) + 1;
+    if (G.player) G.player.refreshStats(); Save.write(); return true;
+  },
   use(id) {
     const I = CONSUMABLES[id], P = G.player; if (!I || !this.take(id, 1)) return false;
     I.use(P); Save.write(); FX.burst(P.x, P.y - 20, [I.col, '#ffffff'], 14, 2, 1, 20, -0.03); return true;
@@ -196,6 +215,38 @@ Object.assign(UI, {
       b.append(g3);
     }
     sec(smith ? 'Rezepte' : 'Ausrüstung', list);
+    if (smith) {                                         // Verbessern: alles, was man besitzt
+      const S = Save.data, P = G.player, own = [...WEAPONS.filter(w => S.unlocked.weapons.includes(w.id)).map(w => [w, 'weapons']),
+        ...ARMORS.filter(a => S.unlocked.armors.includes(a.id)).map(a => [a, 'armors'])];
+      const eq = it => P && (P.look.weapon === it.id || P.look.armor === it.id);
+      own.sort((a, b2) => eq(b2[0]) - eq(a[0]));
+      b.append(this.el('h3', 'shead', 'Verbessern'));
+      b.append(this.el('p', 'note bnote', 'Jede Stufe: Waffen +6 % Schaden, Rüstungen +3 % Schutz. Höchstens +3.'));
+      const g4 = this.el('div', 'shopgrid');
+      for (const [it, kind] of own) {
+        const n = Items.lvl(it.id), isW = kind === 'weapons', c = this.el('div', 'scard');
+        c.append(gearIcon(this, it, kind));
+        const info = this.el('div', 'sinfo');
+        info.append(this.el('span', 'skind', (isW ? 'Waffe' : 'Rüstung') + ' · Stufe ' + n + ' / ' + UPGRADE.max + (eq(it) ? ' · ausgerüstet' : '')));
+        info.append(this.el('b', null, gearName(it)));
+        const now = isW ? Math.round(it.dmg * (1 + UPGRADE.dmg * n) * 100) : Math.round((it.def + UPGRADE.def * n) * 100);
+        const nxt = isW ? Math.round(it.dmg * (1 + UPGRADE.dmg * (n + 1)) * 100) : Math.round((it.def + UPGRADE.def * (n + 1)) * 100);
+        info.append(this.el('span', 'sdesc', (isW ? 'Schaden ' : 'Schutz ') + now + ' %' + (n < UPGRADE.max ? ' → ' + nxt + ' %' : '')));
+        c.append(info);
+        const row = this.el('div', 'sbuy'), cost = Items.upCost(it);
+        if (!cost) row.append(this.el('span', 'sown', '★ höchste Stufe'));
+        else {
+          const ul = this.el('ul', 'smats');
+          for (const [m, k] of Object.entries(cost.mats)) { const M = MATERIALS[m], have = Items.count(m); const li = this.el('li', have >= k ? 'ok' : 'no', `${M.name} ${Math.min(have, k)}/${k}`); li.style.setProperty('--mc', M.col); ul.append(li); }
+          ul.append(this.el('li', Traits.mon >= cost.mon ? 'ok' : 'no', cost.mon + ' Mon'));
+          row.append(ul);
+          const bt = this.btn('Verbessern auf +' + (n + 1), () => { if (Items.upgrade(it.id)) { Items.note(gearName(it), '#7fd6c8', true); this.renderShop(); } }, 'btn big');
+          bt.disabled = !Items.canUp(it); row.append(bt);
+        }
+        c.append(row); g4.append(c);
+      }
+      b.append(g4);
+    }
     const nav = this.el('div', 'row'); nav.append(this.btn('Zurück ins Spiel', () => this.resume(), 'btn')); b.append(nav);
     b.append(this.el('p', 'foot', 'Esc: zurück zum Spiel · Ausrüsten im Menü unter Charakter, Gegenstände unter Inventar'));
     const f = b.querySelector('button:not([disabled])'); if (f && !this._shopKeepFocus) f.focus();
