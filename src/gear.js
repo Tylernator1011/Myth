@@ -26,6 +26,9 @@ const RACES = [
   { id: 'vanara', name: 'Vanara', w: 1, build: 'medium', feat: 'monkey',
     desc: 'Affenvolk aus den Wäldern. Schwebt bei Luftangriffen länger in der Luft.',
     hp: 95, run: 2.2, jump: -6.0, dash: 5.4, kb: 1, airHang: 0.2 },
+  { id: 'affe', name: 'Affe', w: 0, build: 'light', feat: 'monkey',
+    desc: 'Steinaffen vom Blumenfruchtberg. Springen am höchsten und hängen lange in der Luft. Man sagt, einer von ihnen wurde König.',
+    hp: 85, run: 2.3, jump: -6.3, dash: 5.6, kb: 1.15, airHang: 0.18 },
   { id: 'oniblut', name: 'Oni-Blut', w: 2, build: 'heavy', feat: 'horns',
     desc: 'Nachfahren der Oni. Viel Leben, wird kaum weggeschleudert und fängt sich schneller.',
     hp: 130, run: 1.85, jump: -5.5, dash: 4.8, kb: 0.55, hurtT: 13 },
@@ -40,6 +43,7 @@ const RACE_SKINS = {
   kitsune:  ['#f2d6b0', '#e8c49a', '#f3e9dc', '#d9a477'],
   mensch:   ['#f2c9a0', '#d9a477', '#a86f48', '#6e4630'],
   vanara:   ['#8a5a34', '#b07a44', '#c9a060', '#5a4a44'],   // Fell
+  affe:     ['#b8862e', '#8a6a4a', '#d8b070', '#6a6a72'],   // goldbraun, braun, sandfarben, grau
   oniblut:  ['#b8352a', '#3d6fb5', '#4a8a4a', '#7a4a9a'],   // rote, blaue, grüne, violette Oni
   rakshasa: ['#d9822b', '#c9a24a', '#3a3f6e', '#e8e0d0'],   // Tiger orange, gold, nachtblau, weiß
 };

@@ -139,7 +139,7 @@ const UI = {
       const colors = this.el('div', 'colors');
       const drawColors = () => {
         colors.innerHTML = '';
-        const skinName = { tengu: 'Gefieder', vanara: 'Fell', rakshasa: 'Fell' }[look.race] || 'Haut';
+        const skinName = { tengu: 'Gefieder', vanara: 'Fell', affe: 'Fell', rakshasa: 'Fell' }[look.race] || 'Haut';
         const labels = { skin: skinName, hair: look.race === 'tengu' ? 'Kamm' : 'Haare', outfit: 'Gewand', accent: 'Akzent' };
         for (const key of Object.keys(LOOK_OPTIONS)) {
           const row = this.el('div', 'lrow'); row.append(this.el('span', null, labels[key]));

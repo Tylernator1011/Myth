@@ -83,8 +83,17 @@ Jedes Teil gibt es **nur auf einem Weg**: kaufen, schmieden, finden oder als sel
 - **Fundstücke:** 8 besondere Truhen in den Gebieten (z. B. Donnerfäuste im Reisfeld, Ruyi-Stab am Kranichpass).
 - **Fengxi** ist wiederholbar: 5 Minuten nach seinem Sieg kehrt er zurück. Er lässt viele Hauer, Mähnen und Schwarten und oft ein Glutherz fallen. Daraus schmiedet man Hauerklinge, Keilerkeule, Mähnenstab, Mähnenmantel, Schwartenpanzer, den Hauer-Talisman und sein Relikt. Nur von ihm selbst und sehr selten (4 %): **Fengxis Zorn** (Guandao) und die **Rüstung des Keilerkönigs**.
 
+## Der Blumenfruchtberg (Questline „Der Stein vom Blumenfruchtberg“)
+Rechts hinter den Sturmklippen liegt der **Blumenfruchtberg** mit sieben Gebieten: Blumenfruchtberg (Fuß), Pfirsichhang, Affenwald, Felsstiege (Schrein), Nebelgrat, Affenspitze und die Wasservorhang-Höhle (Schrein). Dort leben **Affen** (springen dich an, werfen Steine) und **Affenkrieger** (Bō-Stab, Sprungschlag). Sie lassen Goldenes Affenhaar fallen.
+
+- **Volk Affe:** neu in der Charakter-Erstellung (leicht, springt am höchsten). Die Quelle in der Wasservorhang-Höhle macht jeden Helden zum Affen, nochmal baden macht es rückgängig.
+- **Der Stein:** Mitten auf der Affenspitze liegt ein seltsamer, dunkler Stein. Er zeigt keinen Hinweis. Nur ein Affe kann mit ihm etwas anfangen (Benutzen-Taste direkt davor), allen anderen passiert nichts.
+- **Meister Subhuti:** Über die Ostmeerküste und die Geist-Terrasse geht es zur Schrägmondhöhle. Subhuti gibt fünf Lektionen (Wasser holen, das Rätsel der drei Schläge mit der Hintertür, Kämpfen in der Luft) und lehrt am Ende die **Purzelbaumwolke**.
+- **Purzelbaumwolke:** In der Luft springen, wenn kein Luftsprung mehr übrig ist. Dann fliegt man frei in alle Richtungen (7 Sekunden, am Boden wieder voll). Nochmal Springen steigt ab. Nur so erreicht man den Wolkenfels über der Schrägmondhöhle.
+- Fortsetzung folgt: Buddha und die fünf Säulen, Zhu Bajie, Sha Wujing, die Drachenkönige, drei Bosse, die Rüstung des Affenkönigs, Ruyi Jingu Bang und Sun Wukong.
+
 ## Titel
-33 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
+37 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
 
 ### Admin-Menü (nur für den eigenen Spielstand)
 Im offenen Menü „mythadmin“ tippen: Ein Tab „Admin“ erscheint (Heilen, Unverwundbar, 10x Schaden, unendlich Ki,
@@ -186,6 +195,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/items.js` | Alle Waffen-Varianten, Rüstungen, Talismane, Relikte, Materialien, Verbrauchsgüter und woher sie kommen |
 | `src/shop.js` | Inventar, Beute, Händlerin, Schmied, Fundtruhen, Relikt-Wirkungen, Inventar-Tab |
 | `src/titles.js` | Titel (nur Zierde), Freischalten, Auswahl im Menü |
+| `src/affenberg.js` | Blumenfruchtberg, Affen-Gegner, Subhuti, der Stein, Purzelbaumwolke, Questline |
 | `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |

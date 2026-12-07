@@ -10,6 +10,8 @@ const ENEMY_POOLS = {
   mensch: { walk: ['kappa', 'gaki', 'gaki', 'oni', 'kappa'], fly: ['raiju'] },
   himmel: { walk: ['tianbing', 'tianbing', 'oni', 'tianbing'], fly: ['raiju'] },
   unterwelt: { walk: ['gaki', 'gozu', 'mezu', 'oni', 'gaki'], fly: ['onibi'] },
+  affen: { walk: ['affe', 'affe', 'affenkrieger', 'affe'], fly: [] },                 // Blumenfruchtberg
+  geist: { walk: ['affe', 'kappa', 'affenkrieger', 'gaki'], fly: ['raiju'] },         // Weg zu Subhuti
 };
 const DECO_POOLS = {
   sakura: [['torii', 54, '#d8402a'], ['lantern']], lake: [['lantern'], ['torii', 50, '#c8372d']], mist: [['lantern'], ['fox']],
@@ -32,7 +34,7 @@ const AREA_PLANS = {
   perlenbucht: { name: 'Perlenbucht', realm: 'mensch', theme: 'coast', map: [15, 0, 4, 1], seed: 15,
     exits: [{ s: 'L', a: 6, b: 8, to: 'kueste' }, { s: 'R', a: 9, b: 11, to: 'sturmklippen' }] },
   sturmklippen: { name: 'Sturmklippen', realm: 'mensch', theme: 'coast', map: [19, -2, 2, 3], seed: 16, shrine: true,
-    exits: [{ s: 'L', a: 37, b: 39, to: 'perlenbucht' }] },
+    exits: [{ s: 'L', a: 37, b: 39, to: 'perlenbucht' }, { s: 'R', a: 37, b: 39, to: 'affenfuss' }] },
   // ---------- Himmel ----------
   mondtempel: { name: 'Mondtempel', realm: 'himmel', theme: 'stars', map: [-3, -7, 4, 1], seed: 21,
     exits: [{ s: 'R', a: 9, b: 11, to: 'sternenbruecke' }, { s: 'L', a: 9, b: 11, to: 'drachenturm' }] },
@@ -148,14 +150,14 @@ function genArea(S) {
   const stand = (c, r) => (get(c, r) === 1 || get(c, r) === 2) && get(c, r - 1) === 0 && get(c, r - 2) === 0 && get(c, r - 3) === 0;
   const findStand = (c, k) => { const f = floorRow(k); for (let r = f; r >= Math.max(1, f - 9); r--) if (stand(c, r)) return r; return -1; };
   const nearExit = c => S.exits.some(e => (e.s === 'L' && c < 12) || (e.s === 'R' && c > cols - 13) || ((e.s === 'U' || e.s === 'D') && c > e.a - 8 && c < e.b + 8));
-  const ene = [], deco = [], pool = ENEMY_POOLS[S.realm], dpool = DECO_POOLS[S.theme] || DECO_POOLS.forest;
+  const ene = [], deco = [], pool = ENEMY_POOLS[S.pool || S.realm], dpool = DECO_POOLS[S.theme] || DECO_POOLS.forest;
   for (let k = 0; k < n; k++) {
     const cnt = Math.max(1, Math.round(cols / 24 * 1.3));
     for (let i = 0; i < cnt; i++) {
       for (let t = 0; t < 12; t++) {
         const c = ri(8, cols - 9);
         if (nearExit(c)) continue;
-        if (R() < 0.25) { ene.push([pool.fly[ri(0, pool.fly.length - 1)], c, floorRow(k) - 6]); break; }
+        if (R() < 0.25 && pool.fly.length) { ene.push([pool.fly[ri(0, pool.fly.length - 1)], c, floorRow(k) - 6]); break; }
         const r = findStand(c, k);
         if (r < 0 || get(c, r - 1) === 3) continue;
         ene.push([pool.walk[ri(0, pool.walk.length - 1)], c, r]); break;
@@ -186,7 +188,7 @@ function genArea(S) {
     }
     if (relic) for (let i = ene.length - 1; i >= 0; i--) if (Math.abs(ene[i][1] - relic[0]) < 6 && Math.abs(ene[i][2] - relic[1]) < 4) ene.splice(i, 1);
   }
-  return { name: S.name, realm: S.realm, theme: S.theme, cols, rows, map: S.map, grid: g, exits: S.exits, ene, deco, shrine, relic, generated: true };
+  return Object.assign({}, S.extra || {}, { name: S.name, realm: S.realm, theme: S.theme, cols, rows, map: S.map, grid: g, exits: S.exits, ene, deco, shrine, relic, generated: true });
 }
 
 for (const id in AREA_PLANS) ROOMS[id] = genArea(AREA_PLANS[id]);

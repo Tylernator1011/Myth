@@ -105,6 +105,7 @@ const MATERIALS = {
   hauer: { name: 'Fengxi-Hauer', col: '#f0e4d0', k: '牙', from: 'Fengxi' },
   maehne: { name: 'Glutmähne', col: '#ff7a2a', k: '炎', from: 'Fengxi' },
   schwarte: { name: 'Keilerschwarte', col: '#2f6a52', k: '皮', from: 'Fengxi' },
+  affenhaar: { name: 'Goldenes Affenhaar', col: '#e8b43a', k: '猴', from: 'Affen am Blumenfruchtberg' },
   glutherz: { name: 'Glutherz', col: '#ff3b3b', k: '心', from: 'Fengxi (nicht jedes Mal)' },
 };
 const CONSUMABLES = {
@@ -114,7 +115,7 @@ const CONSUMABLES = {
 };
 // Gegner lassen Materialien fallen (Chance je Sieg)
 const MAT_DROPS = { kappa: ['schuppe', 0.75], gaki: ['asche', 0.75], oni: ['horn', 0.7], raiju: ['fell', 0.75], onibi: ['funke', 0.8],
-  gozu: ['stierhorn', 0.75], mezu: ['stierhorn', 0.75], tianbing: ['seide', 0.7] };
+  gozu: ['stierhorn', 0.75], mezu: ['stierhorn', 0.75], tianbing: ['seide', 0.7], affe: ['affenhaar', 0.75], affenkrieger: ['affenhaar', 0.8] };
 
 // Verbessern beim Schmied: Stufe +1 bis +3
 const UPGRADE = { max: 3, dmg: 0.06, def: 0.03, mon: 150,

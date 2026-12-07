@@ -337,7 +337,8 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     tengu:    { shin: '#d8b05a', foot: '#7a5a2a', fore: sk, claw: '#e8d8a0' },        // Vogelbeine, Krallen, gefiederte Arme
     kitsune:  { shin: wrap, foot: boot, fore: wrap },
     mensch:   { shin: wrap, foot: boot, fore: wrap },
-    vanara:   { shin: sk, foot: skD, fore: sk, claw: null },                          // barfuß, Fell
+    vanara:   { shin: sk, foot: skD, fore: sk, claw: null },
+    affe:     { shin: sk, foot: skD, fore: sk, claw: null },                          // barfuß, Fell
     oniblut:  { shin: sk, foot: skD, fore: sk, band: '#46404f' },                     // barfuß, eiserne Reifen
     rakshasa: { shin: sk, foot: skD, fore: sk, claw: '#f3ede0', stripe: '#1a1420' },   // Tigerstreifen, Krallen
   }[rid] || { shin: wrap, foot: boot, fore: wrap };
@@ -409,7 +410,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   if (STY.claw) S.rect(K.fF[0] + B.shinW, K.fF[1], 1, 1, STY.claw);
   // Oberkörper: Gewand, bei Fell-/Tiervölkern mit offener Brust
   S.seg(K.hip, K.neck, B.waist, B.chest, AP.cloth || L.outfit);
-  if (armor === 'gewand' && (rid === 'vanara' || rid === 'oniblut' || rid === 'rakshasa')) {
+  if (armor === 'gewand' && (rid === 'vanara' || rid === 'affe' || rid === 'oniblut' || rid === 'rakshasa')) {
     S.seg(add(K.hip, K.td, 5), K.neck, 2, B.chest - 2, sk);                // offene Weste, Brust sichtbar
     if (rid === 'rakshasa') for (const d of [7, 10, 13]) { const p = add(K.hip, K.td, d); S.rect(p[0] - 1, p[1], 3, 1, STY.stripe); }
   }
@@ -454,6 +455,10 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     S.rect(hx, hy - 1, hw - 1, B.headH - 1, mixHex(sk, 0.45));                             // helles Affengesicht
     S.rect(face, hy + 1, 2, 2, mixHex(sk, 0.35));                                           // Schnauze
     S.rect(hx - 3, hy - 1, 2, 3, mixHex(sk, -0.15));                                        // runde Seitenohren
+  } else if (rid === 'affe') {
+    S.rect(hx, hy - 2, hw - 1, B.headH, '#d87a6a');                                          // rotes Makakengesicht
+    S.rect(face, hy + 1, 2, 2, '#e8968a');                                                  // Schnauze
+    S.rect(hx - 4, hy - 2, 3, 4, mixHex(sk, -0.1)); S.rect(hx - 3, hy - 1, 1, 2, '#d87a6a');  // große Seitenohren
   } else if (rid === 'oniblut') {
     S.rect(hx - 2, hy - 3, hw, 2, mixHex(sk, -0.18));                                       // schwere Stirn
   } else if (rid === 'rakshasa') {
@@ -482,6 +487,9 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   } else if (rid === 'oniblut' || rid === 'rakshasa') {
     S.rect(hx - 4, hy - 5, hw + 2, 3, L.hair); S.rect(hx - 5, hy - 3, 3, 8, L.hair);          // wilde Mähne
     S.rect(hx - 6, hy, 2, 5, mixHex(L.hair, -0.15));
+  } else if (rid === 'affe') {
+    S.rect(hx - 3, hy - 4, hw + 1, 2, sk); S.rect(hx - 3, hy - 3, 2, 3, sk);                   // Fellkappe
+    S.rect(hx - 1, hy - 6, 1, 2, sk); S.rect(hx + 1, hy - 7, 1, 3, mixHex(sk, 0.12)); S.rect(hx + 3, hy - 6, 1, 2, sk);   // struppige Spitzen
   } else if (rid === 'vanara') {
     S.rect(hx - 2, hy - 5, hw, 2, L.hair); S.rect(hx - 2, hy - 4, hw, 1, gold);               // Fellschopf + goldener Stirnreif
     S.rect(hx, hy - 7, 2, 2, gold);
@@ -516,7 +524,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   S.draw(ctx, x, y, f, tint);
   if (!tint) {
     // Augen: Tiervölker mit leuchtenden Augen
-    const eye = { tengu: '#ffd23a', kitsune: '#ffb030', rakshasa: '#ffe066', oniblut: '#fff2a0' }[rid] || '#140c18';
+    const eye = { affe: '#ffb020', tengu: '#ffd23a', kitsune: '#ffb030', rakshasa: '#ffe066', oniblut: '#fff2a0' }[rid] || '#140c18';
     px(ctx, x, y, f, hx + hw - 4, hy - 1, 1, 1, eye);
     if (!armor || armor === 'gewand') px(ctx, x, y, f, K.neck[0] - 1, K.neck[1] + 1, 2, 2, sk);
     if (rid === 'kitsune') { px(ctx, x, y, f, hx + hw - 5, hy + 1, 2, 1, '#d9473b'); px(ctx, x, y, f, hx + hw - 4, hy - 3, 1, 1, '#d9473b'); }   // rote Fuchsmale
@@ -527,6 +535,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
       px(ctx, x, y, f, hx - 1, hy + 2, 1, 1, gold);                                                                                    // Ohrring
     }
     if (rid === 'vanara') px(ctx, x, y, f, face - 1, hy + 2, 2, 1, mixHex(sk, -0.3));       // Mund
+    if (rid === 'affe') px(ctx, x, y, f, face - 1, hy + 2, 2, 1, '#8a3a3a');
   }
 
   // 6) vorderer Arm mit Waffe und Schulterstück

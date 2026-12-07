@@ -240,6 +240,7 @@ const Quests = {
     }
     if (R.w) { const w = R.w.find(x => !Save.has('weapons', x)); if (w) { Save.unlock('weapons', w); out.push(byId(WEAPONS, w).name); } }
     if (R.a) { const a = R.a.find(x => !Save.has('armors', x)); if (a) { Save.unlock('armors', a); out.push(byId(ARMORS, a).name); } }
+    if (R.fn) R.fn(out);                               // besondere Belohnung (z. B. Purzelbaumwolke)
     return out;
   },
   rewardText(R) {
@@ -251,6 +252,7 @@ const Quests = {
     if (R.w) out.push('eine Waffe');
     if (R.a) out.push('eine Rüstung');
     if (R.it) { const g = gearOf(R.it); if (g) out.push(g.it.name); }
+    if (R.label) out.push(R.label);
     return out.join(' · ');
   },
 
@@ -310,8 +312,9 @@ const Quests = {
   // ---------- Texte ----------
   goalText(g, n) {
     const room = id => ROOMS[id] ? ROOMS[id].name : id;
-    const KN = { kappa: 'Kappas', gaki: 'Gaki', oni: 'Oni', raiju: 'Raiju', onibi: 'Irrlichter', gozu: 'Gozu', mezu: 'Mezu', tianbing: 'Himmelssoldaten' };
+    const KN = { kappa: 'Kappas', gaki: 'Gaki', oni: 'Oni', raiju: 'Raiju', onibi: 'Irrlichter', gozu: 'Gozu', mezu: 'Mezu', tianbing: 'Himmelssoldaten', affe: 'Affen', affenkrieger: 'Affenkrieger' };
     const cnt = g.n ? ' ' + Math.min(n || 0, g.n) + '/' + g.n : '';
+    if (g.text) return g.text + cnt;                 // eigene Ziele (z. B. Affenberg) bringen ihren Text mit
     switch (g.t) {
       case 'kill': return 'Besiege ' + (g.kind ? KN[g.kind] || g.kind : 'Gegner') + (g.room ? ' in ' + room(g.room) : '') + cnt;
       case 'visit': return 'Geh nach ' + room(g.room);

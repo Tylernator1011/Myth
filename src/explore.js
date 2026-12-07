@@ -23,6 +23,7 @@ const VILLAGE_LOOK_ELDER = { skin: '#d9a477', hair: '#e8e0d0', outfit: '#3a2f4f'
 
 const Explore = {
   active: false, roomId: null, fade: 0, lastSafe: null, entry: null, restT: 0, hintMap: false,
+  hooks: [],              // Erweiterungen (z. B. Affenberg): { load(id), update(R, near, press), draw(ctx, R), hud(ctx) }
 
   world() {
     const S = Save.data;
@@ -133,6 +134,7 @@ const Explore = {
     Story.npcs = [];
     this.spawnEnemies();
     if (T.legacy) this.populateKirihara();
+    for (const h of this.hooks) if (h.load) h.load(id);
     const fresh = !W.seen.includes(id);
     if (fresh) { W.seen.push(id); Skills.gainXP(XP_ROOM); }   // neuer Ort: Erfahrung
     Quests.enter(id, fresh);
@@ -247,6 +249,7 @@ const Explore = {
       if (ch[2].guard && G.enemies.some(e => !e.dead && !e.dummy)) { G.msg = { text: 'BEWACHT', sub: 'BESIEGE ZUERST ALLE GEGNER HIER', t: 120 }; return; }
       this.openChest(ch[2], key, ch[0] * TILE + 8, ch[1] * TILE);
     });
+    for (const h of this.hooks) if (h.update) h.update(R, near, press);
     // Geheimnis: Relikt, das einen Skill-Tree lehrt
     if (R.relic && !Skills.unlocked(R.relic[2]) && near(R.relic[0] * TILE + 8, R.relic[1] * TILE) && press()) { Skills.discover(R.relic[2]); Quests.on('relic', { id: R.relic[2] }); }
     // Ältester gibt Rat
@@ -370,11 +373,13 @@ const Explore = {
       else if (ex.need && !this.hasKey(ex.need)) drawSeal(ctx, this.exitRect(ex), KEYS[ex.need].col, t);
     }
     drawHazardsLive(ctx);
+    for (const h of this.hooks) if (h.draw) h.draw(ctx, R);
   },
   bossFight() { const b = this.boss; return !!(b && b.active && !b.dead && !b.dying); },
   drawHUD(ctx) {
     if (!this.active) return;
     if (this.boss && this.boss.active && !this.boss.dead) drawBossBar(ctx, this.boss, 'FENGXI');
+    for (const h of this.hooks) if (h.hud) h.hud(ctx);
     Quests.drawHUD(ctx); Items.drawHUD(ctx);
     if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade})`; ctx.fillRect(0, 0, VW, VH); }
     if (this.restT > 0) { ctx.fillStyle = `rgba(255,220,140,${this.restT / 90 * 0.25})`; ctx.fillRect(0, 0, VW, VH); }

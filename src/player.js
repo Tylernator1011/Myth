@@ -48,7 +48,7 @@ class Player {
       inv: 60, airJumps: 1, airDash: 1, airUpper: true, dashCd: 0,
       atkCd: 0, parryCd: 0, parried: false, counterT: 0, airChains: 0,
       trail: [], held: null, landT: 0, landCancel: false,
-      ki: 50, tech: null, techLabel: 0, form: null,
+      ki: 50, tech: null, techLabel: 0, form: null, cloud: false, cloudFuel: 0,
     });
     this.refreshStats();
   }
@@ -88,8 +88,11 @@ class Player {
         }
         break;
     }
+    if (this.cloud && (this.state !== 'move' || this.cloudFuel <= 0)) this.endCloud();
     const wasAir = !this.onGround;
     moveBody(this);
+    if (this.cloud && this.onGround) this.endCloud();
+    if (this.onGround && typeof Wukong !== 'undefined') this.cloudFuel = Wukong.cloudMax();
     if (this.onGround) {
       this.airJumps = this.stats.airJumps + (Skills.has('wolke', 2) ? 1 : 0); this.airDash = 1; this.airUpper = true; this.airChains = 0;
       if (wasAir) {
@@ -109,6 +112,7 @@ class Player {
 
   // ---------- Bewegung ----------
   updMove(dir) {
+    if (this.cloud) return this.updCloud(dir);
     this.vx += (dir * this.stats.run - this.vx) * (this.onGround ? 0.45 : 0.25);
     if (dir) this.facing = dir;
     if (Input.peek('jump') && this.doJump()) Input.take('jump');
@@ -121,12 +125,33 @@ class Player {
       this.vy = this.stats.jump; this.onGround = false; FX.dust(this.x, this.y, 4);
       return true;
     }
+    if (this.airJumps <= 0 && this.cloudFuel > 0 && typeof Wukong !== 'undefined' && Wukong.hasCloud()) { this.startCloud(); return true; }
     if (this.airJumps > 0) {
       this.airJumps--; this.vy = this.stats.airJump; this.airChains = 0;   // Doppelsprung erlaubt eine weitere Luftkette
       FX.burst(this.x, this.y, ['#ffffff', this.look.accent], 8, 1.4, 1, 14, 0);
       return true;
     }
     return false;
+  }
+  // ---------- Purzelbaumwolke: in der Luft ohne Luftsprung nochmal springen ----------
+  startCloud() {
+    this.cloud = true; this.vy = Math.min(this.vy, 0) * 0.3;
+    FX.burst(this.x, this.y, ['#ffffff', '#ffe9a8', '#fff6dc'], 18, 2, 2, 22, -0.02);
+  }
+  endCloud() {
+    if (!this.cloud) return;
+    this.cloud = false;
+    FX.burst(this.x, this.y, ['#ffffff', '#fff6dc'], 10, 1.4, 2, 18, -0.01);
+  }
+  updCloud(dir) {
+    const sp = Wukong.cloudSpeed(), up = (Input.held('down') ? 1 : 0) - (Input.held('up') ? 1 : 0);
+    this.vx += (dir * sp - this.vx) * 0.12;
+    this.vy += (up * sp * 0.8 + Math.sin(this.t * 0.08) * 0.15 - this.vy) * 0.12;
+    if (dir) this.facing = dir;
+    this.cloudFuel--;
+    if (Input.take('jump')) { this.endCloud(); return; }
+    if (Input.held('down') && this.vy > 0) this.drop = 2;           // durch Plattformen nach unten sinken
+    this.tryActions();
   }
   canDash() { return this.dashCd <= 0 && (this.onGround || this.airDash > 0); }
   tryActions() {
@@ -480,6 +505,7 @@ class Player {
       case 'land': return 'land';
       case 'hurt': case 'dead': return 'hurt';
       default:
+        if (this.cloud) return 'idle';
         if (!this.onGround) return this.vy < 0 ? 'jump' : 'fall';
         return Math.abs(this.vx) > 0.4 ? 'run' : 'idle';
     }
@@ -493,7 +519,8 @@ class Player {
     const hidden = (this.state === 'tech' && this.tech.T.hide) || this.state === 'form';   // Verwandlung: statt der Figur wird das Tier gezeichnet
     if (this.state === 'dead') ctx.globalAlpha = Math.max(0, 1 - this.st / 60);
     else if (this.inv > 0 && (!hidden || this.state === 'form') && (this.t >> 2) % 2) ctx.globalAlpha = 0.45;
-    const o = { grounded: this.onGround, vx: this.vx, vy: this.vy, t: this.t };
+    if (this.cloud && typeof Wukong !== 'undefined') Wukong.drawCloud(ctx, this);
+    const o = { grounded: this.onGround || this.cloud, vx: this.vx, vy: this.cloud ? 0 : this.vy, t: this.t };
     if (!hidden) drawHero(ctx, this.x, this.y, this.facing, this.rig, this.look, o);
     // goldenes Aufblitzen: unaufhaltsamer Angriff hat einen Treffer geschluckt
     if (this.armorFlash > 0) {
