@@ -90,10 +90,16 @@ Rechts hinter den Sturmklippen liegt der **Blumenfruchtberg** mit sieben Gebiete
 - **Der Stein:** Mitten auf der Affenspitze liegt ein seltsamer, dunkler Stein. Er zeigt keinen Hinweis. Nur ein Affe kann mit ihm etwas anfangen (Benutzen-Taste direkt davor), allen anderen passiert nichts.
 - **Meister Subhuti:** Über die Ostmeerküste und die Geist-Terrasse geht es zur Schrägmondhöhle. Subhuti gibt fünf Lektionen (Wasser holen, das Rätsel der drei Schläge mit der Hintertür, Kämpfen in der Luft) und lehrt am Ende die **Purzelbaumwolke**.
 - **Purzelbaumwolke:** In der Luft springen, wenn kein Luftsprung mehr übrig ist. Dann fliegt man frei in alle Richtungen (7 Sekunden, am Boden wieder voll). Nochmal Springen steigt ab. Nur so erreicht man den Wolkenfels über der Schrägmondhöhle.
-- Fortsetzung folgt: Buddha und die fünf Säulen, Zhu Bajie, Sha Wujing, die Drachenkönige, drei Bosse, die Rüstung des Affenkönigs, Ruyi Jingu Bang und Sun Wukong.
+- **Das Ende der Welt:** Oben links im Maulbeerhain (versiegelt, bis man die Wolke hat) geht es durch den Westwind, weite Lücken zwischen Wolkeninseln, nur mit der Purzelbaumwolke. Am Ende der Welt stehen fünf Säulen. Man kämpft gegen sie, sie wehren sich nicht und brechen nicht. Dann zeigt sich, dass es Buddhas Finger sind.
+- **Die Gefährten:** Buddha schickt einen nacheinander zu den Gefährten des Affen, jeder erzählt etwas über den Stein und will vorher etwas:
+  - **Zhu Bajie** auf dem Gao-Hof (Aufgang über den Reisterrassen): Oni vertreiben und 3 Onigiri bringen.
+  - **Sha Wujing** im Fließsandfluss (Loch im Kappa-Teich, öffnet sich durch Bajie): Kappas besiegen und seine Kette finden.
+  - **Ao Guang**, Drachenkönig des Ostmeers, im Kristallpalast (über den Meeresgrund, Loch an der Ostmeerküste, öffnet sich durch Sha): den Meeresgrund aufräumen.
+  - Zum Schluss zurück zu Buddha: „Ausgebildet“.
+- Fortsetzung folgt: drei Bosse, die Rüstung des Affenkönigs, Ruyi Jingu Bang und Sun Wukong.
 
 ## Titel
-37 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
+40 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
 
 ### Admin-Menü (nur für den eigenen Spielstand)
 Im offenen Menü „mythadmin“ tippen: Ein Tab „Admin“ erscheint (Heilen, Unverwundbar, 10x Schaden, unendlich Ki,
@@ -196,6 +202,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/shop.js` | Inventar, Beute, Händlerin, Schmied, Fundtruhen, Relikt-Wirkungen, Inventar-Tab |
 | `src/titles.js` | Titel (nur Zierde), Freischalten, Auswahl im Menü |
 | `src/affenberg.js` | Blumenfruchtberg, Affen-Gegner, Subhuti, der Stein, Purzelbaumwolke, Questline |
+| `src/westen.js` | Questline Teil 2: Ende der Welt, fünf Säulen, Buddha, Zhu Bajie, Sha Wujing, Drachenkönig |
 | `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |

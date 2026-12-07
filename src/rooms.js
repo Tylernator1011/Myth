@@ -29,12 +29,12 @@ const ROOMS = {
     exits: [{ s: 'L', to: 'bambus' }, { s: 'R', to: 'bergpfad' }] },
 
   kappateich: { name: 'Kappa-Teich', realm: 'mensch', theme: 'forest', cols: 72, rows: 14, map: [-5, 0, 3, 1],
-    solid: [[0, 12, 20, 2], [28, 12, 44, 2], [44, 9, 6, 3]],
-    plat: [[21, 9, 6], [52, 8, 3], [58, 7, 8]],
+    solid: [[0, 12, 14, 2], [18, 12, 2, 2], [28, 12, 44, 2], [44, 9, 6, 3]],
+    plat: [[21, 9, 6], [52, 8, 3], [58, 7, 8], [12, 7, 7]],
     haz: [[20, 13, 8, 1]],
     ene: [['kappa', 10, 12], ['kappa', 34, 12], ['kappa', 40, 12], ['gaki', 47, 9], ['kappa', 64, 12]],
     chests: [[64, 7, { w: 'jian' }]],
-    exits: [{ s: 'R', a: 9, b: 11, to: 'bambus' }, { s: 'L', a: 9, b: 11, to: 'fuchswald' }],
+    exits: [{ s: 'R', a: 9, b: 11, to: 'bambus' }, { s: 'L', a: 9, b: 11, to: 'fuchswald' }, { s: 'D', a: 14, b: 17, to: 'fliesssand', need: 'sandpfad' }],
     deco: [['lantern', 6, 12], ['lantern', 31, 12]] },
 
   bambus: { name: 'Bambushain', realm: 'mensch', theme: 'forest', cols: 48, rows: 28, map: [-2, -1, 2, 2],
@@ -155,7 +155,7 @@ const ROOMS = {
     haz: [[56, 11, 3, 1]],
     ene: [['kappa', 10, 12], ['gaki', 22, 10], ['oni', 44, 10], ['kappa', 62, 12]],
     chests: [[33, 4, { hp: 15, n: 'Goldenes Reiskorn' }]],
-    exits: [{ s: 'L', a: 9, b: 11, to: 'bergpfad' }, { s: 'R', a: 9, b: 11, to: 'kueste' }],
+    exits: [{ s: 'L', a: 9, b: 11, to: 'bergpfad' }, { s: 'R', a: 9, b: 11, to: 'kueste' }, { s: 'U', a: 32, b: 35, to: 'gaohof' }],
     deco: [['scarecrow', 20, 10], ['scarecrow', 46, 10], ['lantern', 66, 12]] },
 
   kueste: { name: 'Küste von Ise', realm: 'mensch', theme: 'coast', cols: 72, rows: 14, map: [12, 0, 3, 1],
@@ -209,10 +209,10 @@ const ROOMS = {
 };
 // Bossarena: Fengxi, der gierige Keiler (links vom Fuchswald)
 ROOMS.maulbeerhain = { name: 'Maulbeerhain', realm: 'mensch', theme: 'forest', cols: 48, rows: 14, map: [-9, 0, 2, 1],
-  solid: [[0, 12, 48, 2], [0, 0, 2, 12]],
+  solid: [[0, 12, 48, 2], [0, 4, 2, 8]],
   plat: [[8, 8, 5], [35, 8, 5], [21, 5, 6]],
   boss: 'fengxi', bossPos: [30, 12],
-  exits: [{ s: 'R', a: 9, b: 11, to: 'fuchswald', bossLock: true }],
+  exits: [{ s: 'R', a: 9, b: 11, to: 'fuchswald', bossLock: true }, { s: 'L', a: 0, b: 3, to: 'westwind', need: 'wolke' }],
   deco: [['lantern', 44, 12], ['lantern', 5, 12]] };
 
 const START_ROOM = 'kirihara';

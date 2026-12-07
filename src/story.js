@@ -27,7 +27,7 @@ const Story = {
 
   // ---------- Werkzeuge ----------
   setHint(tpl, t = 0) { this.hint = tpl ? { tpl, t } : null; },
-  talk(...lines) { for (const [who, text] of lines) this.dialog.push({ who, text }); },
+  talk(...lines) { for (const [who, text] of lines) this.dialog.push({ who: who || (G.player ? G.player.look.name : ''), text }); },   // ohne Sprecher: der Held denkt laut
   get talking() { return this.dialog.length > 0; },
   lock(l, r) { LEVEL.lockL = l; LEVEL.lockR = r; },
   unlock() { LEVEL.lockL = 0; LEVEL.lockR = Save.data.story.weapon || this.flags.barrel ? LEVEL.w : 720; },

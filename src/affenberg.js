@@ -36,7 +36,7 @@ const AFFEN_PLANS = {
   nebelgrat: { name: 'Nebelgrat', realm: 'mensch', theme: 'mist', pool: 'affen', map: [23, -6, 4, 1], seed: 45,
     exits: [{ s: 'R', a: 9, b: 11, to: 'felsstiege' }, { s: 'U', a: 30, b: 33, to: 'affenspitze' }] },
   ostmeer: { name: 'Ostmeerküste', realm: 'mensch', theme: 'coast', pool: 'geist', map: [28, 0, 4, 1], seed: 46,
-    exits: [{ s: 'L', a: 9, b: 11, to: 'wasservorhang' }, { s: 'R', a: 9, b: 11, to: 'geistberg' }] },
+    exits: [{ s: 'L', a: 9, b: 11, to: 'wasservorhang' }, { s: 'R', a: 9, b: 11, to: 'geistberg' }, { s: 'D', a: 44, b: 47, to: 'meeresgrund', need: 'drachenruf' }] },
   geistberg: { name: 'Geist-Terrasse', realm: 'mensch', theme: 'mist', pool: 'geist', map: [32, -1, 3, 2], seed: 47,
     exits: [{ s: 'L', a: 23, b: 25, to: 'ostmeer' }, { s: 'R', a: 9, b: 11, to: 'mondhoehle' }] },
 };
@@ -253,6 +253,7 @@ for (const [id, name, tier, how, ok] of [
 ]) TITLES.push({ id, name, tier, how, ok, col: TITLE_TIERS[tier].col });
 
 // ---------- Ablauf ----------
+const WK_TALK = {};         // weitere Gesprächspartner (westen.js)
 const Wukong = {
   npcs: [], lastAir: -1,
   data() { const S = Save.data; if (!S) return {}; if (!S.wk) S.wk = {}; return S.wk; },
@@ -294,6 +295,7 @@ const Wukong = {
     if (P.cloud) Quests.on('cloud');
   },
   talk(npc) {
+    if (WK_TALK[npc]) return WK_TALK[npc]();
     if (npc === 'schueler') {
       const lines = ['Der Meister ist streng, aber gerecht. Meistens.', 'Ich bin seit zwölf Jahren hier und kann immer noch nicht fliegen.',
         'Hast du gesehen, wie der Meister über die Wolken läuft?', 'Sag ihm bloß nicht, dass ich geschlafen habe.'];
