@@ -96,10 +96,15 @@ Rechts hinter den Sturmklippen liegt der **Blumenfruchtberg** mit sieben Gebiete
   - **Sha Wujing** im Fließsandfluss (Loch im Kappa-Teich, öffnet sich durch Bajie): Kappas besiegen und seine Kette finden.
   - **Ao Guang**, Drachenkönig des Ostmeers, im Kristallpalast (über den Meeresgrund, Loch an der Ostmeerküste, öffnet sich durch Sha): den Meeresgrund aufräumen.
   - Zum Schluss zurück zu Buddha: „Ausgebildet“.
-- Fortsetzung folgt: drei Bosse, die Rüstung des Affenkönigs, Ruyi Jingu Bang und Sun Wukong.
+- **Die drei Bestien** (nach „Ausgebildet“ öffnet Buddhas Segen drei versiegelte Wege). Jede trägt ein Teil der Rüstung des Affenkönigs, kommt 5 Minuten nach dem Sieg wieder und hat eine zweite Phase unter 50 %:
+  - **Goldpanzer-Nashorn** auf der Goldenen Weide (rechts vom Gao-Hof, über den Felsvorsprung): Ansturm bis zur Wand (dann betäubt, Felsen fallen von oben), Hornstoß, Stampfer mit Goldwellen; Phase 2 mit doppeltem Ansturm und Beben. Beute: **Goldenes Kettenhemd**.
+  - **Feuerfalke** im Feuerhorst (über der Affenspitze, mit der Wolke): Federfächer (parierbar), Glutregen, Sturzflug mit Feuerspur, danach steckt er kurz fest; Phase 2 mit größeren Fächern und doppeltem Sturzflug. Beute: **Phönixfederkappe**.
+  - **Wolkenhirsch** auf der Wolkenweide (rechts vom Wolkenfels): läuft durch die Luft, Luftgalopp im Bogen, Geweihschwung, Blitzwolken über dir, Wolkenstampfer mit Wellen; Phase 2 mit goldenem Schein, mehr Blitzen und Glut. Beute: **Wolkenschreiter-Stiefel**.
+  - Die drei Teile sind Questgegenstände. Mit 10 Goldenem Affenhaar, 4 Eisenerz und 800 Mon schmiedet Tetsu daraus die **Rüstung des Affenkönigs** (+20 Leben, +6 % Schaden, +8 % Sprungkraft; goldene Kappe mit zwei Phönixfedern). Anlegen beendet „Drei Bestien“.
+- Fortsetzung folgt: Ruyi Jingu Bang und Sun Wukong.
 
 ## Titel
-40 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
+44 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
 
 ### Admin-Menü (nur für den eigenen Spielstand)
 Im offenen Menü „mythadmin“ tippen: Ein Tab „Admin“ erscheint (Heilen, Unverwundbar, 10x Schaden, unendlich Ki,
@@ -203,6 +208,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/titles.js` | Titel (nur Zierde), Freischalten, Auswahl im Menü |
 | `src/affenberg.js` | Blumenfruchtberg, Affen-Gegner, Subhuti, der Stein, Purzelbaumwolke, Questline |
 | `src/westen.js` | Questline Teil 2: Ende der Welt, fünf Säulen, Buddha, Zhu Bajie, Sha Wujing, Drachenkönig |
+| `src/bestien.js` | Questline Teil 3: Goldpanzer-Nashorn, Feuerfalke, Wolkenhirsch, Rüstung des Affenkönigs |
 | `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |

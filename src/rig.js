@@ -441,6 +441,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   else if (AS === 'fell') { S.rect(K.neck[0] - B.chest / 2 - 1, K.neck[1] - 1, B.chest + 2, 3, '#f3e9c0'); for (let i = 0; i < B.chest + 2; i += 3) S.rect(K.neck[0] - B.chest / 2 - 1 + i, K.neck[1] + 2, 1, 1, '#f3e9c0'); }
   else if (AS === 'keiler') { const p = tp(B.torso - 3); S.rect(p[0] - 2, p[1], 4, 3, leather2); S.rect(p[0] - 1, p[1] + 1, 1, 1, '#1a1420'); S.rect(p[0] + 1, p[1] + 1, 1, 1, '#1a1420'); }   // Keilerkopf-Brustplatte
   else if (AS === 'kabuto') for (let d = 4; d < B.torso; d += 4) { const p = tp(d); S.rect(p[0] - 1, p[1] - 1, 2, 1, gold); }         // Schnürung
+  else if (AS === 'affenkoenig') for (let d = 4; d < B.torso - 1; d += 2) { const p = tp(d); for (let i = (d / 2) % 2; i < B.chest - 1; i += 2) S.rect(p[0] - B.chest / 2 + i, p[1], 1, 1, gold); }   // goldenes Kettenhemd
   else if (AS === 'onihelm') { const p = tp(B.torso - 4); S.rect(p[0] - 2, p[1], 4, 2, gold); S.rect(p[0] - 1, p[1] + 2, 2, 1, gold); }
   S.seg(K.neck, add(K.neck, K.hd, 1.5), B.arm, B.arm, sk);
   S.rect(hx - 2, hy - 3, hw, B.headH, sk);
@@ -477,6 +478,13 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     S.rect(hx - 3, hy - 6, hw + 2, 4, iron); S.rect(hx - 4, hy - 4, 2, 6, iron); S.rect(hx - 3, hy - 3, hw + 2, 1, gold);
     S.rect(hx - 2, hy - 8, 2, 2, iron); S.rect(hx + 3, hy - 8, 2, 2, iron);
     for (let i = 0; i < 4; i++) S.rect(hx - 4 + i, hy - 7 - (i % 2), 1, 2, '#1a2a24');
+  } else if (helmet && AS === 'affenkoenig') {                                // Phönixfederkappe: goldene Kappe, zwei lange Fasanenfedern
+    S.rect(hx - 3, hy - 5, hw + 2, 3, gold); S.rect(hx - 4, hy - 3, 2, 3, iron); S.rect(hx - 3, hy - 3, hw + 2, 1, '#c8372d');
+    S.rect(hx + 1, hy - 6, 2, 1, '#c8372d');
+    for (const [o, c] of [[0, '#d8402a'], [2, '#ff7a2a']]) {
+      S.rect(hx + 1 + o, hy - 8, 1, 2, c); S.rect(hx + o, hy - 10, 1, 2, c); S.rect(hx - 1 + o, hy - 12, 1, 2, c);
+      S.rect(hx - 3 + o, hy - 13, 2, 1, c); S.rect(hx - 5 + o, hy - 14, 2, 1, c); S.rect(hx - 8 + o, hy - 14, 3, 1, c); S.rect(hx - 10 + o, hy - 13, 2, 1, '#ffd36b');
+    }
   } else if (helmet) {
     S.rect(hx - 3, hy - 5, hw + 2, 3, iron); S.rect(hx - 4, hy - 3, 2, 4, iron);
     S.rect(hx, hy - 8, 1, 3, gold); S.rect(hx + 2, hy - 7, 1, 2, gold);

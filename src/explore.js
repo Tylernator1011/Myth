@@ -378,7 +378,7 @@ const Explore = {
   bossFight() { const b = this.boss; return !!(b && b.active && !b.dead && !b.dying); },
   drawHUD(ctx) {
     if (!this.active) return;
-    if (this.boss && this.boss.active && !this.boss.dead) drawBossBar(ctx, this.boss, 'FENGXI');
+    if (this.boss && this.boss.active && !this.boss.dead) drawBossBar(ctx, this.boss, this.boss.title || 'FENGXI');
     for (const h of this.hooks) if (h.hud) h.hud(ctx);
     Quests.drawHUD(ctx); Items.drawHUD(ctx);
     if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade})`; ctx.fillRect(0, 0, VW, VH); }

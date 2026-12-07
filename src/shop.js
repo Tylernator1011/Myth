@@ -301,7 +301,7 @@ function gearBonusText(m) {
   const KN = { kappa: 'Kappas', gaki: 'Gaki', oni: 'Oni', raiju: 'Raijū', fengxi: 'Fengxi' };
   const T = { dmg: v => `+${v} % Schaden`, hp: v => `+${v} Leben`, def: v => `+${v} % Schutz`, ki: v => `+${v} % Ki`, crit: v => `${v} % kritische Treffer`,
     boss: v => `+${v} % gegen Bosse`, poise: v => `Haltung bricht ${v} % schneller`, leech: v => `${v} % Chance auf Heilung pro Treffer`,
-    dodge: v => `${v} % Ausweichen`, run: v => `+${v} % Lauftempo`, kbIn: v => `${v} % weniger Rückstoß` };
+    dodge: v => `${v} % Ausweichen`, run: v => `+${v} % Lauftempo`, jump: v => `+${v} % Sprungkraft`, kbIn: v => `${v} % weniger Rückstoß` };
   return Object.entries(m).map(([k, v]) => k.startsWith('vs.') ? `+${v} % gegen ${KN[k.slice(3)] || k.slice(3)}` : T[k] ? T[k](v) : '').filter(Boolean).join(' · ');
 }
 
