@@ -101,10 +101,16 @@ Rechts hinter den Sturmklippen liegt der **Blumenfruchtberg** mit sieben Gebiete
   - **Feuerfalke** im Feuerhorst (über der Affenspitze, mit der Wolke): Federfächer (parierbar), Glutregen, Sturzflug mit Feuerspur, danach steckt er kurz fest; Phase 2 mit größeren Fächern und doppeltem Sturzflug. Beute: **Phönixfederkappe**.
   - **Wolkenhirsch** auf der Wolkenweide (rechts vom Wolkenfels): läuft durch die Luft, Luftgalopp im Bogen, Geweihschwung, Blitzwolken über dir, Wolkenstampfer mit Wellen; Phase 2 mit goldenem Schein, mehr Blitzen und Glut. Beute: **Wolkenschreiter-Stiefel**.
   - Die drei Teile sind Questgegenstände. Mit 10 Goldenem Affenhaar, 4 Eisenerz und 800 Mon schmiedet Tetsu daraus die **Rüstung des Affenkönigs** (+20 Leben, +6 % Schaden, +8 % Sprungkraft; goldene Kappe mit zwei Phönixfedern). Anlegen beendet „Drei Bestien“.
-- Fortsetzung folgt: Ruyi Jingu Bang und Sun Wukong.
+- **Ruyi Jingu Bang** (nach „Drei Bestien“): Im Affenwald öffnet sich ein Loch nach unten, durch die **Dschungelhöhle** in die **Säulenkammer**. Die Säule reagiert nur, wenn du die Rüstung des Affenkönigs trägst, und lässt sich nicht tragen. Buddha schickt dich nach den vier Seelenrelikten, jedes aus einer eigenen Quest:
+  - **Feueraugen**: Über dem Wolkenfels liegt der Tushita-Palast von Laozi. In seinem **Ofen der acht Trigramme** musst du 40 Sekunden durchhalten: Feuersäulen aus acht Öffnungen, Risse direkt unter dir, Glutwellen und Glut von der Decke.
+  - **Steinleib**: Links vom Ende der Welt steht der **Fünf-Elemente-Berg**. Der **Berggeist der fünf Elemente** wechselt nach jedem Angriff das Element (Metall: Klingenfächer, Holz: Wurzeln aus dem Boden, Wasser: Flutwellen, Feuer: Feuerbögen, Erde: Sprung mit Felsregen) und greift in Phase 2 mit zwei Elementen hintereinander an. Kommt nach 5 Minuten wieder.
+  - **Kraft der vier Meere**: Ao Guang lässt dich im Kristallpalast drei Wellen seiner **Meeresgarde** bestehen. Solange sie laufen, bleibt die Tür zu. Nach einem Sturz geht es mit der nächsten Welle weiter.
+  - **Goldener Stirnreif**: Zhu Bajie zeigt dir den Weg zum **Weißknochengrat** über dem Gao-Hof. Die **Knochendämonin** versteckt sich als junge Frau, alte Frau und alter Mann. Mit den Feueraugen siehst du ihre Knochen durchschimmern. Ansprechen oder Schlagen reißt die Maske herunter. Nach je einem Drittel Leben flieht sie in die nächste Gestalt.
+  - Mit allen vier Relikten und der Rüstung an der Säule erwacht die Seele des Stabs, und oben auf dem Blumenfruchtberg beginnt der Stein zu leuchten.
+- Fortsetzung folgt: Sun Wukong.
 
 ## Titel
-44 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
+49 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
 
 ### Admin-Menü (nur für den eigenen Spielstand)
 Im offenen Menü „mythadmin“ tippen: Ein Tab „Admin“ erscheint (Heilen, Unverwundbar, 10x Schaden, unendlich Ki,
@@ -209,6 +215,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/affenberg.js` | Blumenfruchtberg, Affen-Gegner, Subhuti, der Stein, Purzelbaumwolke, Questline |
 | `src/westen.js` | Questline Teil 2: Ende der Welt, fünf Säulen, Buddha, Zhu Bajie, Sha Wujing, Drachenkönig |
 | `src/bestien.js` | Questline Teil 3: Goldpanzer-Nashorn, Feuerfalke, Wolkenhirsch, Rüstung des Affenkönigs |
+| `src/jingu.js` | Questline Teil 4: Säulenkammer mit Ruyi Jingu Bang, Laozis Ofen, Berggeist der fünf Elemente, Meeresgarde, Knochendämonin |
 | `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |
 | `src/main.js` | Spielschleife, HUD |

@@ -30,7 +30,7 @@ const AFFEN_PLANS = {
   pfirsichhang: { name: 'Pfirsichhang', realm: 'mensch', theme: 'peach', pool: 'affen', map: [21, -2, 4, 2], seed: 42,
     exits: [{ s: 'D', a: 40, b: 43, to: 'affenfuss' }, { s: 'R', a: 9, b: 11, to: 'affenwald' }] },
   affenwald: { name: 'Affenwald', realm: 'mensch', theme: 'jungle', pool: 'affen', map: [25, -3, 4, 2], seed: 43,
-    exits: [{ s: 'L', a: 23, b: 25, to: 'pfirsichhang' }, { s: 'U', a: 66, b: 69, to: 'felsstiege' }] },
+    exits: [{ s: 'L', a: 23, b: 25, to: 'pfirsichhang' }, { s: 'U', a: 66, b: 69, to: 'felsstiege' }, { s: 'D', a: 44, b: 47, to: 'dschungelhoehle', need: 'jinguhoehle' }] },
   felsstiege: { name: 'Felsstiege', realm: 'mensch', theme: 'mountain', pool: 'affen', map: [27, -6, 2, 3], seed: 44, shrine: true,
     exits: [{ s: 'D', a: 18, b: 21, to: 'affenwald' }, { s: 'L', a: 9, b: 11, to: 'nebelgrat' }] },
   nebelgrat: { name: 'Nebelgrat', realm: 'mensch', theme: 'mist', pool: 'affen', map: [23, -6, 4, 1], seed: 45,
