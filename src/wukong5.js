@@ -14,14 +14,14 @@ const WK_LOOK2 = Object.assign({}, WK_LOOK1, { weapon: 'jingubang', armor: 'gros
 
 // ---------- Gebiet: Gipfel über der Affenspitze ----------
 Object.assign(ROOMS, {
-  gipfel: { name: 'Blumenfruchtgipfel', realm: 'mensch', theme: 'heaven', cols: 80, rows: 14, map: [26, -9, 3, 1],
+  blumengipfel: { name: 'Blumenfruchtgipfel', realm: 'mensch', theme: 'heaven', cols: 80, rows: 14, map: [26, -9, 3, 1],
     solid: [[0, 12, 2, 2], [6, 12, 74, 2]],
     plat: [[1, 8, 7], [22, 8, 6], [37, 6, 7], [54, 8, 6]],
     exits: [{ s: 'D', a: 2, b: 5, to: 'affenspitze', bossLock: true }],
     deco: [['peach', 14, 12], ['peach', 70, 12]] },
 });
 ROOMS.affenspitze.plat.push([39, 4, 6]);
-ROOMS.affenspitze.exits.push({ s: 'U', a: 40, b: 43, to: 'gipfel', need: 'gipfel' });
+ROOMS.affenspitze.exits.push({ s: 'U', a: 40, b: 43, to: 'blumengipfel', need: 'gipfel' });
 for (const ex of ROOMS.affenspitze.exits) ex.bossLock = true;           // während eines Kampfes bleibt die Spitze zu
 Object.assign(KEYS, { gipfel: { name: 'Ruf vom Gipfel', sub: 'DER GROSSE WEISE WARTET AUF DEM GIPFEL', col: '#ffd36b' } });
 
@@ -550,7 +550,7 @@ const W5_QUESTS = {
     desc: 'Sun Wukong ist geflohen und will seinen Stab holen. Ruyi Jingu Bang steht in der Säulenkammer unter dem Affenwald.',
     goals: [{ t: 'visit', room: 'saeulenkammer', text: 'Eile zur Säulenkammer unter dem Affenwald' },
       { t: 'leer', text: 'Sieh nach, wo die Säule stand' },
-      { t: 'visit', room: 'gipfel', text: 'Steig über die Affenspitze hinauf zum Gipfel' },
+      { t: 'visit', room: 'blumengipfel', text: 'Steig über die Affenspitze hinauf zum Gipfel' },
       { t: 'wukong2', text: 'Besiege den Großen Weisen, dem Himmel gleich' }],
     reward: { xp: 9000, pts: 3, it: 'jingubang', label: 'Rüstung des Großen Weisen · Skill-Tree Großer Weiser', fn: out => Weiser.gifts(out) },
     outro: [[SUN, 'Hahaha! Genug, genug! Fünfhundert Jahre geschlafen, und als Erstes verliere ich gegen jemanden in meiner eigenen Rüstung.'],
@@ -573,7 +573,7 @@ for (const [id, name, tier, how, ok] of [
 ]) TITLES.push({ id, name, tier, how, ok, col: TITLE_TIERS[tier].col });
 
 // ---------- Sun Wukong als Begleiter nach dem Sieg ----------
-ROOM_NPCS.gipfel = (ROOM_NPCS.gipfel || []).concat([{ id: 'sunwukong', name: SUN, look: WK_LOOK1, c: 44, r: 12, f: -1, when: () => !!Wukong.data().won }]);
+ROOM_NPCS.blumengipfel = (ROOM_NPCS.blumengipfel || []).concat([{ id: 'sunwukong', name: SUN, look: WK_LOOK1, c: 44, r: 12, f: -1, when: () => !!Wukong.data().won }]);
 ROOM_NPCS.affenspitze = (ROOM_NPCS.affenspitze || []).concat([{ id: 'sunwukong', name: SUN, look: WK_LOOK1, c: 28, r: 12, f: -1, when: () => !!Wukong.data().won }]);
 WK_TALK.sunwukong = () => {
   if (!Skills.unlocked('weiser')) {
@@ -599,7 +599,7 @@ const Weiser = {
     this.cine = 0; this.boss = null; this.ent = null;
     const D = Wukong.data();
     if (id === STONE.room && D.awake && this.goal('wukong1') === 'wk21') this.spawn(1, false);
-    if (id === 'gipfel' && this.summitOpen() && Quests.active('wk22') && !D.won) this.spawn(2, true);
+    if (id === 'blumengipfel' && this.summitOpen() && Quests.active('wk22') && !D.won) this.spawn(2, true);
   },
   spawn(stage, intro) {
     const x = stage === 1 ? STONE.c * TILE + 8 : 52 * TILE + 8, y = 12 * TILE;
@@ -627,7 +627,7 @@ const Weiser = {
     else Story.talk([SUN, 'Meine Haare kriegst du, sobald du Platz für eine neue Kunst hast. Verlern eine und sprich mich dann an.']);
   },
   stoneGoal() { return this.goal('stein') === 'wk21'; },
-  summitOpen() { const g = Quests.goal('wk22'); return Quests.done('wk22') || !!(g && (g.t === 'wukong2' || g.room === 'gipfel')); },
+  summitOpen() { const g = Quests.goal('wk22'); return Quests.done('wk22') || !!(g && (g.t === 'wukong2' || g.room === 'blumengipfel')); },
   // Der Stein zerbricht: kurze Zwischensequenz mit Lichtsäule
   awaken() {
     if (this.cine) return;
@@ -648,7 +648,7 @@ const Weiser = {
     }
     // Gipfel: Vorgespräch, dann Kampf
     const b = this.boss;
-    if (b && b.intro && id === 'gipfel' && Math.abs(P.x - b.x) < 190 && !Story.talking) {
+    if (b && b.intro && id === 'blumengipfel' && Math.abs(P.x - b.x) < 190 && !Story.talking) {
       if (!this.ent) {
         this.ent = 1;
         if (!D.met2) {
@@ -712,7 +712,7 @@ const Weiser = {
       if (this.goal('leer') === 'wk22' && Math.abs(P.x - x) < 34 && Math.abs(P.y - gy) < 26 && !Story.talking) pixelText(ctx, Story.fmt('{interact} UNTERSUCHEN'), x, gy - 30, '#ffd36b', 'center');
     }
     // Gipfel: Pfirsichbaum-Thron im Hintergrund
-    if (id === 'gipfel') drawSummit(ctx, t);
+    if (id === 'blumengipfel') drawSummit(ctx, t);
     // Bannsiegel über gebannten Gegnern
     for (const e of G.enemies) if (e.bann && e.frozen > 0 && !e.dead) {
       const sx = Math.round(e.x), sy = Math.round(e.y - e.h - 12 + Math.sin(t * 0.15) * 1.5);

@@ -124,6 +124,15 @@ Rechts hinter den Sturmklippen liegt der **Blumenfruchtberg** mit sieben Gebiete
 - **Fokus-Schläge**: Treffer und Paraden laden bis zu drei Fokus-Punkte (neben dem Ki). Runter und schweren Schlag halten, loslassen: Bodenbrecher, Säulenstoß oder Himmelsbrecher.
 - **Geister** (Taste V): Besiegte große Bosse wohnen im Kürbis (Nashorn, Feuerfalke, Wolkenhirsch, Berggeist, Knochendämonin, Großer Weiser). Treffer füllen die Geistleiste, dann wirst du kurz selbst zum Biest. Auswahl im Inventar.
 
+## Aufruhr im Himmel (Questline nach dem Großen Weisen)
+- Nach dem Sieg über Sun Wukong meldet sich **Taibai Jinxing**, der Bote des Jadekaisers. Auf dem Blumenfruchtgipfel steigen **die vier Himmelskönige** von ihren Wolken herab und kämpfen einer nach dem anderen: Süden mit dem Schwert, Osten mit der Pipa (Klangwellen hoch und tief), Westen mit Schlange und Perle, Norden mit dem Schirm (Finsternis und Steinregen). Danach **steht der Himmel offen**.
+- **Südtor des Himmels**: **Nezha** auf den Feuerrädern (Feuerspur, Qiankun-Ring, rotes Seidenband, Speerstöße, ab halber Leben drei Köpfe und sechs Arme und ein Sturz vom Himmel). Belohnung: Feuerspitzenspeer und Wind-Feuer-Räder.
+- **Erlangs Wacht**: **Erlang Shen** mit dem dritten Auge (Strahlen, die erst zielen und dann brennen) und seinem Hund **Xiaotian**. Belohnung: Silberrüstung des Erlang.
+- **Halle des Dämonenjägers**: **Zhong Kui** torkelt, ruft Fledermäuse und setzt rote Siegel, die die Geistleiste leeren. Belohnung: Schwert und Siegel des Dämonenjägers.
+- **Mondpalast Guanghan** (über dem Südtor): **Chang'e** und der Jadehase. Zwei friedliche Quests: den Stößel zurückholen (Jadehase-Talisman, Mondwein für den Kürbis) und Osmanthusblüten sammeln.
+- Neue Gegner: Himmelsgeneral (Dreierkombo, Sprungangriff), Wolkenschütze (Bogen, hält Abstand). Sie lassen **Himmelsjade** fallen, daraus schmiedet man die Rüstung der Himmelskönige.
+- Die vier Bosse wohnen danach auch als **Geister** im Kürbis.
+
 ## Titel
 49 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
 
@@ -232,6 +241,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/bestien.js` | Questline Teil 3: Goldpanzer-Nashorn, Feuerfalke, Wolkenhirsch, Rüstung des Affenkönigs |
 | `src/kunst.js` | Aufwendige Rüstungsgrafik (Affenkönig, Großer Weiser, Tigerfell), Jingu-Bang-Grafik, Boss-Einblendungen |
 | `src/kuerbis.js` | Großmutter Hu: Kürbisflasche, Weine, Skill-Tree Zauberkunst, Fokus-Schläge, Geister |
+| `src/himmel.js` | Aufruhr im Himmel: Himmelskönige, Nezha, Erlang Shen, Zhong Kui, Chang'e, neue Gebiete und Ausrüstung |
 | `src/wukong5.js` | Questline Teil 5: Sun Wukong (Erwachen, Flucht, Gipfelkampf in drei Phasen), Haar-Klone, Skill-Tree Großer Weiser |
 | `src/jingu.js` | Questline Teil 4: Säulenkammer mit Ruyi Jingu Bang, Laozis Ofen, Berggeist der fünf Elemente, Meeresgarde, Knochendämonin |
 | `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |
@@ -243,7 +253,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `fonts/` | Schriften lokal (offline) |
 
 ## Nächste Schritte
-1. Bosse für Himmel und Unterwelt (dann öffnen sich die Reiche), mehr Quests und Räume
+1. Bosse für die Unterwelt (dann öffnet sie sich), mehr Quests und Räume
 2. Mehr Bosse mit eigenen Relikten
 3. Mehr Skill-Trees (Ziel 50) und mehr Stufen
 4. Musik und Soundeffekte

@@ -101,6 +101,7 @@ const Kuerbis = {
       if (D.brew === 'pfirsich') this.regen = 480;
       if (D.brew === 'glut') { this.glut = 1200; FX.num(p.x, p.y - 60, 'GLUT', '#ff7a2a'); }
       if (D.brew === 'donner') p.ki = KI_MAX;
+      if (B.fx) B.fx(p);
       if (D.brew === 'drachen') { p.inv = Math.max(p.inv, 240); FX.num(p.x, p.y - 60, 'DRACHENHAUT', '#4fbf8f'); }
       FX.num(p.x, p.y - 52, '+' + total, '#7dff9a');
     }
@@ -602,7 +603,9 @@ Object.assign(UI, {
     b.append(this.el('h3', 'shead', 'Weine'));
     const gw = this.el('div', 'shopgrid');
     for (const [id, B] of Object.entries(BREWS)) {
-      const own = D.brews.includes(id), c = this.el('div', 'scard' + (D.brew === id ? ' owned' : ''));
+      const own = D.brews.includes(id);
+      if (B.gift && !own) continue;                                  // Geschenke (Mondwein) kann man nicht brauen
+      const c = this.el('div', 'scard' + (D.brew === id ? ' owned' : ''));
       c.append(icon(B.k, B.col));
       const info = this.el('div', 'sinfo'); info.append(this.el('span', 'skind', 'Wein' + (D.brew === id ? ' · im Kürbis' : '')), this.el('b', null, B.name), this.el('span', 'sdesc', B.desc)); c.append(info);
       const row = this.el('div', 'sbuy');

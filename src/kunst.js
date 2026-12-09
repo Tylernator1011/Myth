@@ -57,8 +57,11 @@ function monkeyArmor(P) {
       artCurve(S, rb, -150 + rw * 0.3, 11 + rw * 0.15, 12, 2, 2, 1, dk(P.r1));
       artCurve(S, add(K.hip, K.td, 2), flow + 30, -6 + Math.sin(T * 0.11) * 3, 7, 2, 1, 1, dk(P.r1));
       // zwei lange Fasanenfedern an der Krone
-      feather(A, [A.hx - 1, A.hy - 7], 0, P.fLen, 0);
-      feather(A, [A.hx + 1, A.hy - 7], 1.7, P.fLen - 6, 26);
+      if (!P.noFeather) {
+        feather(A, [A.hx - 1, A.hy - 7], 0, P.fLen, 0);
+        feather(A, [A.hx + 1, A.hy - 7], 1.7, P.fLen - 6, 26);
+      }
+      if (P.back) P.back(A, P);
     },
     backArm(A) {
       const { S, K, dk, lp } = A;
@@ -113,6 +116,7 @@ function monkeyArmor(P) {
       S.rect(K.fF[0], K.fF[1] - 4, 2, 1, P.cloud);                                              // Wolkenmuster
     },
     head(A) {
+      if (P.head) return P.head(A, P);
       const { S, hx, hy, hw, T } = A;
       // Goldkrone mit Flammenkamm
       S.rect(hx - 3, hy - 5, hw + 2, 3, P.g2); S.rect(hx - 3, hy - 5, hw + 2, 1, P.g1);
