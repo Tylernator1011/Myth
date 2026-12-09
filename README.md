@@ -107,7 +107,14 @@ Rechts hinter den Sturmklippen liegt der **Blumenfruchtberg** mit sieben Gebiete
   - **Kraft der vier Meere**: Ao Guang lässt dich im Kristallpalast drei Wellen seiner **Meeresgarde** bestehen. Solange sie laufen, bleibt die Tür zu. Nach einem Sturz geht es mit der nächsten Welle weiter.
   - **Goldener Stirnreif**: Zhu Bajie zeigt dir den Weg zum **Weißknochengrat** über dem Gao-Hof. Die **Knochendämonin** versteckt sich als junge Frau, alte Frau und alter Mann. Mit den Feueraugen siehst du ihre Knochen durchschimmern. Ansprechen oder Schlagen reißt die Maske herunter. Nach je einem Drittel Leben flieht sie in die nächste Gestalt.
   - Mit allen vier Relikten und der Rüstung an der Säule erwacht die Seele des Stabs, und oben auf dem Blumenfruchtberg beginnt der Stein zu leuchten.
-- Fortsetzung folgt: Sun Wukong.
+- **Sun Wukong** (nach den Relikten):
+  - **Der Stein erwacht**: Auf der Affenspitze zerbricht der Stein in einer Lichtsäule, und Sun Wukong steht im Tigerfellschurz vor dir. Er kämpft mit Fäusten: Schlagserie, Salto mit Sturztritt, Wolkensturz mit Wellen, ab drei Vierteln Leben zwei Haar-Klone. Bei halbem Leben flieht er auf seiner Wolke, um seinen Stab zu holen.
+  - **Der Große Weise**: Die Säule in der Säulenkammer ist leer. Über der Affenspitze öffnet sich der Weg zum **Blumenfruchtgipfel**. Dort kämpft er in seiner Rüstung mit Ruyi Jingu Bang, in drei Phasen: Stabkombo, waagerecht herausschießender Stab und Stabhochsprung; ab zwei Dritteln **Hundert Haare** (drei Klone, Wolkensturz in Serie); ab einem Drittel **Himmelsgleich** (Riesenstäbe fallen vom Himmel, ein Stab fegt über den ganzen Boden, darüber springen).
+  - Belohnung: **Ruyi Jingu Bang · Erwacht**, die **Rüstung des Großen Weisen** (schwarz-gold mit Umhang, Federn und Aura) und der Skill-Tree **Großer Weiser**. Danach steht Wukong auf Gipfel und Affenspitze und plaudert.
+  - Skill-Tree **Großer Weiser**: *Hundert Haare* (Affen-Klone, die von Gegner zu Gegner springen), *Bannsiegel* (bannt Gegner um dich auf der Stelle), *Wachsender Stab* (Riesenstab kracht vor dir herunter), Passiven *Feuer-Gold-Augen*, *Goldhaar*, *Dem Himmel gleich*.
+  - Neu zu schmieden: **Tigerfellschurz** (12 Goldenes Affenhaar, 4 Fell).
+- Bosse bekommen beim Auftauchen und bei jedem Phasenwechsel eine **Einblendung** mit Pinselzeichen, Tuschestreifen und Siegel.
+- Die Affen-Rasse hat einen eigenen Körperbau: gebückt, langer S-Schwanz, wildes Fell, herzförmiges Gesicht.
 
 ## Titel
 49 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
@@ -215,6 +222,8 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/affenberg.js` | Blumenfruchtberg, Affen-Gegner, Subhuti, der Stein, Purzelbaumwolke, Questline |
 | `src/westen.js` | Questline Teil 2: Ende der Welt, fünf Säulen, Buddha, Zhu Bajie, Sha Wujing, Drachenkönig |
 | `src/bestien.js` | Questline Teil 3: Goldpanzer-Nashorn, Feuerfalke, Wolkenhirsch, Rüstung des Affenkönigs |
+| `src/kunst.js` | Aufwendige Rüstungsgrafik (Affenkönig, Großer Weiser, Tigerfell), Jingu-Bang-Grafik, Boss-Einblendungen |
+| `src/wukong5.js` | Questline Teil 5: Sun Wukong (Erwachen, Flucht, Gipfelkampf in drei Phasen), Haar-Klone, Skill-Tree Großer Weiser |
 | `src/jingu.js` | Questline Teil 4: Säulenkammer mit Ruyi Jingu Bang, Laozis Ofen, Berggeist der fünf Elemente, Meeresgarde, Knochendämonin |
 | `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |
 | `src/ui.js` | Menüs: Titel, Charakter-Erstellung, Fass, Pause |

@@ -26,7 +26,7 @@ const RACES = [
   { id: 'vanara', name: 'Vanara', w: 1, build: 'medium', feat: 'monkey',
     desc: 'Affenvolk aus den Wäldern. Schwebt bei Luftangriffen länger in der Luft.',
     hp: 95, run: 2.2, jump: -6.0, dash: 5.4, kb: 1, airHang: 0.2 },
-  { id: 'affe', name: 'Affe', w: 0, build: 'light', feat: 'monkey',
+  { id: 'affe', name: 'Affe', w: 0, build: 'ape', feat: 'monkey',
     desc: 'Steinaffen vom Blumenfruchtberg. Springen am höchsten und hängen lange in der Luft. Man sagt, einer von ihnen wurde König.',
     hp: 85, run: 2.3, jump: -6.3, dash: 5.6, kb: 1.15, airHang: 0.18 },
   { id: 'oniblut', name: 'Oni-Blut', w: 2, build: 'heavy', feat: 'horns',

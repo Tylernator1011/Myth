@@ -72,6 +72,7 @@
     if (G.mode !== 'play') { Input.decay(); return; }
     if (Input.buf.pause > 0) { Input.buf.pause = 0; pause(); return; }
     if (typeof Admin !== 'undefined') Admin.tick();
+    if (typeof CutIn !== 'undefined' && CutIn.block()) return;   // Boss-Einblendung: alles steht still
     if (G.hitstop > 0) { G.hitstop--; return; }     // Eingaben bleiben im Puffer
     G.player.update();
     for (const e of G.enemies) e.update();
@@ -117,7 +118,7 @@
     FX.draw(ctx);
     ctx.restore();
     drawPetals(ctx);
-    if (G.mode !== 'title') { drawHUD(); Explore.drawHUD(ctx); }
+    if (G.mode !== 'title') { drawHUD(); Explore.drawHUD(ctx); if (typeof CutIn !== 'undefined') CutIn.draw(ctx); }
     if (G.mode === 'map') Explore.drawMap(ctx);
     else { ctx.fillStyle = 'rgba(14,8,22,0.35)'; ctx.fillRect(0, 0, VW, VH); }
   }

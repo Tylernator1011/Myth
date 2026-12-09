@@ -112,7 +112,10 @@ const BUILDS = {
   light:  { th: 10, sh: 9, torso: 12, shDrop: 2, neck: 1, headH: 6, headW: 5, ua: 7, fa: 7, thighW: 3, shinW: 2, waist: 3, chest: 5, arm: 2, h: 39 },
   medium: { th: 9, sh: 9, torso: 13, shDrop: 2, neck: 1, headH: 6, headW: 5, ua: 7, fa: 7, thighW: 3, shinW: 2, waist: 4, chest: 6, arm: 2, h: 40 },
   heavy:  { th: 10, sh: 10, torso: 15, shDrop: 3, neck: 1, headH: 7, headW: 6, ua: 8, fa: 8, thighW: 4, shinW: 3, waist: 6, chest: 9, arm: 3, h: 46 },
+  ape:    { th: 8, sh: 8, torso: 12, shDrop: 2, neck: 1, headH: 7, headW: 6, ua: 8, fa: 9, thighW: 3, shinW: 2, waist: 3, chest: 6, arm: 2, h: 37 },   // Steinaffe: kurze Beine, lange Arme
 };
+// Eigene Zeichnungen einzelner Rüstungen (kunst.js): back, backLeg, backArm, torso, head, crown, shoulder, fx
+const HERO_ART = {};
 const HERO_POSES = {
   idle:     pose(4, [15, 110], [28, 125], [-14, -6], [16, 6]),
   jump:     pose(6, [-30, 30], [40, 110], [10, -45], [55, -5]),
@@ -320,6 +323,7 @@ function drawSlash(ctx, pts, col) {
 
 function drawHero(ctx, x, y, f, R, L, o = {}) {
   const race = byId(RACES, L.race), B = BUILDS[race.build];
+  if (race.id === 'affe') R = { t: R.t + 12, h: R.h - 14, aB: R.aB, aF: R.aF, lB: R.lB, lF: R.lF };   // Affen gehen gebückt
   const AR = byId(ARMORS, L.armor), WP = byId(WEAPONS, L.weapon), AP = AR.pal || {};
   const armor = AR.base || AR.id, weapon = WP.base || WP.id;
   const K = solveRig(R, B, o.grounded !== false), S = _S, tint = o.tint, add = K.add;
@@ -330,6 +334,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   const back = [-Math.cos(R.t * DEG), -Math.sin(R.t * DEG)];     // Richtung Rücken
   const helmet = armor === 'panzer', AS = AP.s, cloth = AP.cloth || L.outfit;
   const bk = (p, k) => [p[0] + back[0] * k, p[1] + back[1] * k];
+  const ART = HERO_ART[AS] || null;
 
   // Volks-Stil: Unterschenkel/Füße, Unterarme, Krallen, Muster
   const rid = race.id, sk = L.skin, skD = mixHex(sk, -0.3), lp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -346,6 +351,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     if (!STY.stripe) return;
     for (let i = 1; i <= n; i++) { const p = lp(a, b, i / (n + 1)); S.rect(p[0] - w / 2, p[1], w, 1, STY.stripe); }
   };
+  const A = ART && { ctx, S, K, B, R, L, f, x, y, o, T, tint, dk, gold, iron, sk, rid, back, bk, add: K.add, lp, hx, hy, hw, cloth, race, AP, ivory, armor };
 
   // 1) Volks-Merkmale hinter dem Körper: Flügel, Fuchsschweife, Affenschwanz, Tigerschwanz
   if (race.feat === 'wings') {
@@ -360,6 +366,11 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
       const e = S.chain(st, flowAngle(o, f, 55, 10) - 10 + da, len, 4, 3, dk(mixHex(L.hair, sh)), Math.sin(T * 0.15 + da) * 16);
       S.rect(e[0] - 1, e[1] - 1, 3, 3, tint || '#f3ede0');
     }
+  } else if (race.feat === 'monkey' && rid === 'affe') {                    // langer S-Schwanz mit eingerollter Spitze und Quaste
+    const b = add(K.hip, K.td, 1), sw = Math.sin(T * 0.09) * 10;
+    const m = S.chain([b[0] + back[0] * 2, b[1]], -(70 + sw), 13, 2, 2, dk(sk), -40);
+    const e = S.chain(m, -(165 + sw * 0.6), 11, 2, 1, dk(sk), -70);
+    S.rect(e[0] - 1, e[1] - 2, 3, 2, dk(mixHex(sk, 0.3))); S.rect(e[0] + 1, e[1] - 1, 2, 2, dk(mixHex(sk, 0.3)));
   } else if (race.feat === 'monkey') {
     const b = add(K.hip, K.td, 1);
     const e = S.chain([b[0] + back[0] * 2, b[1]], -(95 + Math.sin(T * 0.1) * 12), 20, 2, 1, dk(sk), 85);
@@ -370,6 +381,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     S.rect(e[0] - 1, e[1] - 1, 3, 3, tint || '#1a1420');
   }
   // Rüstungs-Teile hinter dem Körper: Umhänge, Panzer, Borsten
+  if (ART && ART.back) ART.back(A);
   if (AS === 'kutte') S.chain(bk(K.sh, 1), flowAngle(o, f, 25, 8) - 5, 12, 8, 6, dk('#b89a58'), Math.sin(T * 0.12) * 4);       // Strohumhang
   else if (AS === 'nebel') S.chain(bk(K.neck, 1), flowAngle(o, f, 35, 14), 22, 6, 8, dk(cloth), Math.sin(T * 0.15) * 12);    // langer Mantel
   else if (AS === 'maehne') {
@@ -384,10 +396,12 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   // 2) hinterer Arm
   S.seg(K.sh, K.eB, B.arm, B.arm, dk(sk)); S.seg(K.eB, K.hB, B.arm, B.arm, dk(STY.fore));
   S.rect(K.hB[0] - 1, K.hB[1] - 1, B.arm, B.arm, dk(sk));
+  if (ART && ART.backArm) ART.backArm(A);
   S.draw(ctx, x, y, f, tint);
   // 3) hinteres Bein
   S.seg(K.hip, K.kB, B.thighW, B.thighW, dk(pants)); S.seg(K.kB, K.fB, B.thighW, B.shinW, dk(STY.shin === wrap ? pants : STY.shin));
   S.rect(K.fB[0] - 1, K.fB[1] - 1, B.shinW + 2, 2, dk(STY.foot));
+  if (ART && ART.backLeg) ART.backLeg(A);
   S.draw(ctx, x, y, f, tint);
   // 4) wehender Stoff: Zopf, Stirnband-Enden, Gürtelbänder
   S.chain([hx - 2, hy - 3], flowAngle(o, f, 20, 14), 9, 2, 1, L.hair, Math.sin(T * 0.25) * 10);
@@ -426,7 +440,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   if (armor === 'lamellen') {
     for (let d = 4; d < B.torso - 1; d += 2) { const p = add(K.hip, K.td, d); S.rect(p[0] - B.chest / 2, p[1], B.chest, 1, d % 4 ? leather : leather2); }
     S.rect(K.hip[0] - B.waist / 2 - 1, K.hip[1] - 1, B.waist + 2, 4, leather);
-  } else if (armor === 'panzer') {
+  } else if (armor === 'panzer' && !(ART && ART.torso)) {
     for (let d = 3; d < B.torso; d += 2) { const p = add(K.hip, K.td, d); S.rect(p[0] - B.chest / 2 - 0.5, p[1] - 1, B.chest + 1, 2, d % 4 === 1 ? mixHex(iron, 0.15) : iron); }
     const tp = add(K.hip, K.td, B.torso - 2); S.rect(tp[0] - B.chest / 2, tp[1], B.chest, 1, gold);
     S.rect(K.hip[0] - B.waist / 2 - 2, K.hip[1] - 1, B.waist + 4, 6, iron);
@@ -443,6 +457,8 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   else if (AS === 'kabuto') for (let d = 4; d < B.torso; d += 4) { const p = tp(d); S.rect(p[0] - 1, p[1] - 1, 2, 1, gold); }         // Schnürung
   else if (AS === 'affenkoenig') for (let d = 4; d < B.torso - 1; d += 2) { const p = tp(d); for (let i = (d / 2) % 2; i < B.chest - 1; i += 2) S.rect(p[0] - B.chest / 2 + i, p[1], 1, 1, gold); }   // goldenes Kettenhemd
   else if (AS === 'onihelm') { const p = tp(B.torso - 4); S.rect(p[0] - 2, p[1], 4, 2, gold); S.rect(p[0] - 1, p[1] + 2, 2, 1, gold); }
+  if (rid === 'affe' && armor === 'gewand') S.seg(tp(3), tp(B.torso - 2), 2, 3, mixHex(sk, 0.35));    // helle Bauchfell-Brust
+  if (ART && ART.torso) ART.torso(A);
   S.seg(K.neck, add(K.neck, K.hd, 1.5), B.arm, B.arm, sk);
   S.rect(hx - 2, hy - 3, hw, B.headH, sk);
   // Kopf je Volk (vor dem Haar, damit Ohren/Hörner/Kamm darüber liegen)
@@ -456,17 +472,23 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     S.rect(hx, hy - 1, hw - 1, B.headH - 1, mixHex(sk, 0.45));                             // helles Affengesicht
     S.rect(face, hy + 1, 2, 2, mixHex(sk, 0.35));                                           // Schnauze
     S.rect(hx - 3, hy - 1, 2, 3, mixHex(sk, -0.15));                                        // runde Seitenohren
-  } else if (rid === 'affe') {
-    S.rect(hx, hy - 2, hw - 1, B.headH, '#d87a6a');                                          // rotes Makakengesicht
-    S.rect(face, hy + 1, 2, 2, '#e8968a');                                                  // Schnauze
-    S.rect(hx - 4, hy - 2, 3, 4, mixHex(sk, -0.1)); S.rect(hx - 3, hy - 1, 1, 2, '#d87a6a');  // große Seitenohren
+  } else if (rid === 'affe') {                                                              // Steinaffe: Herzgesicht im Fellkragen
+    const fc = '#f0c49a', ruff = mixHex(sk, 0.22);
+    S.rect(hx - 4, hy - 2, 3, 6, ruff); S.rect(hx - 6, hy, 3, 3, ruff); S.rect(hx - 5, hy + 3, 2, 2, mixHex(sk, 0.1));   // Backenbart nach hinten
+    S.rect(hx - 1, hy + 3, 4, 2, ruff);                                                     // Kinnfell
+    S.rect(hx, hy - 2, hw - 2, 3, fc); S.rect(hx + 1, hy + 1, hw - 2, 2, fc);                // Herzform
+    S.rect(face, hy, 2, 3, mixHex(fc, 0.15)); S.rect(face + 1, hy + 1, 1, 1, '#3a2418');    // vorstehende Schnauze, Nasenloch
+    S.rect(hx, hy - 2, hw - 1, 1, mixHex(sk, -0.25));                                       // schwere Brauen
+    S.rect(hx - 1, hy, 1, 2, '#d8907a');                                                    // kleines tief sitzendes Ohr
   } else if (rid === 'oniblut') {
     S.rect(hx - 2, hy - 3, hw, 2, mixHex(sk, -0.18));                                       // schwere Stirn
   } else if (rid === 'rakshasa') {
     S.rect(face, hy + 1, 2, 2, mixHex(sk, 0.4));                                            // Tigerschnauze, hell
     S.rect(hx - 3, hy - 2, 2, 4, mixHex(sk, 0.25));                                         // Backenbart
   }
-  if (helmet && AS === 'kabuto') {                                            // Samurai-Kabuto: breiter Nackenschutz, goldene Hörner
+  const artHead = !!(ART && ART.head && ART.head(A) !== false);
+  if (artHead) { /* eigene Kopfbedeckung (kunst.js) */ }
+  else if (helmet && AS === 'kabuto') {                                       // Samurai-Kabuto: breiter Nackenschutz, goldene Hörner
     S.rect(hx - 3, hy - 6, hw + 2, 4, iron); S.rect(hx - 6, hy - 3, 5, 3, iron); S.rect(hx - 7, hy, 4, 2, mixHex(iron, 0.15));
     S.rect(hx - 3, hy - 3, hw + 2, 1, gold);
     S.rect(hx + 1, hy - 7, 2, 1, gold); S.rect(hx, hy - 9, 1, 2, gold); S.rect(hx - 1, hy - 11, 1, 2, gold); S.rect(hx + 3, hy - 9, 1, 2, gold); S.rect(hx + 4, hy - 11, 1, 2, gold);
@@ -495,9 +517,11 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   } else if (rid === 'oniblut' || rid === 'rakshasa') {
     S.rect(hx - 4, hy - 5, hw + 2, 3, L.hair); S.rect(hx - 5, hy - 3, 3, 8, L.hair);          // wilde Mähne
     S.rect(hx - 6, hy, 2, 5, mixHex(L.hair, -0.15));
-  } else if (rid === 'affe') {
-    S.rect(hx - 3, hy - 4, hw + 1, 2, sk); S.rect(hx - 3, hy - 3, 2, 3, sk);                   // Fellkappe
-    S.rect(hx - 1, hy - 6, 1, 2, sk); S.rect(hx + 1, hy - 7, 1, 3, mixHex(sk, 0.12)); S.rect(hx + 3, hy - 6, 1, 2, sk);   // struppige Spitzen
+  } else if (rid === 'affe') {                                                              // wilde, nach hinten gekämmte Fellspitzen
+    const lt = mixHex(sk, 0.15);
+    S.rect(hx - 3, hy - 4, hw + 1, 2, sk);
+    S.rect(hx + 2, hy - 6, 2, 2, lt); S.rect(hx, hy - 7, 2, 3, lt); S.rect(hx - 2, hy - 7, 2, 2, sk); S.rect(hx - 4, hy - 6, 2, 2, sk);
+    S.rect(hx - 6, hy - 5, 2, 2, mixHex(sk, -0.1)); S.rect(hx - 1, hy - 9, 1, 2, lt); S.rect(hx - 4, hy - 8, 1, 2, sk);
   } else if (rid === 'vanara') {
     S.rect(hx - 2, hy - 5, hw, 2, L.hair); S.rect(hx - 2, hy - 4, hw, 1, gold);               // Fellschopf + goldener Stirnreif
     S.rect(hx, hy - 7, 2, 2, gold);
@@ -519,6 +543,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
     S.rect(hx - 1, hy - 6, 2, 2, sk); S.rect(hx + 2, hy - 6, 2, 2, sk);
     S.rect(hx - 1, hy - 5, 1, 1, '#1a1420'); S.rect(hx + 3, hy - 5, 1, 1, '#1a1420');
   }
+  if (ART && ART.crown) ART.crown(A);
   if (AS === 'kutte') {                                                       // Strohhut (Kasa)
     S.rect(hx - 7, hy - 5, hw + 11, 2, '#c8a860'); S.rect(hx - 4, hy - 7, hw + 5, 2, '#b89a58'); S.rect(hx - 1, hy - 9, hw - 1, 2, '#c8a860');
     S.rect(hx - 7, hy - 4, hw + 11, 1, '#8a6a3a');
@@ -532,7 +557,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   S.draw(ctx, x, y, f, tint);
   if (!tint) {
     // Augen: Tiervölker mit leuchtenden Augen
-    const eye = { affe: '#ffb020', tengu: '#ffd23a', kitsune: '#ffb030', rakshasa: '#ffe066', oniblut: '#fff2a0' }[rid] || '#140c18';
+    const eye = { affe: '#ffd23a', tengu: '#ffd23a', kitsune: '#ffb030', rakshasa: '#ffe066', oniblut: '#fff2a0' }[rid] || '#140c18';
     px(ctx, x, y, f, hx + hw - 4, hy - 1, 1, 1, eye);
     if (!armor || armor === 'gewand') px(ctx, x, y, f, K.neck[0] - 1, K.neck[1] + 1, 2, 2, sk);
     if (rid === 'kitsune') { px(ctx, x, y, f, hx + hw - 5, hy + 1, 2, 1, '#d9473b'); px(ctx, x, y, f, hx + hw - 4, hy - 3, 1, 1, '#d9473b'); }   // rote Fuchsmale
@@ -543,7 +568,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
       px(ctx, x, y, f, hx - 1, hy + 2, 1, 1, gold);                                                                                    // Ohrring
     }
     if (rid === 'vanara') px(ctx, x, y, f, face - 1, hy + 2, 2, 1, mixHex(sk, -0.3));       // Mund
-    if (rid === 'affe') px(ctx, x, y, f, face - 1, hy + 2, 2, 1, '#8a3a3a');
+    if (rid === 'affe') { px(ctx, x, y, f, face - 1, hy + 2, 2, 1, '#8a3a3a'); px(ctx, x, y, f, hx + hw - 4, hy - 2, 2, 1, '#c8372d'); }   // Mund, roter Lidschatten
   }
 
   // 6) vorderer Arm mit Waffe und Schulterstück
@@ -551,11 +576,16 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   stripes(K.sh, K.eF, 1, B.arm + 1); stripes(K.eF, K.hF, 1, B.arm + 1);
   if (STY.band) S.rect(K.hF[0] - 2, K.hF[1] - 3, B.arm + 2, 2, STY.band);                  // Eisenreif am Handgelenk
   if (rid === 'vanara' || rid === 'rakshasa') S.rect(K.eF[0] - 1, K.eF[1] - 3, B.arm + 1, 1, gold);   // goldener Armreif
+  if (rid === 'affe') {                                                                     // Fellbüschel am Ellbogen
+    const lt = mixHex(sk, 0.2);
+    S.rect(K.eF[0] - 2, K.eF[1], 2, 2, lt); S.rect(K.eF[0] - 3, K.eF[1] + 1, 1, 2, sk);
+  }
   const tip = weaponStamps(S, K.eF, K.hF, weapon, tint, WP.pal);
   o.tip = [f > 0 ? x + tip[0] : x - tip[0], y + tip[1]];
   S.rect(K.hF[0] - 1, K.hF[1] - 1, B.arm + 1, B.arm + 1, sk);
   if (STY.claw) S.rect(K.hF[0] + B.arm, K.hF[1], 1, 1, STY.claw);
-  if (AS === 'fell') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 4, leather); S.rect(K.sh[0] - 1, K.sh[1] - 1, 1, 1, leather2); S.rect(K.sh[0], K.sh[1], 1, 1, leather2); S.rect(K.sh[0] + 1, K.sh[1] + 1, 1, 1, leather2); }
+  if (ART && ART.shoulder) ART.shoulder(A);
+  else if (AS === 'fell') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 4, leather); S.rect(K.sh[0] - 1, K.sh[1] - 1, 1, 1, leather2); S.rect(K.sh[0], K.sh[1], 1, 1, leather2); S.rect(K.sh[0] + 1, K.sh[1] + 1, 1, 1, leather2); }
   else if (AS === 'keiler') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 4, leather); S.rect(K.sh[0] + 1, K.sh[1] - 5, 2, 4, ivory); S.rect(K.sh[0], K.sh[1] - 7, 2, 2, ivory); S.rect(K.sh[0] - 3, K.sh[1] - 4, 2, 3, ivory); S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 1, leather2); }
   else if (AS === 'gurte') { S.rect(K.sh[0] - 2, K.sh[1] - 1, 4, 3, leather); S.rect(K.sh[0] - 2, K.sh[1] + 1, 4, 1, '#2a1a10'); }
   else if (AS === 'kabuto') { S.rect(K.sh[0] - 4, K.sh[1] - 2, 7, 8, iron); for (const dy of [0, 3, 6]) S.rect(K.sh[0] - 4, K.sh[1] - 2 + dy, 7, 1, gold); }   // große Sode-Platten
@@ -564,6 +594,7 @@ function drawHero(ctx, x, y, f, R, L, o = {}) {
   else if (armor === 'lamellen') S.rect(K.sh[0] - 2, K.sh[1] - 1, 4, 3, leather);
   else if (armor === 'panzer') { S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 5, iron); S.rect(K.sh[0] - 3, K.sh[1] - 2, 6, 1, gold); }
   S.draw(ctx, x, y, f, tint);
+  if (ART && ART.fx && !tint) ART.fx(A);
 }
 
 // ============================================================

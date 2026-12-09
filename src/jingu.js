@@ -633,7 +633,7 @@ const Jingu = {
     // Spielstände, die Teil 3 schon vorher abgeschlossen haben
     if (Quests.done('wk14') && !Quests.known('wk15') && !Story.talking) Quests.start('wk15');
     // die Säule
-    if (id === PILLAR.room && near(PILLAR.c * TILE + 8, 12 * TILE, 34) && press()) this.touchPillar();
+    if (id === PILLAR.room && !D.staff && near(PILLAR.c * TILE + 8, 12 * TILE, 34) && press()) this.touchPillar();   // nach Teil 5: Säule fort (wukong5.js)
     // Laozis Ofen
     if (id === 'bagua') this.furnace(P);
     if (id === EYES_AT.room && this.goalOf('find') === 'wk16' && near(EYES_AT.c * TILE + 8, EYES_AT.r * TILE) && press()) {
@@ -721,7 +721,7 @@ const Jingu = {
   draw(ctx, R) {
     const id = Explore.roomId, t = G.frame, P = G.player, D = Wukong.data();
     if (id === 'dschungelhoehle' || id === PILLAR.room) drawVines(ctx, R.cols, t);
-    if (id === PILLAR.room) {
+    if (id === PILLAR.room && !D.staff) {
       const x = PILLAR.c * TILE + 8;
       drawJinguPillar(ctx, x, 12 * TILE, 2 * TILE, t, D.relics ? 1 : Quests.done('wk15') ? 0.5 : 0.2);
       if (Math.abs(P.x - x) < 34 && Math.abs(P.y - 12 * TILE) < 26 && !Story.talking) pixelText(ctx, Story.fmt('{interact} BERÜHREN'), x, 12 * TILE - 60, '#ffd36b', 'center');
