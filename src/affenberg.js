@@ -167,6 +167,38 @@ class Affenkrieger extends Tianbing {
 ENEMY_MAKERS.affe = (x, y) => new Affe(x, y);
 ENEMY_MAKERS.affenkrieger = (x, y) => new Affenkrieger(x, y);
 
+// Ein echter Affe (Volk Affe, nicht nur gebadet) gehört dazu: Die Affen lassen ihn in Ruhe,
+// bis er selbst zuschlägt. Dann wird die ganze Bande in der Nähe wütend.
+const APE_KINDS = ['affe', 'affenkrieger'];
+for (const C of [Affe, Affenkrieger]) {
+  const ai0 = C.prototype.ai;
+  C.prototype.ai = function () {
+    if (!this.angry && Wukong.isApe()) return apePeace(this);
+    return ai0.call(this);
+  };
+}
+function apePeace(e) {
+  const P = e.player;
+  e.mode = 'walk'; e.hitDone = true;
+  if (e.wanderT === undefined || --e.wanderT <= 0) { e.wdir = Math.random() < 0.35 ? 0 : Math.random() < 0.5 ? -1 : 1; e.wanderT = 60 + Math.random() * 120; }
+  const d = Math.abs(P.x - e.x);
+  if (d < 40) { e.facing = P.x < e.x ? -1 : 1; e.vx *= 0.8; }                       // neugierig: schaut dich an
+  else { e.vx += ((e.wdir || 0) * 0.6 - e.vx) * 0.1; if (e.wdir) e.facing = e.wdir; }
+  if (e.onGround && Math.random() < 0.006) { e.vy = -3.4 - Math.random() * 1.4; e.onGround = false; }
+}
+{
+  const hit0 = hitEnemy;
+  hitEnemy = function (e, h, noProc) {
+    if (APE_KINDS.includes(e.kind) && !e.angry) {
+      for (const o of G.enemies) if (APE_KINDS.includes(o.kind) && !o.angry && Math.abs(o.x - e.x) < 160 && Math.abs(o.y - e.y) < 90) {
+        o.angry = true; o.cd = Math.min(o.cd || 0, 30);
+        FX.num(o.x, o.y - o.h - 10, '!', '#ff3b3b');
+      }
+    }
+    return hit0(e, h, noProc);
+  };
+}
+
 // ---------- Meister Subhuti ----------
 const SUBHUTI = 'Meister Subhuti';
 const SUBHUTI_LOOK = { skin: '#e8c8a0', hair: '#f0ece4', outfit: '#d8c8a0', accent: '#3a6a8a', race: 'mensch', weapon: 'faust', armor: 'gewand' };
@@ -262,7 +294,9 @@ const Wukong = {
   cloudMax() { return this.hasCloud() ? 60 * 7 : 0; },      // 7 Sekunden Flug, am Boden wieder voll
   cloudSpeed() { return 3.6; },
   subhutiAway() { return Quests.active('wk5') && Quests.data.act.wk5.g >= 1; },   // wartet schon oben auf dem Wolkenfels
-  isApe() { return G.player && G.player.look.race === 'affe'; },
+  // Nur das Volk zählt: Wer in der Quelle gebadet hat, sieht nur aus wie ein Affe
+  isApe() { return !!G.player && G.player.look.race === 'affe' && !this.data().oldRace; },
+  lookApe() { return !!G.player && G.player.look.race === 'affe'; },
 
   load(id) {
     this.npcs = [];
@@ -278,7 +312,10 @@ const Wukong = {
     // Gespräche
     for (const v of this.npcs) if (Math.abs(P.x - v.x) < 30 && Math.abs(P.y - v.y) < 26 && press()) { v.facing = P.x < v.x ? -1 : 1; this.talk(v.npcId); }
     // Der Stein: keine Anzeige, und nur Affen spüren etwas
-    if (id === STONE.room && this.isApe() && near(STONE.c * TILE + 8, STONE.r * TILE, 24) && press()) this.touchStone();
+    if (id === STONE.room && near(STONE.c * TILE + 8, STONE.r * TILE, 24)) {
+      if (this.isApe() && press()) this.touchStone();
+      else if (D.oldRace && !(typeof Weiser !== 'undefined' && Weiser.stoneGoal()) && press()) Story.talk([null, 'Der Stein bleibt kalt. Nasses Fell allein macht noch keinen Affen vom Blumenfruchtberg.']);
+    }
     // Quelle im Wasservorhang: Affe werden und zurück
     if (id === SPRING.room && near(SPRING.c * TILE + 8, SPRING.r * TILE, 22) && press()) this.bathe();
     // Hintertür: offen, sobald die dritte Nachtwache vorbei ist
@@ -307,6 +344,7 @@ const Wukong = {
     const cur = Object.keys(Quests.data.act).find(q => QUESTS[q] && QUESTS[q].line === 'wukong');
     if (cur) { Story.talk([SUBHUTI, QUESTS[cur].desc]); return; }
     if (Quests.done('wk5')) { Story.talk([SUBHUTI, 'Was stehst du noch hier herum? Flieg nach Westen, bis die Welt aufhört. Die fünf Säulen warten.']); return; }
+    if (this.lookApe() && !this.isApe()) { Story.talk([SUBHUTI, 'Du riechst nach Quellwasser, nicht nach Stein. Ein nasses Fell macht noch keinen Affen. Geh mir aus dem Licht.']); return; }
     if (!this.isApe()) { Story.talk([SUBHUTI, 'Ich nehme keine Schüler mehr. Und schon gar keine, die nur aus Neugier kommen.']); return; }
     Story.talk([SUBHUTI, 'Ein Affe. Du riechst nach Pfirsichen und Meer. Wenn du etwas von mir willst, dann sag es.'],
       [SUBHUTI, 'Nichts? Dann geh zurück auf deinen Berg und komm wieder, wenn du eine Frage hast.']);
@@ -327,7 +365,7 @@ const Wukong = {
     } else {
       D.oldRace = P.look.race; D.oldSkin = P.look.skin;
       P.look.race = 'affe'; P.look.skin = RACE_SKINS.affe[0];
-      G.msg = { text: 'DU BIST JETZT EIN AFFE', sub: 'NOCHMAL BADEN MACHT ES RÜCKGÄNGIG', t: 220 };
+      G.msg = { text: 'DU SIEHST AUS WIE EIN AFFE', sub: 'NUR ÄUSSERLICH · NOCHMAL BADEN MACHT ES RÜCKGÄNGIG', t: 220 };
     }
     const hp = P.hp; P.refreshStats(); P.hp = Math.min(hp, P.maxHp);
     if (Save.data) Save.data.look = P.look;

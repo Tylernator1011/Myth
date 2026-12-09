@@ -115,6 +115,14 @@ Rechts hinter den Sturmklippen liegt der **Blumenfruchtberg** mit sieben Gebiete
   - Neu zu schmieden: **Tigerfellschurz** (12 Goldenes Affenhaar, 4 Fell).
 - Bosse bekommen beim Auftauchen und bei jedem Phasenwechsel eine **Einblendung** mit Pinselzeichen, Tuschestreifen und Siegel.
 - Die Affen-Rasse hat einen eigenen Körperbau: gebückt, langer S-Schwanz, wildes Fell, herzförmiges Gesicht.
+- Nur das Volk **Affe** zählt als Affe: Wer in der Quelle der Wasservorhang-Höhle badet, sieht nur aus wie einer. Stein und Subhuti reagieren darauf nicht. Echte Affen werden von den Affen am Berg in Ruhe gelassen, bis sie selbst zuschlagen. Dann wird die Bande in der Nähe wütend.
+
+## Großmutter Hus Kürbis (Questline in der Wasservorhang-Höhle)
+- **Kürbisflasche** (Taste R): ein paar Schlucke Heilung, an jedem Schrein wieder voll. Stufen: Alte Kürbisflasche (3), Jadekürbis (4), Purpurgoldkürbis (5, plus Ki), Kürbis der Leere (6).
+- **Weine** braut Großmutter Hu aus Materialien: Affenwein, Pfirsichwein (heilt nach), Glutwein (+20 % Schaden), Donnertau (Ki voll), Drachenwein (4 s unverwundbar).
+- Skill-Tree **Zauberkunst**: *Wolkenschritt* (Ausweichen mit Trugbild, Gegner greifen das Trugbild an, erster Treffer ist ein Hinterhalt), *Feuerkreis* (Flammenring: drinnen stärker, am Rand verbrennen Gegner), Passiven *Nebelleib*, *Glutherz*, *Zauberfluss*.
+- **Fokus-Schläge**: Treffer und Paraden laden bis zu drei Fokus-Punkte (neben dem Ki). Runter und schweren Schlag halten, loslassen: Bodenbrecher, Säulenstoß oder Himmelsbrecher.
+- **Geister** (Taste V): Besiegte große Bosse wohnen im Kürbis (Nashorn, Feuerfalke, Wolkenhirsch, Berggeist, Knochendämonin, Großer Weiser). Treffer füllen die Geistleiste, dann wirst du kurz selbst zum Biest. Auswahl im Inventar.
 
 ## Titel
 49 Titel, die **nichts bringen** und nur gut aussehen. Man trägt einen davon: Er steht im Spiel links unter Leben und Mon und im Charakter-Menü unter dem Namen. Ein Klick auf den Titel dort öffnet die Auswahl (nochmal klicken legt ihn ab). Freigeschaltet werden sie durch Erfolge: Gegner besiegen, Fengxi bezwingen, Paraden, lange Kombos, Stufen, Quests, Truhen, Orte, Mon, Traits, verbesserte Ausrüstung, alle Relikte. Noch nicht verdiente Titel bleiben geheim.
@@ -223,6 +231,7 @@ Updates kommen automatisch: Ist man online, lädt die App immer die neueste Vers
 | `src/westen.js` | Questline Teil 2: Ende der Welt, fünf Säulen, Buddha, Zhu Bajie, Sha Wujing, Drachenkönig |
 | `src/bestien.js` | Questline Teil 3: Goldpanzer-Nashorn, Feuerfalke, Wolkenhirsch, Rüstung des Affenkönigs |
 | `src/kunst.js` | Aufwendige Rüstungsgrafik (Affenkönig, Großer Weiser, Tigerfell), Jingu-Bang-Grafik, Boss-Einblendungen |
+| `src/kuerbis.js` | Großmutter Hu: Kürbisflasche, Weine, Skill-Tree Zauberkunst, Fokus-Schläge, Geister |
 | `src/wukong5.js` | Questline Teil 5: Sun Wukong (Erwachen, Flucht, Gipfelkampf in drei Phasen), Haar-Klone, Skill-Tree Großer Weiser |
 | `src/jingu.js` | Questline Teil 4: Säulenkammer mit Ruyi Jingu Bang, Laozis Ofen, Berggeist der fünf Elemente, Meeresgarde, Knochendämonin |
 | `src/quests.js` | Quests: Questbrett, Hana, Ereignis-Quests, Questlines, Quest-Tab, Anzeige im Spiel |

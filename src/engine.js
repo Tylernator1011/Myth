@@ -27,11 +27,13 @@ const DEFAULT_KEYS = {
   jump: ['Space'], light: ['KeyJ', 'Mouse0'], heavy: ['KeyK', 'Mouse2'], grab: ['KeyL'],
   dash: ['ShiftLeft', 'ShiftRight'], parry: ['KeyQ', 'Mouse3'], interact: ['KeyE'],
   skill1: ['Digit1'], skill2: ['Digit2'], skill3: ['Digit3'], skill4: ['Digit4'], skill5: ['Digit5'], map: ['KeyM', 'Tab'],
+  gourd: ['KeyR'], spirit: ['KeyV'],
 };
 const ACTION_NAMES = {
   left: 'Links', right: 'Rechts', up: 'Hoch / Zielen', down: 'Runter', jump: 'Springen',
   light: 'Schlag', heavy: 'Schwerer Schlag', grab: 'Packen / Werfen', dash: 'Dash', parry: 'Parieren',
   interact: 'Benutzen', skill1: 'Technik 1', skill2: 'Technik 2', skill3: 'Technik 3', skill4: 'Technik 4', skill5: 'Technik 5', map: 'Karte',
+  gourd: 'Kürbis trinken', spirit: 'Geist',
 };
 const KEYMAP = { pause: ['Escape'] };
 const ACTION_OF = {};
